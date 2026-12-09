@@ -20,6 +20,10 @@ test('"#/journal/YYYY-MM-DD" is the Journal at that day', () => {
     assert.deepEqual(parseRoute('#/journal/2026-06-14'), { screen: 'journal', day: '2026-06-14' });
 });
 
+test('"#/journal/YYYY-MM-DD" after today is a page, since the Journal feed has no future days', () => {
+    assert.deepEqual(parseRoute('#/journal/2999-01-01'), { screen: 'page', day: null, title: '2999-01-01' });
+});
+
 test('anything else falls back to the Journal', () => {
     for (const hash of ['#/nope', '#/journal/', '#/journal/yesterday', '#/journal/2026-06-14/x', '#/tasks/x', '#tasks']) {
         assert.deepEqual(parseRoute(hash), { screen: 'journal', day: null }, hash);

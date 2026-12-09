@@ -1,7 +1,7 @@
 # 06 — E2E demo
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,8 +13,8 @@ Slice 06 README.
 
 ## Acceptance criteria
 
-- [ ] Every demo step is asserted.
-- [ ] `npm run e2e` passes locally and against a `BASE_URL`.
+- [x] Every demo step is asserted.
+- [x] `npm run e2e` passes locally and against a `BASE_URL`.
 
 ## Blocked by
 
