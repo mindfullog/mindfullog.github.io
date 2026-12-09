@@ -22,7 +22,11 @@ export function focusAfterDelete(keys, key) {
 }
 
 export function keyAction(event, text) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return null;
+    if (event.ctrlKey || event.metaKey || event.isComposing) return null;
+    if (event.altKey) {
+        if (event.shiftKey) return null;
+        return event.key === 'ArrowUp' ? 'moveUp' : event.key === 'ArrowDown' ? 'moveDown' : null;
+    }
     if (event.key === 'Tab') return event.shiftKey ? 'outdent' : 'indent';
     if (event.shiftKey) return null;
     if (event.key === 'Enter') return 'newBlock';

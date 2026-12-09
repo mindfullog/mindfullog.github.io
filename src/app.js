@@ -3,7 +3,7 @@ import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './rec
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
 import { renderMarkdown } from './markdown.js';
 import { pageHeading, orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
-import { visibleOrder, indent, outdent, placeAfter, dropAt } from './outline.js';
+import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
 
 export function journalApp() {
@@ -150,9 +150,10 @@ export function journalApp() {
             } else if (action === 'deleteBlock') {
                 event.preventDefault();
                 this.remove(block);
-            } else if (action === 'indent' || action === 'outdent') {
+            } else if (action === 'indent' || action === 'outdent' || action === 'moveUp' || action === 'moveDown') {
                 event.preventDefault();
-                this.move(block, (action === 'indent' ? indent : outdent)(outlineInput(), rows.get(block.key).id), event.target);
+                const place = { indent, outdent, moveUp, moveDown }[action];
+                this.move(block, place(outlineInput(), rows.get(block.key).id), event.target);
             }
         },
 
@@ -199,10 +200,15 @@ export function journalApp() {
             const { key } = block;
             const row = rows.get(key);
             const index = this.blocks.findIndex(other => other.key === key);
-            const next = focusAfterDelete(this.blocks.map(other => other.key), key);
+            const keyById = new Map([...rows].map(([otherKey, other]) => [other.id, otherKey]));
+            const doomed = new Set([key, ...descendantIds(outlineInput(), row.id).map(id => keyById.get(id))]);
+            const next = focusAfterDelete(this.blocks.map(other => other.key).filter(other => other === key || !doomed.has(other)), key);
             if (next === null && !row.record) return;
-            if (row.record) this.save(deleteRecord(row.record, clock.tick()));
-            this.discard(key);
+            for (const doomedKey of doomed) {
+                const doomedRow = rows.get(doomedKey);
+                if (doomedRow.record) this.save(deleteRecord(doomedRow.record, clock.tick()));
+                this.discard(doomedKey);
+            }
             if (next === null) {
                 const created = addRow({ order: orderAfter([], -1), parentId: null });
                 this.blocks.push(created);
