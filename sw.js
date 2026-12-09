@@ -1,0 +1,45 @@
+const VERSION = '1';
+const CACHE = `mindfullog-${VERSION}`;
+
+// Every file the app loads. tests/precache.test.js fails if a file under src/, vendor/ or icons/ is missing here.
+const PRECACHE = [
+    'index.html',
+    'manifest.webmanifest',
+    'icons/icon-192.png',
+    'icons/icon-512.png',
+    'icons/icon-maskable-512.png',
+    'src/main.js',
+    'src/pwa.js',
+    'vendor/alpine.esm.js',
+    'vendor/tailwind.css',
+];
+
+const url = path => new URL(path, self.registration.scope).href;
+
+self.addEventListener('install', event => {
+    event.waitUntil(
+        caches.open(CACHE).then(cache => cache.addAll(PRECACHE.map(path => new Request(url(path), { cache: 'reload' })))),
+    );
+});
+
+self.addEventListener('activate', event => {
+    event.waitUntil(
+        caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))),
+    );
+});
+
+self.addEventListener('fetch', event => {
+    const { request } = event;
+    if (request.method !== 'GET') return;
+    if (request.mode === 'navigate') {
+        event.respondWith(caches.match(url('index.html'), { cacheName: CACHE }).then(hit => hit || fetch(request)));
+        return;
+    }
+    if (PRECACHE.some(path => url(path) === request.url)) {
+        event.respondWith(caches.match(request, { cacheName: CACHE }).then(hit => hit || fetch(request)));
+    }
+});
+
+self.addEventListener('message', event => {
+    if (event.data === 'skipWaiting') self.skipWaiting();
+});
