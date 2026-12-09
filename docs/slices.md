@@ -21,7 +21,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 02 | Outliner | 01 | ready |
 | 03 | Signifiers and tasks | 02 | ready |
 | 04 | Export, import and CLI | 03 | done |
-| 05 | Pages and links | 03 | planned |
+| 05 | Pages and links | 03 | done |
 | 06 | Dates, events and calendar | 05 | planned |
 | 07 | Future log and month pages | 06 | planned |
 | 08 | Migration | 07 | planned |
@@ -125,7 +125,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 05 — Pages and links
 
-- **Status**: planned
+- **Status**: done ([issues](issues/slice-05-pages-and-links/))
 - **Goal**: Notes and collections as linked pages, found with Cmd-K.
 - **Scope**:
   - Named pages with namespaces. Page IDs come from the title (§7.2).
