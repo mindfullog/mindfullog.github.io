@@ -37,7 +37,7 @@ Run on each of: desktop Chrome, desktop Safari, and a phone (iOS Safari or Andro
 
 For each browser:
 
-- [ ] Build a 3-level outline: type a few blocks and use Tab and Shift-Tab (on a phone with a hardware keyboard) or the indent controls to reach three levels.
+- [ ] Build a 3-level outline: type a few blocks and use Tab and Shift-Tab to reach three levels. On a phone this needs a hardware keyboard; without one, build the nesting by dragging (below).
 - [ ] Indent, outdent and move blocks with Tab, Shift-Tab and Alt-Up / Alt-Down. A moved block takes its children with it.
 - [ ] Drag a block by its handle onto another parent and drop it to the right of that block's text. It becomes that block's child. Dropping in the upper or lower half of a row puts it before or after that row.
 - [ ] Delete a parent by emptying it and pressing Backspace. Its children are gone.
@@ -49,6 +49,6 @@ For each browser:
 
 On the phone, also:
 
-- [ ] Drag by touch: touch and hold the drag handle, move a block under another parent, release. The drop indicator shows where it will land, the page does not scroll while dragging, and the structure survives a reload.
-- [ ] Scrolling the page by touching a block's text (not the handle) still scrolls and does not start a drag.
+- [ ] Drag by touch: put a finger on a block's drag handle, move it to the right of another block's text, release. The block becomes that block's child. The drop indicator shows where it will land, the page does not scroll while dragging, and the structure survives a reload.
+- [ ] Swiping on a block's text (not the handle) scrolls the page and does not start a drag.
 - [ ] Focusing a block does not zoom the page on iOS Safari.
