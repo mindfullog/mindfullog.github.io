@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openTasks, groupTasks, linkedReferences, namespaceChildren, scheduledOn } from '../src/views.js';
+import { openTasks, groupTasks, linkedReferences, namespaceChildren, scheduledOn, calendarEvents } from '../src/views.js';
 
 let tick = 0;
 const hlc = () => `${String(1000 + ++tick).padStart(13, '0')}-0000-dev`;
@@ -214,6 +214,70 @@ test('scheduledOn keeps the block being edited even when its text no longer fits
     const pages = [page('2026-12-09')];
     assert.deepEqual(scheduled(blocks, pages, '2026-12-11'), []);
     assert.deepEqual(scheduled(blocks, pages, '2026-12-11', 'edited'), ['edited']);
+});
+
+const withData = (record, extra) => ({ ...record, data: { ...record.data, ...extra } });
+const shownEvents = list => list.map(({ id, title, start, allDay }) => ({ id, title, start, allDay }));
+
+test('calendarEvents gives a dated event with a time as a timed event, and without a time as an all-day one', () => {
+    const pages = [page('2026-12-09')];
+    const blocks = [block('timed', '2026-12-09', 'o fri 14:30 dentist'), block('allday', '2026-12-09', 'o 2026 Dec 24 party', 'c')];
+    assert.deepEqual(shownEvents(calendarEvents(blocks, pages, REF)), [
+        { id: 'timed', title: 'dentist', start: '2026-12-11T14:30', allDay: false },
+        { id: 'allday', title: 'party', start: '2026-12-24', allDay: true },
+    ]);
+});
+
+test('calendarEvents puts an undated event on the day of its journal page, with its time when it has one', () => {
+    const pages = [page('2026-12-03')];
+    const blocks = [block('plain', '2026-12-03', 'o standup'), block('clock', '2026-12-03', 'o 09:15 school run', 'c')];
+    assert.deepEqual(shownEvents(calendarEvents(blocks, pages, REF)), [
+        { id: 'plain', title: 'standup', start: '2026-12-03', allDay: true },
+        { id: 'clock', title: 'school run', start: '2026-12-03T09:15', allDay: false },
+    ]);
+});
+
+test('calendarEvents leaves out an undated event on a page that is not a journal day', () => {
+    const pages = [page('Trips', 'named'), page('2026-12', 'month')];
+    const blocks = [block('a', 'Trips', 'o pack'), block('b', '2026-12', 'o 10:00 review', 'c'), block('c', 'Trips', 'o 2026 Dec 20 flight', 'd')];
+    assert.deepEqual(shownEvents(calendarEvents(blocks, pages, REF)), [{ id: 'c', title: 'flight', start: '2026-12-20', allDay: true }]);
+});
+
+test('calendarEvents leaves out blocks that are not events, deleted blocks and blocks on deleted pages', () => {
+    const pages = [page('2026-12-09'), page('2026-12-08', 'journal', true)];
+    const blocks = [
+        block('task', '2026-12-09', '. fri dentist'),
+        block('note', '2026-12-09', 'fri 14:30 dentist', 'c'),
+        block('done', '2026-12-09', 'x party', 'd'),
+        block('gone', '2026-12-09', '', 'e', null, true),
+        block('on-dead', '2026-12-08', 'o party'),
+        block('event', '2026-12-09', 'o party', 'f'),
+    ];
+    assert.deepEqual(calendarEvents(blocks, pages, REF).map(event => event.id), ['event']);
+});
+
+test('calendarEvents honours dateOverride: a replaced date moves the event, a removed one puts it on its page day', () => {
+    const pages = [page('2026-12-09')];
+    const blocks = [
+        withData(block('moved', '2026-12-09', 'o fri 14:30 dentist'), { dateOverride: '2026-12-15' }),
+        withData(block('cleared', '2026-12-09', 'o fri dentist', 'c'), { dateOverride: false }),
+    ];
+    assert.deepEqual(shownEvents(calendarEvents(blocks, pages, REF)), [
+        { id: 'moved', title: 'dentist', start: '2026-12-15T14:30', allDay: false },
+        { id: 'cleared', title: 'fri dentist', start: '2026-12-09', allDay: true },
+    ]);
+});
+
+test('calendarEvents leaves out an event dated to a month or a year, which has no day to show it on', () => {
+    const pages = [page('2026-12-09')];
+    const blocks = [block('month', '2026-12-09', 'o 2027 Mar conference'), block('year', '2026-12-09', 'o 2027 retreat', 'c')];
+    assert.deepEqual(calendarEvents(blocks, pages, REF), []);
+});
+
+test('calendarEvents names the day a click opens, and takes the title from the first line only', () => {
+    const [event] = calendarEvents([block('a', '2026-12-09', '* o fri 14:30 dentist\nbring forms')], [page('2026-12-09')], REF);
+    assert.equal(event.title, 'dentist');
+    assert.equal(event.day, '2026-12-11');
 });
 
 const task = (id, text, dateOverride) => {
