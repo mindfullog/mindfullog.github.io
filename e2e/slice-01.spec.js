@@ -2,6 +2,9 @@ import { test, expect } from '@playwright/test';
 import { today, texts, reload, loadControlled } from './helpers.js';
 
 test('slice 01 demo: type, edit, delete, reload, then reload offline', async ({ page, context }) => {
+    const problems = [];
+    page.on('console', msg => { if (msg.type() === 'error') problems.push(msg.text()); });
+    page.on('pageerror', err => problems.push(err.message));
     await loadControlled(page);
     await expect(page.locator('textarea')).toBeFocused();
 
@@ -33,4 +36,5 @@ test('slice 01 demo: type, edit, delete, reload, then reload offline', async ({ 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${title}`));
     await expect(page.getByTestId('block')).toHaveCount(2);
     expect(await texts(page)).toEqual(['one', 'two edited']);
+    expect(problems).toEqual([]);
 });
