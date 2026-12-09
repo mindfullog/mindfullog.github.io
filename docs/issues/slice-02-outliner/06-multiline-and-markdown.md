@@ -1,7 +1,7 @@
 # 06 — Multi-line blocks and markdown rendering
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -18,10 +18,10 @@ Put the render function in its own small module. Test with `node --test` what ca
 
 ## Acceptance criteria
 
-- [ ] A multi-line block with `**bold**` renders bold and keeps its line breaks after a reload.
-- [ ] A block containing `<img src=x onerror=alert(1)>` or `<div x-data @click="...">` renders without the handler or Alpine attributes (Playwright).
-- [ ] `vendor/VERSIONS.md` lists marked and DOMPurify with pinned versions and hashes.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] A multi-line block with `**bold**` renders bold and keeps its line breaks after a reload.
+- [x] A block containing `<img src=x onerror=alert(1)>` or `<div x-data @click="...">` renders without the handler or Alpine attributes (Playwright).
+- [x] `vendor/VERSIONS.md` lists marked and DOMPurify with pinned versions and hashes.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
