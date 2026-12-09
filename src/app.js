@@ -2,7 +2,7 @@ import { createClock, compare } from './hlc.js';
 import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './records.js';
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
 import { renderMarkdown } from './markdown.js';
-import { parse, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
+import { parse, withSignifier, toggleTask, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
 import { orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
@@ -263,6 +263,15 @@ export function journalApp(day) {
             if (action === 'newBlock') {
                 event.preventDefault();
                 this.insertBelow(block);
+            } else if (action === 'newTask') {
+                event.preventDefault();
+                this.insertBelow(block, withSignifier('', '.'));
+            } else if (action === 'toggleTask') {
+                event.preventDefault();
+                this.rewrite(block, event.target, toggleTask(event.target.value), { stateAt: new Date().toISOString() });
+            } else if (action === 'clearSignifier') {
+                event.preventDefault();
+                this.rewrite(block, event.target, '');
             } else if (action === 'deleteBlock') {
                 event.preventDefault();
                 this.remove(block);
@@ -276,12 +285,28 @@ export function journalApp(day) {
             }
         },
 
-        insertBelow(block) {
+        insertBelow(block, text = '') {
             this.flush(block.key, { force: true });
             const created = addRow(placeAfter(outlineInput(), rows.get(block.key).id));
+            created.text = text;
             this.blocks.push(created);
             this.refresh();
+            this.flush(created.key);
             this.setFocus(created.key, 'end', { tidy: false });
+        },
+
+        // Replaces the text of the focused block as one undo step of its own, saved at once, with the caret where it was.
+        rewrite(block, textarea, text, fields = {}) {
+            const { selectionStart, selectionEnd } = textarea;
+            this.flush(block.key, { force: true });
+            const row = rows.get(block.key);
+            const before = row.record;
+            block.text = text;
+            textarea.value = text;
+            textarea.setSelectionRange(selectionStart, selectionEnd);
+            autosize(textarea);
+            row.record = editRecord(before, { text, ...fields }, clock.tick());
+            this.commit([[before, row.record]]);
         },
 
         move(block, to, textarea) {

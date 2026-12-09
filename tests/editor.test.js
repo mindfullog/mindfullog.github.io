@@ -38,9 +38,44 @@ test('focusAfterDelete picks the previous block, else the next, else nothing', (
     assert.equal(focusAfterDelete(['a'], 'a'), null);
 });
 
+test('keyAction maps Cmd-Enter and Ctrl-Enter on an open or done task to toggleTask', () => {
+    for (const mod of ['metaKey', 'ctrlKey']) {
+        for (const text of ['. buy milk', 'x buy milk', '* . call bank', '* x call bank', '. ']) {
+            assert.equal(keyAction({ key: 'Enter', [mod]: true }, text), 'toggleTask', `${mod} ${text}`);
+        }
+    }
+});
+
+test('keyAction does nothing on Cmd-Enter for notes, events and other kinds, or with Shift, Alt or IME composition', () => {
+    for (const text of ['', 'a note', '- o well', 'o party', '> moved', '! idea', '~ dropped', '* a priority note']) {
+        assert.equal(keyAction({ key: 'Enter', metaKey: true }, text), null, text);
+    }
+    for (const mod of ['shiftKey', 'altKey', 'isComposing']) {
+        assert.equal(keyAction({ key: 'Enter', metaKey: true, [mod]: true }, '. buy'), null, mod);
+    }
+});
+
 test('keyAction maps a plain Enter to a new block', () => {
     assert.equal(keyAction({ key: 'Enter' }, 'text'), 'newBlock');
     assert.equal(keyAction({ key: 'Enter' }, ''), 'newBlock');
+});
+
+test('keyAction maps Enter on an open or done task to newTask', () => {
+    for (const text of ['. buy milk', 'x buy milk', '* . call bank', '. a\nsecond line']) {
+        assert.equal(keyAction({ key: 'Enter' }, text), 'newTask', text);
+    }
+});
+
+test('keyAction keeps a plain new block for Enter on notes, events, cancelled tasks and an empty block', () => {
+    for (const text of ['', 'a note', '- . not a task', 'o party', '> moved', '! idea', '~ dropped', '* ']) {
+        assert.equal(keyAction({ key: 'Enter' }, text), 'newBlock', text);
+    }
+});
+
+test('keyAction maps Enter on a block holding only its signifier to clearSignifier', () => {
+    for (const text of ['. ', 'x ', '* . ', 'o ', '> ']) {
+        assert.equal(keyAction({ key: 'Enter' }, text), 'clearSignifier', text);
+    }
 });
 
 test('keyAction maps Backspace to deleteBlock only when the block is empty', () => {

@@ -11,12 +11,14 @@ const lines = ['. buy milk', '- o well', '* . call bank'];
 const glyphOf = block => block.getByTestId('glyph').evaluate(el => getComputedStyle(el, '::before').content.slice(1, -1));
 const shown = async block => `${await glyphOf(block)} ${await block.locator('.block-view').innerText()}`;
 
+// Enter after a task starts a new task, so each line replaces what the new block starts with; the last Enter leaves an empty block.
 async function typeLines(page, texts) {
     for (const [index, text] of texts.entries()) {
         if (index > 0) await page.keyboard.press('Enter');
-        await page.keyboard.type(text);
+        await page.locator('textarea').fill(text);
     }
     await page.keyboard.press('Enter');
+    await page.locator('textarea').fill('');
 }
 
 test('a task renders as a bullet glyph, a forced note as a dash, a priority task with a star', async ({ page }) => {
@@ -59,6 +61,7 @@ test('the focused block shows its raw text instead of a glyph', async ({ page })
 
 test('glyphs come back after a reload', async ({ page }) => {
     await typeLines(page, lines);
+    await page.getByTestId('block').first().click();
     await expect.poll(() => page.evaluate(async () => {
         const { blocksOfPage } = await import('/src/store.js');
         const { pageId, journalTitle } = await import('/src/records.js');

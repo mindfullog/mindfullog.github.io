@@ -11,7 +11,10 @@ const glyphOf = task => task.getByTestId('glyph').evaluate(el => getComputedStyl
 
 async function typeLines(page, texts) {
     for (const [index, text] of texts.entries()) {
-        if (index > 0) await page.keyboard.press('Enter');
+        if (index > 0) {
+            await page.keyboard.press('Enter');
+            if (/^(\* )?[.x] /.test(texts[index - 1])) await page.keyboard.press('Enter');
+        }
         await page.keyboard.type(text);
     }
 }
