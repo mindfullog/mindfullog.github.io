@@ -5,12 +5,27 @@ import { renderMarkdown } from './markdown.js';
 import { pageHeading, orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
+import { createHistory, change } from './undo.js';
 
 // One clock for every page on screen, so records written on different pages never reuse a timestamp.
 let sharedClock;
 
 // The page that has the focused block: taking focus on another page releases it.
 let active = null;
+
+// One undo stack for the session, across every page on screen. `latest` holds the newest version of every record
+// written this session, deleted ones included, because undo builds its new versions from them.
+const history = createHistory();
+const latest = new Map();
+const pages = new Set();
+
+// Undo and redo write records that may belong to any page: each page shows the ones it owns, and focus goes to a block that came back.
+function applyHistory(records) {
+    if (!records) return;
+    const shown = [...pages].map(handle => ({ handle, ...handle.show(records) }));
+    const pick = shown.find(result => result.target) ?? shown.find(result => result.fallback);
+    if (pick) pick.handle.focusOn(pick.target ?? pick.fallback);
+}
 
 export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
     // Records live outside the reactive state: IndexedDB cannot clone Alpine proxies.
@@ -43,11 +58,16 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
             sharedClock ??= getDeviceId().then(createClock);
             clock = await sharedClock;
             const self = this;
-            handle = { release() { self.release(); } };
+            handle = {
+                release() { self.release(); },
+                show(records) { return self.show(records); },
+                focusOn(key) { self.focusOn(key); },
+            };
             const id = pageId(this.heading.title);
             page = await getRecord(id);
             const records = await blocksOfPage(id);
             const known = [page, ...records].filter(Boolean).map(record => record.hlc);
+            records.forEach(record => latest.set(record.id, record));
             if (known.length > 0) clock.receive(known.reduce((a, b) => (compare(a, b) >= 0 ? a : b)));
             if (!page) {
                 page = newPage({ title: this.heading.title, kind: 'journal', createdAt: new Date().toISOString() }, clock.tick());
@@ -65,6 +85,7 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
                 this.blocks.push(block);
                 if (this.isToday) this.setFocus(block.key);
             }
+            pages.add(handle);
             this.$dispatch('page-ready');
         },
 
@@ -89,6 +110,7 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
 
         // Writes in flight are not awaited by the editor, so a failure is shown instead of thrown.
         save(record) {
+            latest.set(record.id, record);
             putRecord(record)
                 .then(() => failed.delete(record.id), () => failed.add(record.id))
                 .then(() => { this.saveError = failed.size > 0; });
@@ -102,12 +124,76 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
         },
 
         setFocus(key, caret = 'end', { tidy = true } = {}) {
+            const moved = active !== handle || this.focusedKey !== key;
             if (active && active !== handle) active.release();
             active = handle;
             const previous = this.focusedKey;
+            if (moved) history.seal();
             wantedCaret = caret;
             this.focusedKey = key;
             if (tidy && previous !== null && previous !== key) this.leave(previous);
+        },
+
+        // Every edit to a block record goes through here: it is saved and put on the undo stack as one step.
+        // changes is a list of [before, after] versions; group lets a run of typing in one block merge into a single step.
+        commit(changes, group = null) {
+            if (changes.length === 0) return;
+            changes.forEach(([, after]) => this.save(after));
+            history.push(changes.map(([before, after]) => change(before, after)), { group });
+        },
+
+        undo() {
+            this.travel(history.undo(id => latest.get(id), () => clock.tick()));
+        },
+
+        redo() {
+            this.travel(history.redo(id => latest.get(id), () => clock.tick()));
+        },
+
+        travel(records) {
+            records?.forEach(record => this.save(record));
+            applyHistory(records);
+        },
+
+        // Shows the records of an undo or redo that belong to this page: rows are removed, updated or brought back.
+        // Returns a block that changed, or where focus can go if the focused block disappeared.
+        show(records) {
+            const keyOf = id => [...rows].find(([, row]) => row.id === id)?.[0];
+            const keysBefore = this.blocks.map(block => block.key);
+            const focused = this.focusedKey;
+            let target = null;
+            for (const record of records) {
+                const key = keyOf(record.id);
+                if (record.deleted) {
+                    if (key) this.discard(key);
+                    continue;
+                }
+                if (key) {
+                    Object.assign(rows.get(key), { record, parentId: record.data.parentId, order: record.data.order });
+                    this.blocks.find(block => block.key === key).text = record.data.text;
+                } else if (record.data.pageId === page.id) {
+                    this.blocks.push(addRow(record.data, record));
+                } else {
+                    continue;
+                }
+                target ??= keyOf(record.id);
+            }
+            if (this.blocks.length === 0) this.blocks.push(addRow({ order: orderAfter([], -1), parentId: null }));
+            this.refresh();
+            const lost = focused !== null && !rows.has(focused);
+            const fallback = lost ? focusAfterDelete(keysBefore.filter(key => rows.has(key) || key === focused), focused) ?? this.blocks[0].key : null;
+            return { target, fallback };
+        },
+
+        focusOn(key) {
+            this.setFocus(key);
+            queueMicrotask(() => {
+                const textarea = this.$root.querySelector(`[data-key="${key}"] textarea`);
+                if (!textarea) return;
+                autosize(textarea);
+                // Moving a block in the DOM drops its focus.
+                restoreCaret(textarea, textarea.value.length, textarea.value.length);
+            });
         },
 
         // Runs when a block's textarea is inserted, in the same render pass, so keystrokes right after Enter are not lost.
@@ -143,6 +229,7 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
             if (!row) return;
             const block = this.blocks.find(other => other.key === key);
             const text = block.text;
+            const before = row.record;
             if (!row.record) {
                 if (text === '' && !force) return;
                 row.record = newBlock({ id: row.id, pageId: page.id, parentId: row.parentId, order: row.order, text, createdAt: new Date().toISOString() }, clock.tick());
@@ -152,7 +239,7 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
             } else {
                 return;
             }
-            this.save(row.record);
+            this.commit([[before, row.record]], `text:${row.id}`);
         },
 
         // Saved on every input rather than debounced: IndexedDB writes started during unload are lost, so a
@@ -171,6 +258,9 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
             } else if (action === 'deleteBlock') {
                 event.preventDefault();
                 this.remove(block);
+            } else if (action === 'undo' || action === 'redo') {
+                event.preventDefault();
+                this[action]();
             } else if (action === 'indent' || action === 'outdent' || action === 'moveUp' || action === 'moveDown') {
                 event.preventDefault();
                 const place = { indent, outdent, moveUp, moveDown }[action];
@@ -188,15 +278,8 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
 
         move(block, to, textarea) {
             if (!to) return;
-            const row = rows.get(block.key);
             const { selectionStart, selectionEnd } = textarea;
-            row.parentId = to.parentId;
-            row.order = to.order;
-            if (row.record) {
-                row.record = editRecord(row.record, to, clock.tick());
-                this.save(row.record);
-            }
-            this.refresh();
+            this.relocate(block.key, to);
             queueMicrotask(() => restoreCaret(this.$root.querySelector(`[data-key="${block.key}"] textarea`), selectionStart, selectionEnd));
         },
 
@@ -207,12 +290,18 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
         drop(fromKey, toKey, position) {
             const to = this.dropPlan(fromKey, toKey, position);
             if (!to) return;
-            const row = rows.get(fromKey);
+            this.relocate(fromKey, to);
+        },
+
+        // Indent, outdent, key moves and drag all land here.
+        relocate(key, to) {
+            const row = rows.get(key);
             row.parentId = to.parentId;
             row.order = to.order;
             if (row.record) {
-                row.record = editRecord(row.record, to, clock.tick());
-                this.save(row.record);
+                const before = row.record;
+                row.record = editRecord(before, to, clock.tick());
+                this.commit([[before, row.record]]);
             }
             this.refresh();
         },
@@ -225,11 +314,13 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
             const doomed = new Set([key, ...descendantIds(outlineInput(), row.id).map(id => keyById.get(id))]);
             const next = focusAfterDelete(this.blocks.map(other => other.key).filter(other => other === key || !doomed.has(other)), key);
             if (next === null && !row.record) return;
+            const removed = [];
             for (const doomedKey of doomed) {
                 const doomedRow = rows.get(doomedKey);
-                if (doomedRow.record) this.save(deleteRecord(doomedRow.record, clock.tick()));
+                if (doomedRow.record) removed.push([doomedRow.record, deleteRecord(doomedRow.record, clock.tick())]);
                 this.discard(doomedKey);
             }
+            this.commit(removed);
             if (next === null) {
                 const created = addRow({ order: orderAfter([], -1), parentId: null });
                 this.blocks.push(created);
