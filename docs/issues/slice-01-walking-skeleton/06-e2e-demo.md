@@ -1,7 +1,7 @@
 # 06 — Automated demo (Playwright)
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -20,8 +20,8 @@ Each test uses a fresh browser context (fresh IndexedDB). Also create `docs/manu
 
 ## Acceptance criteria
 
-- [ ] `npm run e2e` passes in both projects.
-- [ ] `docs/manual-tests.md` exists with the slice 01 checklist.
+- [x] `npm run e2e` passes in both projects.
+- [x] `docs/manual-tests.md` exists with the slice 01 checklist.
 
 ## Blocked by
 
