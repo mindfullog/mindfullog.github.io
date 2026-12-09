@@ -122,3 +122,33 @@ test('only today\'s page record is created when earlier days exist', async ({ pa
     const pages = await page.evaluate(async () => (await (await import('/src/store.js')).allRecords('page')).map(record => record.id).sort());
     expect(pages).toEqual(['page:2026-06-14', 'page:2026-06-15']);
 });
+
+test('dragging works inside an earlier day and does not move a block onto another page', async ({ page }) => {
+    await page.clock.install({ time: TODAY });
+    await page.goto('/');
+    await seedDay(page, '2026-06-14', ['a', 'b', 'c'], 1700000000000);
+    await page.reload();
+    const earlier = day(page, '2026-06-14').getByTestId('block');
+    await expect(earlier).toHaveCount(3);
+    await expect(page.getByTestId('block')).toHaveCount(4);
+
+    const drag = async (handle, target, y) => {
+        const from = await handle.boundingBox();
+        const box = await target.boundingBox();
+        await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 10, box.y + box.height * y, { steps: 6 });
+        await page.mouse.up();
+    };
+
+    await drag(earlier.nth(0).getByTestId('drag-handle'), earlier.nth(2), 0.9);
+    await expect(earlier).toHaveText(['b', 'c', 'a']);
+    await expect.poll(() => page.evaluate(async () => {
+        const { blocksOfPage } = await import('/src/store.js');
+        return (await blocksOfPage('page:2026-06-14')).sort((x, y) => (x.data.order < y.data.order ? -1 : 1)).map(block => block.data.text);
+    })).toEqual(['b', 'c', 'a']);
+
+    await drag(earlier.nth(0).getByTestId('drag-handle'), day(page, '2026-06-15').getByTestId('block').first(), 0.9);
+    await expect(earlier).toHaveText(['b', 'c', 'a']);
+    await expect(day(page, '2026-06-15').getByTestId('block')).toHaveCount(1);
+});

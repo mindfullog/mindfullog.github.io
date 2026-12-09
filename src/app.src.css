@@ -86,6 +86,10 @@
     .block-text { @apply block min-h-[2rem] w-full whitespace-pre-wrap break-words py-1 text-base leading-6; }
     .outline-lead { @apply flex shrink-0 self-stretch; }
     .outline-guide { @apply ml-[7px] mr-2 shrink-0 border-l; }
+    .drag-handle { @apply -mx-2 flex shrink-0 cursor-grab touch-none select-none self-stretch px-2; }
+    .drop-indicator { @apply pointer-events-none fixed z-40 h-0.5 rounded-full bg-accent; }
+    .drag-source { @apply opacity-40; }
+    .is-dragging { @apply cursor-grabbing select-none; }
     .outline-bullet { @apply mx-[5px] mt-[13px] h-1.5 w-1.5 shrink-0 rounded-full bg-muted; }
     .block-view { @apply whitespace-normal; }
     .block-view p + p, .block-view ul, .block-view ol, .block-view pre { @apply mt-2; }

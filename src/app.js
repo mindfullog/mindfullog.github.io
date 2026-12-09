@@ -3,7 +3,8 @@ import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './rec
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
 import { renderMarkdown } from './markdown.js';
 import { pageHeading, orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
-import { visibleOrder, indent, outdent, placeAfter, descendantIds } from './outline.js';
+import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt } from './outline.js';
+import { attachDrag } from './drag.js';
 
 // One clock for every page on screen, so records written on different pages never reuse a timestamp.
 let sharedClock;
@@ -56,6 +57,7 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden) this.flushFocused();
             });
+            attachDrag(this.$root, (from, to, position) => this.dropPlan(from, to, position) !== null, (from, to, position) => this.drop(from, to, position));
             this.blocks = records.map(record => addRow(record.data, record));
             this.refresh();
             if (this.blocks.length === 0) {
@@ -169,9 +171,10 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
             } else if (action === 'deleteBlock') {
                 event.preventDefault();
                 this.remove(block);
-            } else if (action === 'indent' || action === 'outdent') {
+            } else if (action === 'indent' || action === 'outdent' || action === 'moveUp' || action === 'moveDown') {
                 event.preventDefault();
-                this.move(block, (action === 'indent' ? indent : outdent)(outlineInput(), rows.get(block.key).id), event.target);
+                const place = { indent, outdent, moveUp, moveDown }[action];
+                this.move(block, place(outlineInput(), rows.get(block.key).id), event.target);
             }
         },
 
@@ -195,6 +198,23 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
             }
             this.refresh();
             queueMicrotask(() => restoreCaret(this.$root.querySelector(`[data-key="${block.key}"] textarea`), selectionStart, selectionEnd));
+        },
+
+        dropPlan(fromKey, toKey, position) {
+            return dropAt(outlineInput(), rows.get(fromKey).id, rows.get(toKey).id, position);
+        },
+
+        drop(fromKey, toKey, position) {
+            const to = this.dropPlan(fromKey, toKey, position);
+            if (!to) return;
+            const row = rows.get(fromKey);
+            row.parentId = to.parentId;
+            row.order = to.order;
+            if (row.record) {
+                row.record = editRecord(row.record, to, clock.tick());
+                this.save(row.record);
+            }
+            this.refresh();
         },
 
         remove(block) {

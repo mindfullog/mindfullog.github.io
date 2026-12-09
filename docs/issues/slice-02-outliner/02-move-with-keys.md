@@ -1,7 +1,7 @@
 # 02 — Move with Alt-↑ / Alt-↓
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -15,9 +15,9 @@ The position decision is a pure function in `outline.js` with unit tests.
 
 ## Acceptance criteria
 
-- [ ] Unit tests for move up, move down and both edges.
-- [ ] By hand: a block with children moves with them; the order survives a reload.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit tests for move up, move down and both edges.
+- [x] By hand: a block with children moves with them; the order survives a reload. (Verified by e2e, not by hand.)
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
