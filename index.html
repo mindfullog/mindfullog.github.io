@@ -245,6 +245,25 @@
             </section>
         </main>
     </div>
+    <div x-data="palette" @keydown.window="onKey($event)">
+        <button type="button" class="palette-button" aria-label="Search" @click="show()">
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="M13 13l4 4"></path></svg>
+        </button>
+        <div class="palette-backdrop" x-show="open" x-cloak @click.self="hide()">
+            <div class="palette" role="dialog" aria-modal="true" aria-label="Search">
+                <input x-ref="field" type="text" class="palette-field" role="combobox" aria-expanded="true" aria-controls="palette-results" aria-label="Search pages and blocks" placeholder="Search pages and blocks" autocomplete="off" spellcheck="false"
+                    x-model="query" @input="search()" @keydown="onFieldKey($event)">
+                <ul id="palette-results" class="palette-results" role="listbox" aria-label="Results" x-show="items.length > 0">
+                    <template x-for="(item, position) in items" :key="item.blockId ?? item.type + item.label">
+                        <li class="palette-item" :class="{ 'palette-item-active': position === index }" role="option" data-palette-item :aria-selected="position === index" @mousedown.prevent @click="choose(position)">
+                            <span class="palette-label" data-palette-label x-text="item.label"></span>
+                            <span class="palette-detail" x-show="item.detail" x-text="item.detail"></span>
+                        </li>
+                    </template>
+                </ul>
+            </div>
+        </div>
+    </div>
     <div class="toast" role="status" x-data="toastHost" x-show="current" x-cloak @toast.window="show($event.detail)" @toast-dismiss.window="dismiss()" @keydown.escape.window="$event.defaultPrevented || dismiss()">
         <template x-if="current">
             <span x-text="current.message"></span>
