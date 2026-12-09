@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createServer } from 'node:http';
+import { loadControlled } from './helpers.js';
 
 // Proxies the dev server and lets a test change the VERSION that sw.js reports.
 async function startProxy(baseURL) {
@@ -14,13 +15,6 @@ async function startProxy(baseURL) {
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     return { state, server, origin: `http://localhost:${server.address().port}` };
-}
-
-async function loadControlled(page) {
-    await page.goto('/');
-    await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.reload();
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 }
 
 test('the app reloads and renders while offline', async ({ page, context }) => {

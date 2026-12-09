@@ -1,23 +1,5 @@
 import { test, expect } from '@playwright/test';
-
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-function today() {
-    const now = new Date();
-    const pad = n => String(n).padStart(2, '0');
-    return { title: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, weekday: WEEKDAYS[now.getDay()] };
-}
-
-const texts = page => page.getByTestId('block').evaluateAll(
-    blocks => blocks.map(block => block.querySelector('textarea')?.value ?? block.textContent.trim()),
-);
-
-// Playwright types and reloads within milliseconds, faster than IndexedDB commits a write. A person cannot, so
-// give the write 100ms, far below the time between a keystroke and Cmd-R.
-async function reload(page) {
-    await page.waitForTimeout(100);
-    await page.reload();
-}
+import { today, texts, reload } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
     await page.goto('/');
