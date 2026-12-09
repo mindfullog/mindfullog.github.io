@@ -3,7 +3,8 @@ import { validate } from './records.js';
 let opened;
 
 function open() {
-    opened ??= new Promise((resolve, reject) => {
+    if (opened) return opened;
+    const attempt = new Promise((resolve, reject) => {
         const request = indexedDB.open('mindfullog', 1);
         request.onupgradeneeded = () => {
             const db = request.result;
@@ -13,12 +14,22 @@ function open() {
             meta.put(Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join(''), 'deviceId');
         };
         request.onsuccess = () => {
+            const db = request.result;
+            // Let another tab upgrade the schema instead of blocking it.
+            db.onversionchange = () => {
+                db.close();
+                if (opened === attempt) opened = undefined;
+            };
             navigator.storage?.persist?.();
-            resolve(request.result);
+            resolve(db);
         };
         request.onerror = () => reject(request.error);
     });
-    return opened;
+    opened = attempt;
+    attempt.catch(() => {
+        if (opened === attempt) opened = undefined;
+    });
+    return attempt;
 }
 
 function wrap(request) {
@@ -33,10 +44,22 @@ async function store(name, mode = 'readonly') {
     return db.transaction(name, mode).objectStore(name);
 }
 
+// Resolves when the transaction commits, not when the request succeeds: only a commit is durable.
+async function write(name, put) {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(name, 'readwrite');
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = event => reject(event.target.error);
+        transaction.onabort = () => reject(transaction.error ?? new DOMException('Transaction aborted', 'AbortError'));
+        put(transaction.objectStore(name));
+    });
+}
+
 export async function putRecord(record) {
     validate(record);
     const { id, type, hlc, base, deleted, data } = record;
-    await wrap((await store('records', 'readwrite')).put({ id, type, hlc, base, deleted, data }));
+    return write('records', records => records.put({ id, type, hlc, base, deleted, data }));
 }
 
 export async function getRecord(id) {
@@ -48,7 +71,7 @@ export async function getMeta(key) {
 }
 
 export async function setMeta(key, value) {
-    await wrap((await store('meta', 'readwrite')).put(value, key));
+    return write('meta', meta => meta.put(value, key));
 }
 
 export function getDeviceId() {

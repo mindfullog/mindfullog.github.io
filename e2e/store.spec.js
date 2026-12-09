@@ -124,6 +124,71 @@ test('storage.persist() is requested once per page load', async ({ page }) => {
     expect(calls).toBe(1);
 });
 
+test('putRecord resolves only once the transaction commits, and rejects if it aborts', async ({ page }) => {
+    const result = await page.evaluate(async (r) => {
+        const store = await import('/src/store.js');
+        await store.getMeta('deviceId');
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (...args) {
+            const request = put.apply(this, args);
+            request.addEventListener('success', () => this.transaction.abort());
+            return request;
+        };
+        const error = await store.putRecord(r).then(() => null, e => e.name);
+        IDBObjectStore.prototype.put = put;
+        return { error, stored: await store.getRecord(r.id) };
+    }, blockRec('B1', 'page:a', 'b', 1));
+    expect(result.error).toBe('AbortError');
+    expect(result.stored).toBeUndefined();
+});
+
+test('setMeta rejects if its transaction aborts', async ({ page }) => {
+    const error = await page.evaluate(async () => {
+        const store = await import('/src/store.js');
+        await store.getMeta('deviceId');
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (...args) {
+            const request = put.apply(this, args);
+            request.addEventListener('success', () => this.transaction.abort());
+            return request;
+        };
+        const error = await store.setMeta('theme', 'dark').then(() => null, e => e.name);
+        IDBObjectStore.prototype.put = put;
+        return error;
+    });
+    expect(error).toBe('AbortError');
+});
+
+test('a failed open is not cached, so a later call can succeed', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+        await new Promise((resolve, reject) => {
+            const request = indexedDB.open('mindfullog', 2);
+            request.onsuccess = () => { request.result.close(); resolve(); };
+            request.onerror = () => reject(request.error);
+        });
+        const store = await import('/src/store.js');
+        const first = await store.getRecord('a').then(() => null, e => e.name);
+        await new Promise(resolve => { indexedDB.deleteDatabase('mindfullog').onsuccess = resolve; });
+        return { first, second: await store.getRecord('a') };
+    });
+    expect(result).toEqual({ first: 'VersionError', second: undefined });
+});
+
+test('a version change from elsewhere closes the connection instead of blocking, and the next call reopens', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+        const store = await import('/src/store.js');
+        await store.getRecord('a');
+        const upgraded = await new Promise(resolve => {
+            const request = indexedDB.open('mindfullog', 2);
+            request.onblocked = () => resolve('blocked');
+            request.onsuccess = () => { request.result.close(); resolve('upgraded'); };
+        });
+        await new Promise(resolve => { indexedDB.deleteDatabase('mindfullog').onsuccess = resolve; });
+        return { upgraded, after: await store.getRecord('a') };
+    });
+    expect(result).toEqual({ upgraded: 'upgraded', after: undefined });
+});
+
 test('records survive a reload', async ({ page }) => {
     await page.evaluate(async (r) => (await import('/src/store.js')).putRecord(r), blockRec('B1', 'page:a', 'b', 1));
     await page.reload();
