@@ -12,6 +12,7 @@ const PRECACHE = [
     'src/main.js',
     'src/pwa.js',
     'src/records.js',
+    'src/store.js',
     'vendor/alpine.esm.js',
     'vendor/tailwind.css',
 ];
