@@ -90,3 +90,12 @@ On the phone, also:
 - [ ] In a fresh browser profile, Settings → Import the zip. Every page and block comes back, with the same order and nesting.
 - [ ] Import a zip with a hand-broken page file. An error list names the file and line, and nothing changes.
 - [ ] On the phone, Settings is in the bottom bar, and Export and Import work (the zip downloads; the file picker opens).
+
+## Slice 05 — Pages and links
+
+The demo is automated in `e2e/slice-05.spec.js` (desktop and 390px). Check what it cannot:
+
+- [ ] On the phone, type `Dune [[reading/books` with the touch keyboard. The popup sits above the caret, is not covered by the keyboard or the bottom bar, and tapping "Create page" completes the link.
+- [ ] On the phone, tap the search icon. The palette opens with the keyboard up, fits the screen, and tapping a result opens it with the caret in the block.
+- [ ] On the phone, `/move` a block with the touch keyboard: the popup lists pages and tapping one moves the block.
+- [ ] Press Cmd-K (not Ctrl-K) on a Mac. The palette opens.

@@ -104,7 +104,7 @@ export function blockEditor() {
         focusOn(key) {
             this.setFocus(key);
             queueMicrotask(() => {
-                const textarea = this.$root.querySelector(`[data-key="${key}"] textarea`);
+                const textarea = this.$root?.querySelector(`[data-key="${key}"] textarea`);
                 if (!textarea) return;
                 autosize(textarea);
                 // Moving a block in the DOM drops its focus.
