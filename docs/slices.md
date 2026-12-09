@@ -18,11 +18,11 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | # | Slice | Needs | Status |
 |---|---|---|---|
 | 01 | Walking skeleton | – | in progress |
-| 02 | Outliner | 01 | ready |
-| 03 | Signifiers and tasks | 02 | ready |
+| 02 | Outliner | 01 | in progress |
+| 03 | Signifiers and tasks | 02 | in progress |
 | 04 | Export, import and CLI | 03 | done |
 | 05 | Pages and links | 03 | done |
-| 06 | Dates, events and calendar | 05 | planned |
+| 06 | Dates, events and calendar | 05 | ready |
 | 07 | Future log and month pages | 06 | planned |
 | 08 | Migration | 07 | planned |
 | 09 | Recurrence and routines | 06 | planned |
@@ -37,7 +37,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 17 | Phone | 13 | planned |
 | — | **Backlog** (not yet ordered) | | |
 | 18 | Date picker: log on any date | 06, 07 | backlog |
-| 19 | Calendar app view | 06, 09 | backlog |
+| 19 | Calendar editing | 06 | backlog |
 | 20 | Timed events with start and end | 06 | backlog |
 
 ---
@@ -64,7 +64,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 02 — Outliner
 
-- **Status**: ready ([issues](issues/slice-02-outliner/))
+- **Status**: in progress ([issues](issues/slice-02-outliner/))
 - **Goal**: Today's page behaves like a Logseq outline.
 - **Scope**:
   - Unlimited nesting with Tab and Shift-Tab.
@@ -86,7 +86,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 03 — Signifiers and tasks
 
-- **Status**: ready ([issues](issues/slice-03-signifiers-and-tasks/))
+- **Status**: in progress ([issues](issues/slice-03-signifiers-and-tasks/))
 - **Goal**: Write rapid-log lines whose symbols decide what they are, and complete tasks.
 - **Scope**:
   - `signifiers.js`: the grammar except dates and recurrence, i.e. `-` `.` `x` `>` `~` `o` `!` and `*`. A leading `- ` forces a note; there is no other escape (§8.2).
@@ -148,7 +148,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 06 — Dates, events and calendar
 
-- **Status**: planned
+- **Status**: ready ([issues](issues/slice-06-dates-events-calendar/))
 - **Goal**: Dated tasks and events show where they belong.
 - **Scope**:
   - `dates.js`: chrono-node plus the custom formats (§8.2).
@@ -157,15 +157,25 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
   - `o` events, with and without a time.
   - Due dates on tasks. The Tasks screen groups by overdue, today, upcoming and undated.
   - "Scheduled here" on day pages, and today's header (§8.10, items 2 only).
-  - Calendar screen with day, week and month views (§8.1).
-- **Out of scope**: `<`, month and future pages (07), recurrence (09).
+  - Calendar screen built on [FullCalendar](https://fullcalendar.io/) (§8.1), read-only:
+    - MIT standard bundle (dayGrid, timeGrid, interaction). Vendored and pinned like the other dependencies. The global build (`index.global.min.js`) is loaded with a script tag, because the ESM packages use bare imports and the app has no bundler.
+    - `views.js` is the source of events and passes plain events to FullCalendar. FullCalendar's rrule plugin is not used.
+    - Day and week views with an hour grid. Timed events are placed by time, untimed events in an all-day row.
+    - Month view as a grid with events listed in each cell, and "+N more" when a cell overflows (`dayMaxEvents`).
+    - Toolbar: Today, previous and next, view switcher, and the current range as the title.
+    - Clicking an event opens its day page.
+    - FullCalendar's CSS variables themed to match Tailwind.
+    - Day view by default at phone width.
+- **Out of scope**: `<`, month and future pages (07), recurrence (09), creating, editing or moving events in the calendar (19).
 - **Demo**:
   1. Type `o fri 14:30 dentist`. A chip shows the date of next Friday. The block stays on today's page.
   2. Open Friday's page. The block is under Scheduled here and can be edited there.
-  3. The calendar week view shows the event.
-  4. Type `. march planning`, which chrono reads as a date. Remove the chip. The block has no date, and it stays undated after a reload.
-  5. Type `. 2027 Mar 14 renew passport`. The Tasks screen shows it under upcoming.
-  6. Using a fixed system date, an overdue task appears under overdue.
+  3. Open the Calendar. The week view shows an hour grid, with the dentist event in the 14:30 slot on Friday. An untimed event shows in the all-day row.
+  4. Switch to month view. A day with 5 events shows "+N more".
+  5. Type `. march planning`, which chrono reads as a date. Remove the chip. The block has no date, and it stays undated after a reload.
+  6. Type `. 2027 Mar 14 renew passport`. The Tasks screen shows it under upcoming.
+  7. Using a fixed system date, an overdue task appears under overdue.
+  8. At 390px width the Calendar opens in day view.
 
 ## 07 — Future log and month pages
 
@@ -208,11 +218,11 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 - **Scope**:
   - `every` grammar and `recurrence.js`.
   - Completing a recurring task creates the next occurrence, including open descendants (§8.4).
-  - Recurring events expanded in the Calendar.
-  - Routines (`o every day HH:MM`): a checklist in today's header, stored as `routine-check` records.
+  - Recurring events expanded in the Calendar: `views.js` expands them with `recurrence.js` before passing them to FullCalendar.
+  - Routines (`o every day HH:MM`): a checklist in today's header, stored as `routine-check` records. Routines are shown in the Calendar at their time.
 - **Demo**:
   1. Complete `. every 1w weekly review`, which has 2 sub-tasks. A new open occurrence is created for next week, with its sub-tasks open.
-  2. The calendar month view shows `o every month 14 rent` on the 14th of each month.
+  2. The calendar month view shows `o every month 14 rent` on the 14th of each month. The week view shows `o every day 07:00 walk` in the 07:00 slot each day.
   3. `o every day 07:00 walk` appears in today's routines. Tick it. Tomorrow, using a fixed date, it is unticked again.
   4. Export. `meta/routine-checks/` contains the check.
 
@@ -383,30 +393,22 @@ Slices that are not yet in the build order. A backlog slice moves to `planned` w
   4. Click "Today". Today's page is shown.
   5. Repeat at 390px width.
 
-## 19 — Calendar app view
+## 19 — Calendar editing
 
 - **Status**: backlog
-- **Goal**: A calendar that looks and works like Google Calendar or Outlook, replacing the Calendar screen from 06.
+- **Goal**: Create, edit and move events directly in the Calendar from 06, like Google Calendar or Outlook.
 - **Scope**:
-  - Built on [FullCalendar](https://fullcalendar.io/) (MIT standard bundle: dayGrid, timeGrid, interaction). Vendored and pinned like the other dependencies. The global build (`index.global.min.js`) is loaded with a script tag, because the ESM packages use bare imports and the app has no bundler.
-  - `views.js` stays the source of events: it expands recurrence with `recurrence.js` and passes plain events to FullCalendar. FullCalendar's rrule plugin is not used.
-  - Day and week views with an hour grid. Timed events are placed by time, untimed events in an all-day row.
-  - Month view as a grid with events listed in each cell, and "+N more" when a cell overflows (`dayMaxEvents`).
-  - Toolbar: Today, previous and next, view switcher, and the current range as the title.
-  - Click an empty slot to create an event at that date and time (`select`). Click an event to edit it in place.
-  - Drag an event to another slot to change its date or time (`eventDrop` writes the block's date back).
-  - Recurring events and routines from 09 are shown.
-  - Theme FullCalendar's CSS variables to match Tailwind.
-  - Remove the Calendar views from 06 once this view covers them.
-- **Out of scope**: events with an end time (20), external calendar sync.
+  - Click an empty slot to create an event at that date and time (`select`). The block is created on today's page with the date set.
+  - Click an event to edit it in place, instead of opening its day page.
+  - Drag an event to another slot to change its date or time (`eventDrop` writes the block's date back, through `dateOverride` where the text can't be rewritten).
+  - Recurring events and routines (09) can't be dragged.
+- **Out of scope**: events with an end time (20), moving one occurrence of a recurring event, external calendar sync.
 - **Demo**:
-  1. Open the Calendar. The week view shows an hour grid. `o fri 14:30 dentist` is in the 14:30 slot on Friday.
-  2. An untimed event shows in the all-day row.
-  3. Click the Wednesday 10:00 slot and type `standup`. The event is created and shows under Scheduled here on Wednesday's page.
-  4. Drag the dentist event to Thursday 09:00. The block's date and time change.
-  5. Switch to month view. A day with 5 events shows "+N more".
-  6. The old Calendar views are gone.
-  7. Repeat at 390px width: day view by default.
+  1. Click the Wednesday 10:00 slot and type `standup`. The event is created and shows under Scheduled here on Wednesday's page.
+  2. Click the event and edit its text in place. The block on its page shows the edit.
+  3. Drag `o fri 14:30 dentist` to Thursday 09:00. The block's date and time change, and its chip shows Thursday 09:00.
+  4. Reload. The changes are kept.
+  5. Repeat at 390px width.
 
 ## 20 — Timed events with start and end
 
