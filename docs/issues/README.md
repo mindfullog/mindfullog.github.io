@@ -8,3 +8,4 @@ Each slice folder has a README listing its issues, the slices it depends on, and
 | [02 outliner](slice-02-outliner/) | 01–10 | 01 |
 | [03 signifiers and tasks](slice-03-signifiers-and-tasks/) | 01–08 | 02 |
 | [04 export, import and CLI](slice-04-export-import-cli/) | 01–06 | 03 |
+| [05 pages and links](slice-05-pages-and-links/) | 01–09 | 03 |

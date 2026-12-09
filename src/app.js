@@ -1,4 +1,4 @@
-import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './records.js';
+import { newPage, newBlock, editRecord, deleteRecord, pageId, pageKind, ulid } from './records.js';
 import { getRecord, blocksOfPage } from './store.js';
 import { withSignifier } from './signifiers.js';
 import { orderAfter, focusAfterDelete, gutterTime, restoreCaret } from './editor.js';
@@ -11,6 +11,9 @@ export function journalApp(day) {
     // Records live outside the reactive state: IndexedDB cannot clone Alpine proxies. Rows are keyed by block id.
     const rows = new Map();
     let page;
+    let saved = false;
+    let onPageHide;
+    let onVisibility;
 
     function addRow({ order, parentId }, record = null) {
         const id = record ? record.id : ulid();
@@ -25,19 +28,23 @@ export function journalApp(day) {
         blocks: [],
 
         async init() {
+            onPageHide = () => this.flushFocused();
+            onVisibility = () => {
+                if (document.hidden) this.flushFocused();
+            };
             const id = pageId(this.heading.title);
-            page = await getRecord(id);
+            const found = await getRecord(id);
             const records = await blocksOfPage(id);
             records.forEach(session.remember);
-            await this.adopt([page, ...records].filter(Boolean));
-            if (!page) {
-                page = newPage({ title: this.heading.title, kind: 'journal', createdAt: new Date().toISOString() }, this.tick());
-                this.persist(page);
-            }
-            window.addEventListener('pagehide', () => this.flushFocused());
-            document.addEventListener('visibilitychange', () => {
-                if (document.hidden) this.flushFocused();
-            });
+            await this.adopt([found, ...records].filter(Boolean));
+            saved = Boolean(found && !found.deleted);
+            // A tombstone is written over, so the page comes back with its first block.
+            const data = { title: this.heading.title, kind: pageKind(this.heading.title), createdAt: new Date().toISOString() };
+            page = saved ? found : found ? { ...found, hlc: this.tick(), base: found.hlc, deleted: false, data } : newPage(data, this.tick());
+            // A named page is created with its first block (or by a link to it), not by being looked at.
+            if (!saved && page.data.kind === 'journal') this.savePage();
+            window.addEventListener('pagehide', onPageHide);
+            document.addEventListener('visibilitychange', onVisibility);
             attachDrag(this.$root, (from, to, position) => this.dropPlan(from, to, position) !== null, (from, to, position) => this.drop(from, to, position));
             this.blocks = records.map(record => addRow(record.data, record));
             this.refresh();
@@ -48,6 +55,18 @@ export function journalApp(day) {
             }
             this.attach();
             this.$dispatch('page-ready');
+        },
+
+        destroy() {
+            window.removeEventListener('pagehide', onPageHide);
+            document.removeEventListener('visibilitychange', onVisibility);
+            this.flushFocused();
+            session.unregister(this.focusHandle());
+        },
+
+        savePage() {
+            this.persist(page);
+            saved = true;
         },
 
         entries() {
@@ -95,6 +114,10 @@ export function journalApp(day) {
                     this.discard(record.id);
                     continue;
                 }
+                if (rows.has(record.id) && record.data.pageId !== page.id) {
+                    this.discard(record.id);
+                    continue;
+                }
                 if (rows.has(record.id)) {
                     Object.assign(rows.get(record.id), { record, parentId: record.data.parentId, order: record.data.order });
                     this.entry(record.id).text = record.data.text;
@@ -138,6 +161,7 @@ export function journalApp(day) {
         draft(key, force) {
             const block = this.entry(key);
             if (block.text === '' && !force) return null;
+            if (!saved) this.savePage();
             const row = rows.get(key);
             const record = newBlock({ id: key, pageId: page.id, parentId: row.parentId, order: row.order, text: block.text, createdAt: new Date().toISOString() }, this.tick());
             block.time = gutterTime(record.data.createdAt);

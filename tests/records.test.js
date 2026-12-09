@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    ulid, normaliseTitle, pageId, journalTitle,
+    ulid, normaliseTitle, pageId, pageKind, journalTitle,
     newPage, newBlock, editRecord, deleteRecord, validate, orderBetween,
 } from '../src/records.js';
 
@@ -33,6 +33,16 @@ test('normaliseTitle lower-cases, collapses whitespace and trims', () => {
     assert.equal(normaliseTitle('  Reading   /  Books\t'), 'reading / books');
     assert.equal(normaliseTitle('Line\n  Two'), 'line two');
     assert.equal(normaliseTitle('2026-12-09'), '2026-12-09');
+});
+
+test('pageKind tells journal days, months and future years from named pages', () => {
+    assert.equal(pageKind('2026-06-14'), 'journal');
+    assert.equal(pageKind('2026-06'), 'month');
+    assert.equal(pageKind('future/2027'), 'future');
+    assert.equal(pageKind('Future/2027'), 'future');
+    for (const title of ['reading/books', '2026-13', '2026-02-30', 'future/27', 'future/2027/x', 'idea']) {
+        assert.equal(pageKind(title), 'named', title);
+    }
 });
 
 test('pageId prefixes the normalised title, so differently typed titles converge', () => {

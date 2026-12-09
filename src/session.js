@@ -1,6 +1,8 @@
 import { createClock, compare } from './hlc.js';
-import { putRecord, getDeviceId } from './store.js';
+import { putRecord, getRecord, getDeviceId } from './store.js';
+import { pageId, pageKind, newPage } from './records.js';
 import { createHistory, change } from './undo.js';
+import { searchIndex } from './search.js';
 
 // What every screen with the block editor shares. The Journal pages and the Tasks screen edit the same records,
 // so they use one clock, one undo stack and one idea of which screen has focus.
@@ -30,8 +32,38 @@ export function register(handle) {
     pages.add(handle);
 }
 
+// A screen that is taken down stops receiving records and focus.
+export function unregister(handle) {
+    pages.delete(handle);
+    if (active === handle) active = null;
+}
+
+// Pages known to be live, or being made so: a page is checked once per session, the first time a block links it.
+const linked = new Set();
+
 export function remember(record) {
     latest.set(record.id, record);
+    if (record.type === 'page' && record.deleted) linked.delete(record.id);
+}
+
+// SPEC §7.2: writing a block that links a page makes the page live if it is not: a missing record is created and a
+// tombstone is written over. It is not an undo step.
+export async function ensurePage(title, clock, save) {
+    const id = pageId(title);
+    if (linked.has(id)) return;
+    linked.add(id);
+    let found;
+    try {
+        found = await getRecord(id);
+    } catch {
+        linked.delete(id);
+        return;
+    }
+    if (found && !found.deleted) return;
+    const data = { title, kind: pageKind(title), createdAt: new Date().toISOString() };
+    const record = found ? { ...found, hlc: clock.receive(found.hlc), base: found.hlc, deleted: false, data } : newPage(data, clock.tick());
+    remember(record);
+    save(record);
 }
 
 // sameBlock: the block that is taking focus already had it on `handle`. Moving focus ends the run of typing in the undo
@@ -49,6 +81,7 @@ export function takeFocus(handle, sameBlock) {
 export function writer(onChange) {
     const failed = new Set();
     return record => {
+        searchIndex.upsert(record);
         putRecord(record)
             .then(() => failed.delete(record.id), () => failed.add(record.id))
             .then(() => onChange(failed.size > 0));
@@ -57,13 +90,13 @@ export function writer(onChange) {
 
 // Every edit to a block record goes through here: it is saved and put on the undo stack as one step.
 // changes is a list of [before, after] versions; group lets a run of typing in one block merge into a single step.
-export function commit(save, changes, group = null) {
+export function commit(save, changes, group = null, options = {}) {
     if (changes.length === 0) return;
     changes.forEach(([, after]) => {
         remember(after);
         save(after);
     });
-    history.push(changes.map(([before, after]) => change(before, after)), { group });
+    history.push(changes.map(([before, after]) => change(before, after)), { group, ...options });
 }
 
 // Shows records on every screen but `except`, without moving focus: how an edit made on one screen reaches the others.

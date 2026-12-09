@@ -1,9 +1,10 @@
 import { allRecords } from './store.js';
 import { openTasks } from './views.js';
-import { parseRoute, journalHref } from './route.js';
+import { parseRoute, journalHref, tasksHref } from './route.js';
 import { onRoute } from './shell.js';
 import { focusAfterDelete } from './editor.js';
 import { blockEditor } from './block-editor.js';
+import { filterTasks, taskMarkers } from './markers.js';
 
 // The open tasks of every page, edited with the same block editor as the Journal. An edit is a new version of the
 // block on its own page, on the same undo stack, and is shown on any Journal page that has the block on screen.
@@ -17,11 +18,16 @@ export function tasksScreen() {
         ...blockEditor(),
         items: [],
         loaded: false,
+        // The marker the list is filtered by, from the route, and the markers of all open tasks to choose from.
+        marker: null,
+        markers: [],
 
         init() {
             this.attach();
-            const open = ({ screen }) => {
-                if (screen === 'tasks') this.load();
+            const open = ({ screen, marker }) => {
+                if (screen !== 'tasks') return;
+                this.marker = marker ?? null;
+                this.load();
             };
             onRoute(open);
             open(parseRoute(location.hash));
@@ -43,6 +49,13 @@ export function tasksScreen() {
             return this.items;
         },
 
+        tasksHref,
+
+
+        isFilter(marker) {
+            return this.marker?.toLowerCase() === marker.toLowerCase();
+        },
+
         recordOf(key) {
             return blocks.get(key);
         },
@@ -61,7 +74,10 @@ export function tasksScreen() {
         // edited stays until focus leaves it.
         refresh() {
             const shown = new Map(this.items.map(item => [item.key, item]));
-            this.items = openTasks([...blocks.values()], pages, this.focusedKey).map(({ block, page }) => {
+            const open = openTasks([...blocks.values()], pages, this.focusedKey);
+            this.markers = taskMarkers(open);
+            if (this.marker && !this.markers.some(known => this.isFilter(known))) this.markers.push(this.marker);
+            this.items = filterTasks(open, this.marker, this.focusedKey).map(({ block, page }) => {
                 const item = shown.get(block.id) ?? { key: block.id };
                 return Object.assign(item, {
                     text: block.data.text,

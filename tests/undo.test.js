@@ -159,6 +159,24 @@ test('the pause is measured from the last keystroke, not the first', () => {
     assert.equal(drain(history, w), 1);
 });
 
+test('a folded step takes over the typing step of its group, whatever the pause, and starts from its own before; not across a seal', () => {
+    const history = createHistory({ pause: 1000 });
+    const edit = (from, to) => change(rec('A', 'h', from), rec('A', 'h', to));
+    history.push([change(null, rec('A', 'h', data('mid /move x')))], { group: 'text:A', now: 0 });
+    history.push([edit(data('mid'), data('mid', { pageId: 'page:x' }))], { group: 'text:A', fold: true, now: 60000 });
+    const w = world(rec('A', 'h', data('mid', { pageId: 'page:x' })));
+    w.apply(history.undo(w.lookup, w.tick));
+    assert.deepEqual(w.current.get('A').data, data('mid'));
+    assert.equal(w.current.get('A').deleted, false);
+    assert.equal(history.undo(w.lookup, w.tick), null);
+
+    const sealed = createHistory({ pause: 1000 });
+    sealed.push([edit(data('mid'), data('mid /move x'))], { group: 'text:A', now: 0 });
+    sealed.seal();
+    sealed.push([edit(data('mid /move x'), data('mid'))], { group: 'text:A', fold: true, now: 10 });
+    assert.equal(drain(sealed, world(rec('A', 'h', data('mid')))), 2);
+});
+
 test('a structural step is never merged with the typing around it', () => {
     const history = createHistory();
     const typed = (from, to) => change(rec('A', 'h', data(from)), rec('A', 'h', data(to)));

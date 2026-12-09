@@ -1,8 +1,10 @@
-import { editRecord, deleteRecord } from './records.js';
-import { parse, toggleTask, openSubtasks, changesSignifier, completes, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
-import { renderMarkdown } from './markdown.js';
-import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, completionKey, moveSelection, caretPlacement } from './editor.js';
-import { descendantIds } from './outline.js';
+import { editRecord, deleteRecord, pageId } from './records.js';
+import { parse, linkedTitles, toggleTask, openSubtasks, changesSignifier, completes, glyphOf } from './signifiers.js';
+import { renderBlock } from './markdown.js';
+import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, bracketEdit, completionKey, moveSelection, caretPlacement } from './editor.js';
+import { descendantIds, moveToPage } from './outline.js';
+import { searchIndex } from './search.js';
+import { blocksOfPage } from './store.js';
 import * as session from './session.js';
 
 // What every screen that edits blocks shares: saving, undo, focus, the `/` popup and the keys that edit one block.
@@ -66,18 +68,13 @@ export function blockEditor() {
             writer(record);
         },
 
-        render(text) {
-            return renderMarkdown(parse(text).rest);
-        },
+        render: renderBlock,
 
         signifier(text) {
             return parse(text).signifier;
         },
 
-        glyph(text) {
-            const { signifier, priority } = parse(text);
-            return `${priority ? PRIORITY_GLYPH : ''}${GLYPHS[signifier]}`;
-        },
+        glyph: glyphOf,
 
         entry(key) {
             return this.entries().find(entry => entry.key === key);
@@ -101,7 +98,7 @@ export function blockEditor() {
         focusOn(key) {
             this.setFocus(key);
             queueMicrotask(() => {
-                const textarea = this.$root.querySelector(`[data-key="${key}"] textarea`);
+                const textarea = this.$root?.querySelector(`[data-key="${key}"] textarea`);
                 if (!textarea) return;
                 autosize(textarea);
                 // Moving a block in the DOM drops its focus.
@@ -115,10 +112,10 @@ export function blockEditor() {
         },
 
         // Every edit to a block record goes through here: it is saved and put on the undo stack as one step.
-        commit(changes, group = null) {
+        commit(changes, group = null, options = {}) {
             if (changes.length === 0) return;
             this.$dispatch('toast-dismiss');
-            session.commit(record => this.persist(record), changes, group);
+            session.commit(record => this.persist(record), changes, group, options);
             this.stored(changes.map(([, after]) => after));
         },
 
@@ -135,7 +132,8 @@ export function blockEditor() {
             session.travel(direction, clock, record => this.persist(record));
         },
 
-        flush(key, { force = false } = {}) {
+        // `typing` is a save in the middle of a word: a half-typed link must not create a page, so pages wait for the next flush.
+        flush(key, { force = false, typing = false } = {}) {
             const entry = this.entry(key);
             const before = this.recordOf(key);
             if (!entry || before?.deleted) return;
@@ -143,21 +141,33 @@ export function blockEditor() {
                 ? (before.data.text === entry.text ? null : editRecord(before, { text: entry.text }, clock.tick()))
                 : this.draft?.(key, force) ?? null;
             if (after) this.commit([[before, after]], `text:${key}`);
+            if (!typing) this.linkPages(entry.text);
+        },
+
+        // Writing a block that links a page creates the page if it does not exist.
+        linkPages(text) {
+            for (const title of linkedTitles(text)) session.ensurePage(title, clock, record => this.persist(record));
         },
 
         // Saved on every input rather than debounced: IndexedDB writes started during unload are lost, so a
         // debounce would drop the last keystrokes of a reload straight after typing. Blur and pagehide flush as well.
         onInput(entry, event) {
+            const edit = bracketEdit(event.target.value, event.target.selectionStart, event.data);
+            if (edit) {
+                event.target.value = edit.text;
+                event.target.setSelectionRange(edit.caret, edit.caret);
+            }
             entry.text = event.target.value;
             autosize(event.target);
-            this.flush(entry.key);
+            this.flush(entry.key, { typing: true });
             this.syncCompletion(event.target);
         },
 
         // Replaces the text of the focused block as one undo step of its own, saved at once, with the caret where it was.
         rewrite(entry, textarea, text) {
             const { selectionStart, selectionEnd } = textarea;
-            this.flush(entry.key, { force: true });
+            // `typing`: the text being replaced may hold half a link, which must not create a page.
+            this.flush(entry.key, { force: true, typing: true });
             const before = this.recordOf(entry.key);
             entry.text = text;
             textarea.value = text;
@@ -166,6 +176,7 @@ export function blockEditor() {
             const fields = changesSignifier(before.data.text, text) ? { stateAt: new Date().toISOString() } : {};
             this.commit([[before, editRecord(before, { text, ...fields }, clock.tick())]]);
             if (completes(before.data.text, text)) this.offerSubtasks(entry.key);
+            this.linkPages(text);
         },
 
         // A block was just completed: when tasks below it are still open, a toast offers to complete them too.
@@ -235,7 +246,7 @@ export function blockEditor() {
             const caret = textarea.selectionStart;
             const trigger = textarea.selectionEnd === caret ? detectTrigger(textarea.value.slice(0, caret)) : null;
             if (!trigger) dismissed = null;
-            const items = trigger && trigger.start !== dismissed ? suggest(trigger.mode, trigger.query) : [];
+            const items = trigger && trigger.start !== dismissed ? suggest(trigger.mode, trigger.query, { pages: query => searchIndex.pages(query) }) : [];
             if (items.length === 0) {
                 this.completion = null;
                 return;
@@ -260,8 +271,45 @@ export function blockEditor() {
             const { items, ...trigger } = this.completion;
             const result = accept(textarea.value, trigger, textarea.selectionStart, items[index]);
             this.completion = null;
+            if (result.continues) return this.continueTyping(entry, textarea, result);
+            if (result.move !== undefined) return this.moveBlock(entry, textarea, result);
             this.rewrite(entry, textarea, result.text);
             textarea.setSelectionRange(result.caret, result.caret);
+        },
+
+        // An accepted action that wants more typed after it (`/move `): the text changes as if it were typed, and the popup follows.
+        continueTyping(entry, textarea, { text, caret }) {
+            entry.text = text;
+            textarea.value = text;
+            textarea.setSelectionRange(caret, caret);
+            autosize(textarea);
+            this.flush(entry.key, { typing: true });
+            this.syncCompletion(textarea);
+        },
+
+        // `/move <page>`: the block, with the `/move` text removed, and everything under it go to the end of the page as one undo
+        // step, which also takes back the typing of `/move`: undoing it restores the text as it was before.
+        async moveBlock(entry, textarea, { text, move: title }) {
+            const { key } = entry;
+            this.flush(key, { force: true, typing: true });
+            const before = this.recordOf(key);
+            const target = pageId(title);
+            const plan = moveToPage(this.outlineOf(key), key, await blocksOfPage(target), target);
+            if (!before || !plan) return;
+            entry.text = text;
+            textarea.value = text;
+            // A child that was never saved (still empty) has no record to move.
+            const changes = plan.filter(({ id }) => this.recordOf(id)).map(({ id, ...place }) => {
+                const record = this.recordOf(id);
+                const after = editRecord(record, id === key ? { ...place, text } : place, this.tick());
+                return [id === key ? { ...record, data: { ...record.data, text } } : record, after];
+            });
+            session.ensurePage(title, clock, record => this.persist(record));
+            this.commit(changes, `text:${key}`, { fold: true });
+            const moved = changes.map(([, after]) => after);
+            this.syncOthers(moved);
+            const { fallback } = this.show(moved);
+            if (fallback) this.focusOn(fallback);
         },
 
         pickCompletion(entry, index, event) {

@@ -79,7 +79,7 @@
     .nav-item { @apply block rounded-ctl px-2 py-3 text-center text-xs desk:px-3 desk:py-2 desk:text-left desk:text-base; }
     .nav-item-current { @apply bg-accent-soft font-semibold text-accent; }
     .nav-item-off { @apply text-muted opacity-60; }
-    .app-main { @apply mx-auto max-w-2xl px-4 pb-24 pt-[max(1.5rem,env(safe-area-inset-top))] desk:px-8 desk:pb-16; }
+    .app-main { @apply mx-auto max-w-2xl px-4 pb-24 pt-[max(3.5rem,calc(env(safe-area-inset-top)+3rem))] desk:px-8 desk:pb-16 desk:pt-6; }
     .block-row { @apply flex items-start gap-2; }
     .block-row::before { @apply w-9 shrink-0 py-1 text-xs leading-6 tabular-nums text-muted; content: attr(data-time); }
     .block-row > .block-text { @apply min-w-0 flex-1; }
@@ -105,11 +105,23 @@
     .block-view code { @apply rounded bg-surface2 px-1 font-mono text-sm; }
     .block-view pre { @apply overflow-x-auto rounded-ctl bg-surface2 p-2; }
     .block-view pre code { @apply bg-transparent p-0; }
-    .toast { @apply fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 mx-auto flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-ctl border bg-surface px-3 py-2 text-sm text-ink shadow-lg desk:bottom-6 desk:left-60 desk:right-4; }
+    .block-view a.marker { @apply rounded bg-accent-soft px-1 text-sm text-accent no-underline; }
+    .filter-item { @apply rounded-ctl border px-2 py-1 text-sm text-muted; }
+    .filter-item-current { @apply border-accent bg-accent-soft font-semibold text-accent; }
+    .toast {@apply fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 mx-auto flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-ctl border bg-surface px-3 py-2 text-sm text-ink shadow-lg desk:bottom-6 desk:left-60 desk:right-4; }
     .toast-action { @apply rounded-ctl px-2 py-1 font-semibold text-accent; }
     .completion { @apply absolute z-20 max-h-[12.5rem] overflow-y-auto rounded-ctl border bg-surface p-1 shadow-lg; }
     .completion-item { @apply flex h-8 cursor-pointer items-center gap-2 rounded-ctl px-2 text-sm; }
     .completion-item-active { @apply bg-accent-soft text-accent; }
     .completion-glyph { @apply w-4 text-center; }
+    .palette-button { @apply fixed right-3 top-[max(0.5rem,env(safe-area-inset-top))] z-30 flex h-10 w-10 items-center justify-center rounded-ctl border bg-surface text-muted desk:hidden; }
+    .palette-backdrop { @apply fixed inset-0 z-50 flex items-start justify-center bg-ink/40 px-4 pt-[max(1rem,env(safe-area-inset-top))] desk:pt-24; }
+    .palette { @apply w-full max-w-xl overflow-hidden rounded-card border bg-surface shadow-lg; }
+    .palette-field { @apply block w-full bg-transparent px-4 py-3 text-base text-ink outline-none; }
+    .palette-results { @apply max-h-[60vh] overflow-y-auto border-t p-1; }
+    .palette-item { @apply flex min-h-[2.5rem] cursor-pointer items-center justify-between gap-3 rounded-ctl px-3 py-1 text-sm; }
+    .palette-item-active { @apply bg-accent-soft text-accent; }
+    .palette-label { @apply min-w-0 truncate; }
+    .palette-detail { @apply shrink-0 text-xs text-muted; }
     textarea.block-text { @apply resize-none overflow-hidden bg-transparent text-ink; }
 }

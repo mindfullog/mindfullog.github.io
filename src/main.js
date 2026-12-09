@@ -6,6 +6,10 @@ import { toastHost } from './toast.js';
 import { shell } from './shell.js';
 import { tasksScreen } from './tasks.js';
 import { settingsScreen } from './export.js';
+import { pageScreen } from './page.js';
+import { palette } from './palette.js';
+import { allRecords } from './store.js';
+import { buildSearch } from './search.js';
 
 Alpine.data('journalApp', journalApp);
 Alpine.data('toastHost', toastHost);
@@ -13,8 +17,11 @@ Alpine.data('journalFeed', journalFeed);
 Alpine.data('shell', shell);
 Alpine.data('tasksScreen', tasksScreen);
 Alpine.data('settingsScreen', settingsScreen);
+Alpine.data('pageScreen', pageScreen);
+Alpine.data('palette', palette);
 
 window.Alpine = Alpine;
 Alpine.start();
 
+allRecords().then(buildSearch, () => {});
 registerServiceWorker();

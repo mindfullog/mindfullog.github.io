@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markdownToHtml, renderMarkdown } from '../src/markdown.js';
+import { markdownToHtml, renderMarkdown, renderBlock } from '../src/markdown.js';
 
 test('markdownToHtml renders emphasis without a wrapping paragraph for a single line', () => {
     assert.equal(markdownToHtml('**bold** and *soft*'), '<strong>bold</strong> and <em>soft</em>');
@@ -29,6 +29,21 @@ test('markdownToHtml renders links and escapes angle brackets in code', () => {
     assert.equal(markdownToHtml('`<b>`'), '<code>&lt;b&gt;</code>');
 });
 
+test('markdownToHtml renders page links as anchors to the page route, showing the text as written', () => {
+    assert.equal(
+        markdownToHtml('Dune [[reading/books]] #idea #[[big idea]]'),
+        'Dune <a href="#/page/reading/books">[[reading/books]]</a> <a href="#/page/idea">#idea</a> <a href="#/page/big%20idea">#[[big idea]]</a>',
+    );
+    assert.equal(markdownToHtml('**[[a_b_c]]**'), '<strong><a href="#/page/a_b_c">[[a_b_c]]</a></strong>');
+    assert.equal(markdownToHtml('`[[code]]`'), '<code>[[code]]</code>');
+});
+
+test('markdownToHtml sends a link to a journal day to that day, and any other date-like title to its page', () => {
+    assert.equal(markdownToHtml('[[2026-06-15]]'), '<a href="#/journal/2026-06-15">[[2026-06-15]]</a>');
+    assert.equal(markdownToHtml('#2026-06-15'), '<a href="#/journal/2026-06-15">#2026-06-15</a>');
+    assert.equal(markdownToHtml('[[2026-02-30]]'), '<a href="#/page/2026-02-30">[[2026-02-30]]</a>');
+});
+
 test('markdownToHtml returns an empty string for empty text', () => {
     assert.equal(markdownToHtml(''), '');
 });
@@ -36,4 +51,8 @@ test('markdownToHtml returns an empty string for empty text', () => {
 test('renderMarkdown returns escaped plain text when the sanitizer is not supported, never raw HTML', () => {
     assert.equal(renderMarkdown('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;');
     assert.equal(renderMarkdown('a & **b**'), 'a &amp; **b**');
+});
+
+test('renderBlock drops the signifier and, without a sanitizer, returns escaped text with no markup added for markers', () => {
+    assert.equal(renderBlock('. call @home <b>x</b>'), 'call @home &lt;b&gt;x&lt;/b&gt;');
 });

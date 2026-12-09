@@ -1,0 +1,92 @@
+import { allRecords, getRecord } from './store.js';
+import { pageId } from './records.js';
+import { glyphOf } from './signifiers.js';
+import { linkedReferences, namespaceChildren } from './views.js';
+import { renderBlock } from './markdown.js';
+import { parseRoute, journalHref, pageHref } from './route.js';
+import { onRoute } from './shell.js';
+import { planRename } from './rename.js';
+import * as session from './session.js';
+
+// Any named page: its blocks, edited with the Journal's outliner, then the blocks on other pages that link to it.
+// The outliner is a `journalApp` component made fresh each time the screen opens, so it always reads the page anew.
+export function pageScreen() {
+    let opens = 0;
+    let loads = 0;
+    let writer;
+
+    return {
+        // { title, weekday, n } for journalApp; null until the first page has loaded.
+        current: null,
+        references: [],
+        children: [],
+        renaming: false,
+        renameDraft: '',
+        renameError: '',
+
+        init() {
+            onRoute(route => this.open(route));
+            this.open(parseRoute(location.hash));
+            session.register({ release() {}, focusOn() {}, show: records => this.follow(records) });
+        },
+
+        // Undo or redo of a rename deletes the page on screen and revives another: the route follows to it.
+        follow(records) {
+            if (parseRoute(location.hash).screen === 'page' && this.current) {
+                const shown = pageId(this.current.title);
+                const revived = records.find(record => record.type === 'page' && !record.deleted);
+                if (revived && records.some(record => record.id === shown && record.deleted)) location.hash = pageHref(revived.data.title);
+            }
+            return { target: null, fallback: null };
+        },
+
+        // Read from IndexedDB each time the screen opens: writes made on the Journal are queued ahead of this read.
+        async open({ screen, title }) {
+            if (screen !== 'page') return;
+            const mine = ++loads;
+            this.current = null;
+            this.children = [];
+            this.renaming = false;
+            const id = pageId(title);
+            const [record, blocks, pages] = await Promise.all([getRecord(id), allRecords('block'), allRecords('page')]);
+            if (mine !== loads) return;
+            this.references = linkedReferences(blocks, pages, id).map(({ page, blocks: linking }) => ({
+                key: page.id,
+                title: page.data.title,
+                href: page.data.kind === 'journal' ? journalHref(page.data.title) : pageHref(page.data.title),
+                blocks: linking.map(block => ({ key: block.id, text: block.data.text })),
+            }));
+            this.children = namespaceChildren(pages, title).map(child => ({
+                key: child.id,
+                name: child.title.split('/').pop(),
+                href: pageHref(child.title),
+            }));
+            const live = record && !record.deleted;
+            this.current = { title: live ? record.data.title : title, weekday: '', renamable: live && record.data.kind === 'named', n: ++opens };
+        },
+
+        startRename() {
+            this.renameDraft = this.current.title;
+            this.renameError = '';
+            this.renaming = true;
+        },
+
+        // One undo step; the route then follows the page to its new title, which opens it afresh.
+        async submitRename() {
+            const [pages, blocks] = await Promise.all([allRecords('page'), allRecords('block')]);
+            const clock = await session.getClock([...pages, ...blocks]);
+            const plan = planRename({ pages, blocks, from: this.current.title, to: this.renameDraft, tick: () => clock.tick() });
+            if (plan.error) {
+                this.renameError = plan.error;
+                return;
+            }
+            writer ??= session.writer(failing => { this.renameError = failing ? 'Not saved' : ''; });
+            session.commit(writer, plan.changes);
+            session.sync(plan.changes.map(([, after]) => after), null);
+            location.hash = pageHref(plan.changes[0][1].data.title);
+        },
+
+        render: renderBlock,
+        glyph: glyphOf,
+    };
+}

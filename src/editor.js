@@ -1,7 +1,7 @@
 import { journalTitle, orderBetween } from './records.js';
 import { compare } from './hlc.js';
 import getCaretCoordinates from '../vendor/textarea-caret.esm.js';
-import { GLYPHS, PRIORITY_GLYPH, withSignifier, togglePriority, toggleTask, holdsOnlySignifier } from './signifiers.js';
+import { GLYPHS, PRIORITY_GLYPH, withSignifier, togglePriority, toggleTask, holdsOnlySignifier, findLinks } from './signifiers.js';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -74,11 +74,54 @@ const ALIASES = [
     { name: 'event', signifier: 'o' },
     { name: 'idea', signifier: '!' },
     { name: 'priority', priority: true },
-].map(alias => ({ ...alias, glyph: alias.priority ? PRIORITY_GLYPH : GLYPHS[alias.signifier] }));
+    { name: 'move', move: true },
+].map(alias => ({ ...alias, label: `/${alias.name}`, glyph: alias.move ? '\u2192' : alias.priority ? PRIORITY_GLYPH : GLYPHS[alias.signifier] }));
+
+// Page search for `[[` and `#`: the pages `sources.pages(query)` finds, then "Create page" for the query itself. An item is
+// { title, label, glyph }; an empty query offers nothing.
+function suggestPages(query, sources) {
+    const title = query.trim();
+    if (title === '') return [];
+    const pages = (sources.pages?.(title) ?? []).map(page => ({ title: page.title, label: page.title, glyph: '' }));
+    return [...pages, { title, label: `Create page '${title}'`, glyph: '+' }];
+}
+
+// `#title` when that reads back as one tag, `#[[title]]` when it has spaces or characters a tag cannot hold.
+function tagFor(title) {
+    const [link] = findLinks(`#${title}`);
+    return link && link.title === title && link.end === title.length + 1 ? `#${title}` : `#[[${title}]]`;
+}
 
 // Autocomplete modes. `pattern` runs on the line before the caret: group 1 is what must precede the trigger, group 2 the query.
-// A new trigger is a new entry here with its own `suggest` and `accept`; the rest of the mechanism does not change.
+// The first mode that matches wins, so `/move ` and `[[` are checked before the `#` inside an unclosed link.
 const MODES = {
+    // `/move ` followed by a page title, which may hold spaces. Accepting removes all of it and names the page to move the block to.
+    move: {
+        pattern: /(^| )\/move (.*)$/,
+        suggest: suggestPages,
+        accept(text, start, caret, page) {
+            const before = text.slice(0, start).replace(/ $/, '');
+            return { text: before + text.slice(caret), caret: before.length, move: page.title };
+        },
+    },
+    link: {
+        pattern: /()\[\[([^[\]\n]*)$/,
+        suggest: suggestPages,
+        // `[[` came with its `]]` already after the caret; the result takes it over and the caret goes after it.
+        accept(text, start, caret, page) {
+            const after = text.slice(caret).replace(/^\]\]/, '');
+            const link = `[[${page.title}]]`;
+            return { text: text.slice(0, start) + link + after, caret: start + link.length };
+        },
+    },
+    tag: {
+        pattern: /(^| )#([^\s#[\]]*)$/,
+        suggest: suggestPages,
+        accept(text, start, caret, page) {
+            const tag = tagFor(page.title);
+            return { text: text.slice(0, start) + tag + text.slice(caret), caret: start + tag.length };
+        },
+    },
     actions: {
         pattern: /(^| )\/(\S*)$/,
         suggest(query) {
@@ -88,6 +131,7 @@ const MODES = {
         },
         // Removes `/query` and rewrites the prefix of the block; the prefix sits before the trigger, so the caret shifts by the change in length.
         accept(text, start, caret, alias) {
+            if (alias.move) return { text: `${text.slice(0, start)}/move ${text.slice(caret)}`, caret: start + 6, continues: true };
             const without = text.slice(0, start) + text.slice(caret);
             const result = alias.priority ? togglePriority(without) : withSignifier(without, alias.signifier);
             return { text: result, caret: start + result.length - without.length };
@@ -105,8 +149,22 @@ export function detectTrigger(before) {
     return null;
 }
 
-export function suggest(mode, query) {
-    return MODES[mode].suggest(query);
+// `sources` supplies what a mode searches: `pages(query)` returns [{ title }] for page search.
+export function suggest(mode, query, sources = {}) {
+    return MODES[mode].suggest(query, sources);
+}
+
+// The change a just-typed character makes to the text around it, or null. Typing `[[` adds the `]]` after the caret,
+// and typing the `]` of an auto-closed `]]` moves over it instead of doubling it. `data` is the typed text (an input event's).
+export function bracketEdit(text, caret, data) {
+    if (data === '[' && text.slice(caret - 2, caret) === '[[' && text[caret - 3] !== '[' && text.slice(caret, caret + 2) !== ']]') {
+        return { text: `${text.slice(0, caret)}]]${text.slice(caret)}`, caret };
+    }
+    const line = text.slice(text.lastIndexOf('\n', caret - 1) + 1, caret);
+    if (data === ']' && text[caret] === ']' && /\[\[[^\]\n]*\]{1,2}$/.test(line)) {
+        return { text: text.slice(0, caret) + text.slice(caret + 1), caret };
+    }
+    return null;
 }
 
 export function accept(text, trigger, caret, item) {

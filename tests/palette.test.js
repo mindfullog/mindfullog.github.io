@@ -1,0 +1,73 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { paletteItems, isPaletteKey } from '../src/palette.js';
+
+const titles = new Map([
+    ['page:2026-12-09', '2026-12-09'],
+    ['page:reading/books', 'reading/books'],
+]);
+
+test('pages come first, then blocks, then "Create page" for the query', () => {
+    const items = paletteItems({
+        query: 'dune',
+        pages: [{ id: 'page:reading/books', title: 'reading/books' }],
+        blocks: [{ id: 'B1', pageId: 'page:2026-12-09', text: '- Dune notes' }],
+        titles,
+    });
+    assert.deepEqual(items, [
+        { type: 'page', label: 'reading/books', href: '#/page/reading/books' },
+        { type: 'block', label: 'Dune notes', detail: '2026-12-09', blockId: 'B1', href: '#/journal/2026-12-09' },
+        { type: 'create', label: "Create page 'dune'", title: 'dune', href: '#/page/dune' },
+    ]);
+});
+
+test('a block on a named page links to that page', () => {
+    const [item] = paletteItems({ query: 'x', pages: [], blocks: [{ id: 'B2', pageId: 'page:reading/books', text: 'Dune' }], titles });
+    assert.equal(item.href, '#/page/reading/books');
+    assert.equal(item.detail, 'reading/books');
+});
+
+test('no "Create page" when a page already has that title, in any case', () => {
+    const items = paletteItems({ query: 'Reading/Books ', pages: [{ id: 'page:reading/books', title: 'reading/books' }], blocks: [], titles });
+    assert.deepEqual(items.map(item => item.type), ['page']);
+});
+
+test('a blank query offers nothing', () => {
+    assert.deepEqual(paletteItems({ query: '  ', pages: [], blocks: [], titles }), []);
+});
+
+test('a block whose page is unknown is left out', () => {
+    const items = paletteItems({ query: 'q', pages: [], blocks: [{ id: 'B3', pageId: 'page:gone', text: 'q' }], titles });
+    assert.deepEqual(items.map(item => item.type), ['create']);
+});
+
+test('a title with special characters is escaped in the create link', () => {
+    const [item] = paletteItems({ query: 'a b/c?', pages: [], blocks: [], titles });
+    assert.equal(item.href, '#/page/a%20b/c%3F');
+});
+
+test('the created title has its whitespace collapsed', () => {
+    const [item] = paletteItems({ query: '  big\t  idea ', pages: [], blocks: [], titles });
+    assert.equal(item.title, 'big idea');
+    assert.equal(item.label, "Create page 'big idea'");
+    assert.equal(item.href, '#/page/big%20idea');
+});
+
+test('no "Create page" for a title with [ or ], which a link cannot hold', () => {
+    assert.deepEqual(paletteItems({ query: 'a [[b]]', pages: [], blocks: [], titles }), []);
+    assert.deepEqual(paletteItems({ query: 'a]', pages: [], blocks: [], titles }), []);
+});
+
+test('"Create page" matches an existing title whatever its spacing', () => {
+    const items = paletteItems({ query: 'big   idea', pages: [{ id: 'page:big idea', title: 'big idea' }], blocks: [], titles });
+    assert.deepEqual(items.map(item => item.type), ['page']);
+});
+
+test('Cmd-K opens the palette on macOS and Ctrl-K elsewhere', () => {
+    assert.equal(isPaletteKey({ key: 'k', metaKey: true, ctrlKey: false }, 'MacIntel'), true);
+    assert.equal(isPaletteKey({ key: 'k', metaKey: false, ctrlKey: true }, 'MacIntel'), false);
+    assert.equal(isPaletteKey({ key: 'k', metaKey: false, ctrlKey: true }, 'Win32'), true);
+    assert.equal(isPaletteKey({ key: 'k', metaKey: true, ctrlKey: false }, 'Win32'), false);
+    assert.equal(isPaletteKey({ key: 'K', metaKey: true, ctrlKey: false }, 'MacIntel'), true);
+    assert.equal(isPaletteKey({ key: 'j', metaKey: true, ctrlKey: false }, 'MacIntel'), false);
+});
