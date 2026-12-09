@@ -22,7 +22,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 03 | Signifiers and tasks | 02 | in progress |
 | 04 | Export, import and CLI | 03 | done |
 | 05 | Pages and links | 03 | done |
-| 06 | Dates, events and calendar | 05 | ready |
+| 06 | Dates, events and calendar | 05 | done |
 | 07 | Future log and month pages | 06 | planned |
 | 08 | Migration | 07 | planned |
 | 09 | Recurrence and routines | 06 | planned |
@@ -148,7 +148,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 06 — Dates, events and calendar
 
-- **Status**: ready ([issues](issues/slice-06-dates-events-calendar/))
+- **Status**: done ([issues](issues/slice-06-dates-events-calendar/))
 - **Goal**: Dated tasks and events show where they belong.
 - **Scope**:
   - `dates.js`: chrono-node plus the custom formats (§8.2).

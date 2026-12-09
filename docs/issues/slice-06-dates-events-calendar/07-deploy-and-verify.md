@@ -1,7 +1,7 @@
 # 07 — Deploy and verify
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -15,7 +15,7 @@ Slice 06 README. Reference: slices.md Rules (Deploy).
 
 ## Acceptance criteria
 
-- [ ] The demo passes on the deployed URL.
+- [x] The demo passes on the deployed URL.
 
 ## Blocked by
 
