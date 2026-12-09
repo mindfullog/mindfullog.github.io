@@ -8,8 +8,10 @@ const PRECACHE = [
     'icons/icon-192.png',
     'icons/icon-512.png',
     'icons/icon-maskable-512.png',
+    'src/hlc.js',
     'src/main.js',
     'src/pwa.js',
+    'src/records.js',
     'vendor/alpine.esm.js',
     'vendor/tailwind.css',
 ];
