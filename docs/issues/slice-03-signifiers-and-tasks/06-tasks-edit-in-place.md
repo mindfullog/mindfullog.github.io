@@ -1,7 +1,7 @@
 # 06 — Edit tasks in place on the Tasks screen
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -20,11 +20,11 @@ Tasks on the Tasks screen are edited with the same block editor as the Journal, 
 
 ## Acceptance criteria
 
-- [ ] Edit yesterday's task on the Tasks screen, switch to Journal: yesterday's page shows the new text; reload keeps it.
-- [ ] Cmd-Enter on the Tasks screen marks the task done on its page; it disappears from Tasks after blur.
-- [ ] Cmd-Z on the Tasks screen undoes the edit there.
-- [ ] Tab and Enter do not change the outline from the Tasks screen.
-- [ ] `npm test` and `npm run e2e` pass, desktop and 390px.
+- [x] Edit yesterday's task on the Tasks screen, switch to Journal: yesterday's page shows the new text; reload keeps it.
+- [x] Cmd-Enter on the Tasks screen marks the task done on its page; it disappears from Tasks after blur.
+- [x] Cmd-Z on the Tasks screen undoes the edit there.
+- [x] Tab and Enter do not change the outline from the Tasks screen.
+- [x] `npm test` and `npm run e2e` pass, desktop and 390px.
 
 ## Blocked by
 
