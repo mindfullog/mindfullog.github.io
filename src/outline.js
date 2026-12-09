@@ -113,6 +113,33 @@ export function visibleOrder(blocks) {
     return out;
 }
 
+// Where a dragged block lands when dropped on `targetId`: 'before' or 'after' it as a sibling, or as its first child.
+// The dragged block is left out of the sibling lists, so dropping next to its own neighbour still gets a valid key.
+// A drop onto the block itself or into its own subtree is rejected with null.
+export function dropAt(blocks, id, targetId, position) {
+    const roots = buildTree(blocks);
+    const dragged = locate(roots, id);
+    const target = locate(roots, targetId);
+    if (!dragged || !target) return null;
+    for (let node = target; node; node = node.parent && locate(roots, node.parent.block.id)) {
+        if (node.siblings[node.index].block.id === id) return null;
+    }
+    const others = nodes => nodes.filter(node => node.block.id !== id);
+    if (position === 'child') {
+        const first = others(target.siblings[target.index].children)[0];
+        return { parentId: targetId, order: orderBetween(null, first ? orderOf(first) : null) };
+    }
+    const siblings = others(target.siblings);
+    const index = siblings.findIndex(node => node.block.id === targetId);
+    const parentId = target.parent ? target.parent.block.id : null;
+    if (position === 'before') {
+        const anchor = orderOf(siblings[index]);
+        const previous = siblings.slice(0, index).reverse().find(node => orderOf(node) < anchor);
+        return { parentId, order: orderBetween(previous ? orderOf(previous) : null, anchor) };
+    }
+    return { parentId, order: orderAfterNode(siblings, index) };
+}
+
 export function descendantIds(blocks, id) {
     const found = locate(buildTree(blocks), id);
     if (!found) return [];

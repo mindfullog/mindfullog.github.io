@@ -39,7 +39,7 @@
                             <template x-for="level in block.depth" :key="level">
                                 <span class="outline-guide"></span>
                             </template>
-                            <span class="outline-bullet"></span>
+                            <span class="drag-handle" data-drag-handle data-testid="drag-handle"><span class="outline-bullet"></span></span>
                         </span>
                         <div class="min-w-0 flex-1">
                             <template x-if="focusedKey === block.key">
