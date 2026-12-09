@@ -1,7 +1,7 @@
 # 02 — Chip override and removal
 
 Type: AFK
-**Status:** TODO
+**Status:** PARTIAL — the correction is stored and shown on the chip, but moving the block to the corrected day's Scheduled here (03) and Tasks group (04) cannot be shown until those land
 
 ## Parent
 
@@ -13,11 +13,11 @@ Clicking the chip lets the user set a different date or remove it. The choice is
 
 ## Acceptance criteria
 
-- [ ] Unit test: override is cleared when the phrase changes and kept when other text changes.
-- [ ] `. march planning`: remove the chip; the block has no date and stays undated after reload.
+- [x] Unit test: override is cleared when the phrase changes and kept when other text changes.
+- [x] `. march planning`: remove the chip; the block has no date and stays undated after reload.
 - [ ] Correcting the date moves the block to the corrected day's Scheduled here (after 03) and the Tasks group (after 04).
-- [ ] Undo covers the override change.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Undo covers the override change.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
