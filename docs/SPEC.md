@@ -110,6 +110,12 @@ Vendored dependencies. Every version is pinned exactly:
 | `notify.js` | Notification permission and local notifications | – |
 | `editor.js` | Block editor: textarea focus, keys, `/` and `[[` menus, undo stack, phone symbol toolbar | – |
 | `app.js`, `ui-*.js` | Alpine components for each screen, palette, timer overlay | – |
+| `block-editor.js` | Editing logic every screen shares: saving, undo, focus, the `/` popup, the keys that edit one block. Spread into a screen's Alpine data | – |
+| `route.js` | Parse the URL hash into a screen and a day; build links to a day | yes |
+| `session.js` | State shared by all screens in a session: the one HLC clock, the one undo stack, which screen has focus, saving records, showing an edit on the other screens | – |
+| `shell.js` | The one `hashchange` listener, and which screen is showing | – |
+| `tasks.js` | Tasks screen: lists open tasks from every page and edits them in place through `block-editor.js` | – |
+| `toast.js` | The one toast: raised and lowered by window events, with action buttons and a timeout | – |
 | `sw.js` | Service worker that caches the app shell for offline use | – |
 
 ### 4.3 Storage
