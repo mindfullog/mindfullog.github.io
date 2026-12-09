@@ -152,7 +152,6 @@ test('undo and redo cover a drag move', async ({ page }) => {
     await page.mouse.up();
     expect(await texts(page)).toEqual(['two', 'three', 'one']);
 
-    await page.getByTestId('block').nth(1).click();
     await undo(page);
     expect(await texts(page)).toEqual(['one', 'two', 'three']);
     await redo(page);

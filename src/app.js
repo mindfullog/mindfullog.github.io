@@ -289,6 +289,7 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
 
         drop(fromKey, toKey, position) {
             const to = this.dropPlan(fromKey, toKey, position);
+            this.focusOn(fromKey);
             if (!to) return;
             this.relocate(fromKey, to);
         },

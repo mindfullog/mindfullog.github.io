@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { day, seedDay, storedTexts } from './helpers.js';
+import { day, seedDay, storedTexts, texts } from './helpers.js';
 
 const TODAY = new Date(2026, 5, 15, 10, 0);
 const YESTERDAY = new Date(2026, 5, 14, 10, 0);
@@ -123,13 +123,13 @@ test('dragging works inside an earlier day and does not move a block onto anothe
     };
 
     await drag(earlier.nth(0).getByTestId('drag-handle'), earlier.nth(2), 0.9);
-    await expect(earlier).toHaveText(['b', 'c', 'a']);
+    await expect.poll(() => texts(day(page, '2026-06-14'))).toEqual(['b', 'c', 'a']);
     await expect.poll(() => page.evaluate(async () => {
         const { blocksOfPage } = await import('/src/store.js');
         return (await blocksOfPage('page:2026-06-14')).sort((x, y) => (x.data.order < y.data.order ? -1 : 1)).map(block => block.data.text);
     })).toEqual(['b', 'c', 'a']);
 
     await drag(earlier.nth(0).getByTestId('drag-handle'), day(page, '2026-06-15').getByTestId('block').first(), 0.9);
-    await expect(earlier).toHaveText(['b', 'c', 'a']);
+    expect(await texts(day(page, '2026-06-14'))).toEqual(['b', 'c', 'a']);
     await expect(day(page, '2026-06-15').getByTestId('block')).toHaveCount(1);
 });
