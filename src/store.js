@@ -83,6 +83,15 @@ export async function allRecords(type) {
     return wrap(type === undefined ? records.getAll() : records.index('type').getAll(type));
 }
 
+// Titles of journal pages before the given date that have at least one live block.
+export async function journalTitlesBefore(title) {
+    const [pages, blocks] = await Promise.all([allRecords('page'), allRecords('block')]);
+    const filled = new Set(blocks.filter(block => !block.deleted).map(block => block.data.pageId));
+    return pages
+        .filter(page => !page.deleted && page.data.kind === 'journal' && page.data.title < title && filled.has(page.id))
+        .map(page => page.data.title);
+}
+
 export async function blocksOfPage(pageId) {
     const blocks = await allRecords('block');
     return blocks.filter(block => !block.deleted && block.data.pageId === pageId);
