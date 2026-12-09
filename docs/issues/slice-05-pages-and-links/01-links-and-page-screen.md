@@ -1,7 +1,7 @@
 # 01 — Links and page screen
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -19,10 +19,10 @@ A block that links a page shows the link, and the link opens that page with its 
 
 ## Acceptance criteria
 
-- [ ] Unit tests: link parsing (both forms, `#` only after space or line start, inside markdown), title normalisation.
-- [ ] Clicking `[[reading/books]]` opens the page; typing a block there persists after reload.
-- [ ] A block linking the page appears under Linked references; removing the link removes it.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit tests: link parsing (both forms, `#` only after space or line start, inside markdown), title normalisation.
+- [x] Clicking `[[reading/books]]` opens the page; typing a block there persists after reload.
+- [x] A block linking the page appears under Linked references; removing the link removes it.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
