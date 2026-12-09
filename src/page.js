@@ -5,18 +5,24 @@ import { linkedReferences, namespaceChildren } from './views.js';
 import { renderMarkdown } from './markdown.js';
 import { parseRoute, journalHref, pageHref } from './route.js';
 import { onRoute } from './shell.js';
+import { planRename } from './rename.js';
+import * as session from './session.js';
 
 // Any named page: its blocks, edited with the Journal's outliner, then the blocks on other pages that link to it.
 // The outliner is a `journalApp` component made fresh each time the screen opens, so it always reads the page anew.
 export function pageScreen() {
     let opens = 0;
     let loads = 0;
+    let writer;
 
     return {
         // { title, weekday, n } for journalApp; null until the first page has loaded.
         current: null,
         references: [],
         children: [],
+        renaming: false,
+        renameDraft: '',
+        renameError: '',
 
         init() {
             onRoute(route => this.open(route));
@@ -29,6 +35,7 @@ export function pageScreen() {
             const mine = ++loads;
             this.current = null;
             this.children = [];
+            this.renaming = false;
             const id = pageId(title);
             const [record, blocks, pages] = await Promise.all([getRecord(id), allRecords('block'), allRecords('page')]);
             if (mine !== loads) return;
@@ -43,7 +50,29 @@ export function pageScreen() {
                 name: child.data.title.split('/').pop(),
                 href: pageHref(child.data.title),
             }));
-            this.current = { title: record && !record.deleted ? record.data.title : title, weekday: '', n: ++opens };
+            const live = record && !record.deleted;
+            this.current = { title: live ? record.data.title : title, weekday: '', renamable: live && record.data.kind === 'named', n: ++opens };
+        },
+
+        startRename() {
+            this.renameDraft = this.current.title;
+            this.renameError = '';
+            this.renaming = true;
+        },
+
+        // One undo step; the route then follows the page to its new title, which opens it afresh.
+        async submitRename() {
+            const [pages, blocks] = await Promise.all([allRecords('page'), allRecords('block')]);
+            const clock = await session.getClock([...pages, ...blocks]);
+            const plan = planRename({ pages, blocks, from: this.current.title, to: this.renameDraft, tick: () => clock.tick() });
+            if (plan.error) {
+                this.renameError = plan.error;
+                return;
+            }
+            writer ??= session.writer(failing => { this.renameError = failing ? 'Not saved' : ''; });
+            session.commit(writer, plan.changes);
+            session.sync(plan.changes.map(([, after]) => after), null);
+            location.hash = pageHref(plan.changes[0][1].data.title);
         },
 
         render(text) {
