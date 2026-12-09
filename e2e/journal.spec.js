@@ -89,7 +89,8 @@ test('a new page is stamped after the newest record it finds', async ({ page }) 
         await store.putRecord({ id: 'B1', type: 'block', hlc: future, base: null, deleted: false, data: { pageId, parentId: null, order: 'b', text: 'x', createdAt: 'x' } });
     }, [`page:${title}`, future]);
     await page.reload();
-    await expect(page.getByTestId('block')).toHaveCount(1);
+    // Start day adds an empty block after the one found, for typing.
+    await expect(page.getByTestId('block')).toHaveCount(2);
     const created = await page.evaluate(async id => (await import('/src/store.js')).getRecord(id), `page:${title}`);
     expect(created.hlc > future).toBe(true);
 });
