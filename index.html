@@ -145,6 +145,19 @@
                 <section x-data="journalApp(shown)">
                     <header class="mb-4">
                         <h1 class="break-words text-2xl font-bold" data-testid="page-title" x-text="heading.title"></h1>
+                        <template x-if="shown.renamable && !renaming">
+                            <button type="button" class="mt-1 text-sm text-muted underline" data-testid="page-rename" @click="startRename()">Rename</button>
+                        </template>
+                        <template x-if="shown.renamable && renaming">
+                            <form class="mt-2 flex flex-wrap items-center gap-2" data-testid="rename-form" @submit.prevent="submitRename()" @keydown.escape="renaming = false">
+                                <input type="text" class="min-w-0 flex-1 rounded-ctl border bg-surface px-2 py-1 text-ink" aria-label="New title" data-testid="rename-input" x-model="renameDraft" x-init="$el.focus(); $el.select()">
+                                <button type="submit" class="rounded-ctl border px-2 py-1 text-sm" data-testid="rename-save">Rename</button>
+                                <button type="button" class="rounded-ctl border px-2 py-1 text-sm" data-testid="rename-cancel" @click="renaming = false">Cancel</button>
+                                <template x-if="renameError">
+                                    <p class="w-full rounded-ctl bg-danger-soft px-2 py-1 text-sm text-danger" role="alert" data-testid="rename-error" x-text="renameError"></p>
+                                </template>
+                            </form>
+                        </template>
                         <template x-if="saveError">
                             <p class="mt-2 inline-block rounded-ctl bg-danger-soft px-2 py-1 text-sm text-danger" role="alert" data-testid="page-save-error">Not saved</p>
                         </template>
@@ -201,7 +214,9 @@
             </section>
             <section class="mt-8" aria-labelledby="linked-heading" data-testid="linked-references">
                 <h2 id="linked-heading" class="mb-2 text-lg font-bold">Linked references</h2>
-                <p class="text-muted" data-testid="linked-empty" x-show="current && references.length === 0">No linked references.</p>
+                <template x-if="current && references.length === 0">
+                    <p class="text-muted" data-testid="linked-empty">No linked references.</p>
+                </template>
                 <template x-for="group in references" :key="group.key">
                     <div class="mb-4" data-testid="reference-group">
                         <a class="task-page underline" data-testid="reference-source" :href="group.href" x-text="group.title"></a>
