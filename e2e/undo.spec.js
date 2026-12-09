@@ -1,28 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { texts, depths, reload } from './helpers.js';
+import { texts, depths, reload, undo, redo, build, blockNamed } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('textarea')).toBeFocused();
 });
 
-const undo = page => page.keyboard.press('Control+z');
-const redo = page => page.keyboard.press('Control+Shift+z');
-
-async function build(page, lines) {
-    for (const [index, [text, tabs]] of lines.entries()) {
-        if (index > 0) await page.keyboard.press('Enter');
-        await page.keyboard.type(text);
-        for (let i = 0; i < tabs; i++) await page.keyboard.press('Tab');
-        for (let i = 0; i < -tabs; i++) await page.keyboard.press('Shift+Tab');
-    }
-}
-
-const click = (page, name) => page.getByTestId('block').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) }).click();
-
 test('undo brings back a deleted parent with its children, redo deletes them again, and both survive a reload', async ({ page }) => {
     await build(page, [['keep', 0], ['parent', 0], ['child', 1], ['grand', 1], ['after', -2]]);
-    await click(page, 'parent');
+    await blockNamed(page, 'parent').click();
     await page.locator('textarea').fill('');
     await page.keyboard.press('Backspace');
     expect(await texts(page)).toEqual(['keep', 'after']);
@@ -37,7 +23,7 @@ test('undo brings back a deleted parent with its children, redo deletes them aga
 
 test('redo after undoing a subtree delete removes the subtree again', async ({ page }) => {
     await build(page, [['parent', 0], ['child', 1], ['other', -1]]);
-    await click(page, 'parent');
+    await blockNamed(page, 'parent').click();
     await page.locator('textarea').fill('');
     await page.keyboard.press('Backspace');
     expect(await texts(page)).toEqual(['other']);
@@ -89,11 +75,11 @@ test('a run of typing is one undo step and a pause starts a new one', async ({ p
 
 test('moving focus breaks the typing group', async ({ page }) => {
     await build(page, [['a', 0], ['b', 0]]);
-    await click(page, 'a');
+    await blockNamed(page, 'a').click();
     await page.keyboard.type('1');
-    await click(page, 'b');
+    await blockNamed(page, 'b').click();
     await page.keyboard.type('2');
-    await click(page, 'a1');
+    await blockNamed(page, 'a1').click();
     await page.keyboard.type('3');
     await expect(page.locator('textarea')).toHaveValue('a13');
     await undo(page);

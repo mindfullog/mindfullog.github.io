@@ -1,36 +1,17 @@
 import { test, expect } from '@playwright/test';
+import { day, seedDay, storedTexts } from './helpers.js';
 
 const TODAY = new Date(2026, 5, 15, 10, 0);
 const YESTERDAY = new Date(2026, 5, 14, 10, 0);
 
 const fillers = Array.from({ length: 60 }, (_, i) => `today ${i + 1}`);
 
-const day = (page, title) => page.locator(`[data-testid=day][data-title="${title}"]`);
-
-// Plays one day's blocks straight into IndexedDB, the way an earlier session would have left them.
-async function seedDay(page, title, texts, hlcBase) {
-    await page.evaluate(async ([title, texts, hlcBase]) => {
-        const ORDERS = 'bcdefghijklmnopqrstuvwxyz';
-        const { putRecord } = await import('/src/store.js');
-        const hlc = n => `${String(hlcBase + n).padStart(13, '0')}-0000-seed`;
-        await putRecord({ id: `page:${title}`, type: 'page', hlc: hlc(0), base: null, deleted: false, data: { title, kind: 'journal', createdAt: `${title}T09:00:00.000Z` } });
-        for (const [i, text] of texts.entries()) {
-            await putRecord({ id: `B${title}-${i}`, type: 'block', hlc: hlc(i + 1), base: null, deleted: false, data: { pageId: `page:${title}`, parentId: null, order: ORDERS[Math.floor(i / 25)] + ORDERS[i % 25], text, createdAt: `${title}T09:00:00.000Z` } });
-        }
-    }, [title, texts, hlcBase]);
-}
-
-const stored = (page, title) => page.evaluate(async title => {
-    const { blocksOfPage } = await import('/src/store.js');
-    return (await blocksOfPage(`page:${title}`)).map(block => block.data.text).sort();
-}, title);
-
 test('a block written on yesterday\'s page shows below today after scrolling', async ({ page }) => {
     await page.clock.install({ time: YESTERDAY });
     await page.goto('/');
     await expect(page.locator('textarea')).toBeFocused();
     await page.keyboard.type('written yesterday');
-    await expect.poll(() => stored(page, '2026-06-14')).toEqual(['written yesterday']);
+    await expect.poll(() => storedTexts(page, '2026-06-14')).toEqual(['written yesterday']);
 
     await page.clock.setFixedTime(TODAY);
     await page.reload();
@@ -86,8 +67,8 @@ test('editing a block on an earlier day saves to that day\'s page', async ({ pag
     await page.keyboard.type(' edited');
     await page.keyboard.press('Enter');
     await page.keyboard.type('third');
-    await expect.poll(() => stored(page, '2026-06-14')).toEqual(['first', 'second edited', 'third']);
-    expect(await stored(page, '2026-06-15')).toEqual([]);
+    await expect.poll(() => storedTexts(page, '2026-06-14')).toEqual(['first', 'second edited', 'third']);
+    expect(await storedTexts(page, '2026-06-15')).toEqual([]);
     await expect(day(page, '2026-06-14').getByTestId('block')).toHaveCount(3);
 
     await page.reload();
