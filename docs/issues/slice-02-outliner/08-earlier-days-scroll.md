@@ -1,7 +1,7 @@
 # 08 — Earlier days by infinite scroll
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -15,9 +15,9 @@ Needs a store query for journal pages before a date (by id or kind), using the e
 
 ## Acceptance criteria
 
-- [ ] With a fixed system date, a block written on yesterday's page shows below today after scrolling.
-- [ ] Editing a block on an earlier day saves to that day's page.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] With a fixed system date, a block written on yesterday's page shows below today after scrolling.
+- [x] Editing a block on an earlier day saves to that day's page.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
