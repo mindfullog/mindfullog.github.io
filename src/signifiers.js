@@ -1,0 +1,29 @@
+const SIGNIFIERS = '-.x>~o!';
+
+// What a block shows in its bullet position when it has no focus. A cancelled block keeps the task bullet and is struck through by its style.
+export const GLYPHS = { '-': '–', '.': '•', x: '×', '>': '›', '~': '•', o: '○', '!': '!' };
+export const PRIORITY_GLYPH = '★';
+
+// The first line of a block is `[ '* ' ] [ sig ' ' ] rest`; a signifier counts only as the first character, followed by a space.
+// With no signifier the block is a note, the same as a leading `- `, which is how a note can start with `o well`.
+export function parse(text) {
+    let rest = text;
+    let priority = false;
+    if (rest.startsWith('* ')) {
+        priority = true;
+        rest = rest.slice(2);
+    }
+    if (rest[1] === ' ' && SIGNIFIERS.includes(rest[0])) {
+        return { signifier: rest[0], priority, rest: rest.slice(2) };
+    }
+    return { signifier: '-', priority, rest };
+}
+
+// Rewrites the signifier and keeps the priority and the rest. A note is written bare unless its text would then read as something else.
+export function withSignifier(text, signifier) {
+    const { priority, rest } = parse(text);
+    const prefix = priority ? '* ' : '';
+    if (signifier !== '-') return `${prefix}${signifier} ${rest}`;
+    const bare = parse(`${prefix}${rest}`);
+    return bare.priority === priority && bare.signifier === '-' && bare.rest === rest ? `${prefix}${rest}` : `${prefix}- ${rest}`;
+}
