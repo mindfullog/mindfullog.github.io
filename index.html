@@ -40,7 +40,7 @@
                                 @input="onInput(block, $event)" @blur="flush(block.key)" @keydown="onKeydown(block, $event)"></textarea>
                         </template>
                         <template x-if="focusedKey !== block.key">
-                            <div class="block-text block-view" @click="setFocus(block.key)" x-text="block.text"></div>
+                            <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block.text)"></div>
                         </template>
                     </li>
                 </template>
