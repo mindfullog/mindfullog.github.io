@@ -191,6 +191,14 @@
                     </ul>
                 </section>
             </template>
+            <section class="mt-8" aria-labelledby="children-heading" data-testid="namespace-children" x-show="children.length > 0">
+                <h2 id="children-heading" class="mb-2 text-lg font-bold">Pages</h2>
+                <ul>
+                    <template x-for="child in children" :key="child.key">
+                        <li><a class="underline" data-testid="namespace-child" :href="child.href" x-text="child.name"></a></li>
+                    </template>
+                </ul>
+            </section>
             <section class="mt-8" aria-labelledby="linked-heading" data-testid="linked-references">
                 <h2 id="linked-heading" class="mb-2 text-lg font-bold">Linked references</h2>
                 <p class="text-muted" data-testid="linked-empty" x-show="current && references.length === 0">No linked references.</p>
