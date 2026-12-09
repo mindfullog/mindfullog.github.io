@@ -152,3 +152,15 @@ export function descendantIds(blocks, id) {
     walk(found.siblings[found.index].children);
     return out;
 }
+
+// What moving a block and its subtree to the end of another page changes. The block goes to the top level of the target
+// page after its last top-level block; its descendants only change page, so they stay under it. null if it is not on the page.
+export function moveToPage(blocks, id, targetBlocks, targetPageId) {
+    if (!locate(buildTree(blocks), id)) return null;
+    const last = buildTree(targetBlocks).at(-1);
+    const order = orderBetween(last ? orderOf(last) : null, null);
+    return [
+        { id, pageId: targetPageId, parentId: null, order },
+        ...descendantIds(blocks, id).map(child => ({ id: child, pageId: targetPageId })),
+    ];
+}

@@ -1,10 +1,11 @@
-import { editRecord, deleteRecord } from './records.js';
+import { editRecord, deleteRecord, pageId } from './records.js';
 import { parse, linkedTitles, toggleTask, openSubtasks, changesSignifier, completes, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
 import { renderMarkdown } from './markdown.js';
 import { linkMarkers } from './markers.js';
 import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, bracketEdit, completionKey, moveSelection, caretPlacement } from './editor.js';
-import { descendantIds } from './outline.js';
+import { descendantIds, moveToPage } from './outline.js';
 import { searchIndex } from './search.js';
+import { blocksOfPage } from './store.js';
 import * as session from './session.js';
 
 // What every screen that edits blocks shares: saving, undo, focus, the `/` popup and the keys that edit one block.
@@ -276,8 +277,43 @@ export function blockEditor() {
             const { items, ...trigger } = this.completion;
             const result = accept(textarea.value, trigger, textarea.selectionStart, items[index]);
             this.completion = null;
+            if (result.continues) return this.continueTyping(entry, textarea, result);
+            if (result.move !== undefined) return this.moveBlock(entry, textarea, result);
             this.rewrite(entry, textarea, result.text);
             textarea.setSelectionRange(result.caret, result.caret);
+        },
+
+        // An accepted action that wants more typed after it (`/move `): the text changes as if it were typed, and the popup follows.
+        continueTyping(entry, textarea, { text, caret }) {
+            entry.text = text;
+            textarea.value = text;
+            textarea.setSelectionRange(caret, caret);
+            autosize(textarea);
+            this.flush(entry.key, { typing: true });
+            this.syncCompletion(textarea);
+        },
+
+        // `/move <page>`: the block, with the `/move` text removed, and everything under it go to the end of the page as one undo step.
+        async moveBlock(entry, textarea, { text, move: title }) {
+            const { key } = entry;
+            this.flush(key, { force: true, typing: true });
+            const before = this.recordOf(key);
+            const target = pageId(title);
+            const plan = moveToPage(this.outlineOf(key), key, await blocksOfPage(target), target);
+            if (!before || !plan) return;
+            entry.text = text;
+            textarea.value = text;
+            // A child that was never saved (still empty) has no record to move.
+            const changes = plan.filter(({ id }) => this.recordOf(id)).map(({ id, ...place }) => {
+                const record = this.recordOf(id);
+                return [record, editRecord(record, id === key ? { ...place, text } : place, this.tick())];
+            });
+            session.ensurePage(title, clock, record => this.persist(record));
+            this.commit(changes);
+            const moved = changes.map(([, after]) => after);
+            this.syncOthers(moved);
+            const { fallback } = this.show(moved);
+            if (fallback) this.focusOn(fallback);
         },
 
         pickCompletion(entry, index, event) {
