@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openTasks, linkedReferences, namespaceChildren } from '../src/views.js';
+import { openTasks, linkedReferences, namespaceChildren, scheduledOn } from '../src/views.js';
 
 let tick = 0;
 const hlc = () => `${String(1000 + ++tick).padStart(13, '0')}-0000-dev`;
@@ -149,4 +149,69 @@ test('linkedReferences ignores deleted blocks and blocks on deleted pages, and f
         block('orphan', '2026-06-14', 'b #idea', 'b'),
     ];
     assert.deepEqual(sources(linkedReferences(blocks, pages, 'page:idea')), [['2026-06-15', ['live']]]);
+});
+
+const REF = new Date(2026, 11, 9, 10, 0);
+const scheduled = (blocks, pages, title, keep) => scheduledOn(blocks, pages, title, REF, keep).map(item => item.block.id);
+
+test('scheduledOn lists blocks of other pages dated that day', () => {
+    const blocks = [
+        block('dentist', '2026-12-09', 'o 2026-12-11 dentist', 'b'),
+        block('later', '2026-12-09', '. 2026-12-12 other day', 'c'),
+        block('plain', '2026-12-09', 'no date', 'd'),
+        block('note', '2026-12-09', '- 2026-12-11 forced note', 'e'),
+        block('gone', '2026-12-09', '. 2026-12-11 deleted', 'f', null, true),
+    ];
+    const pages = [page('2026-12-09'), page('2026-12-11')];
+    assert.deepEqual(scheduled(blocks, pages, '2026-12-11'), ['dentist']);
+});
+
+test('scheduledOn leaves out blocks on the day itself and blocks on deleted pages', () => {
+    const blocks = [
+        block('own', '2026-12-11', '. 2026-12-11 own', 'b'),
+        block('away', '2026-12-09', '. 2026-12-11 from a deleted page', 'b'),
+    ];
+    const pages = [page('2026-12-11'), page('2026-12-09', 'journal', true)];
+    assert.deepEqual(scheduled(blocks, pages, '2026-12-11'), []);
+});
+
+test('scheduledOn does not list month or year dates on a day', () => {
+    const blocks = [
+        block('month', '2026-12-09', '. 2026-12 someday', 'b'),
+        block('year', '2026-12-09', '. 2026 sometime', 'c'),
+        block('day', '2026-12-09', '. 2026-12-11 exact', 'd'),
+    ];
+    const pages = [page('2026-12-09')];
+    assert.deepEqual(scheduled(blocks, pages, '2026-12-11'), ['day']);
+    assert.deepEqual(scheduled(blocks, pages, '2026-12'), ['month']);
+});
+
+test('scheduledOn honours a date override', () => {
+    const moved = block('moved', '2026-12-09', '. 2026-12-11 moved', 'b');
+    moved.data.dateOverride = '2026-12-14';
+    const dropped = block('dropped', '2026-12-09', '. 2026-12-11 dropped', 'c');
+    dropped.data.dateOverride = false;
+    const pages = [page('2026-12-09')];
+    assert.deepEqual(scheduled([moved, dropped], pages, '2026-12-11'), []);
+    assert.deepEqual(scheduled([moved, dropped], pages, '2026-12-14'), ['moved']);
+});
+
+test('scheduledOn orders by time, then journal days newest first, then outline order', () => {
+    const blocks = [
+        block('late', '2026-12-08', 'o 2026-12-11 15:00 late', 'b'),
+        block('named', 'ideas', '. 2026-12-11 named', 'b'),
+        block('older', '2026-12-07', '. 2026-12-11 older', 'b'),
+        block('newer-2', '2026-12-08', '. 2026-12-11 second', 'c'),
+        block('early', '2026-12-08', 'o 2026-12-11 08:30 early', 'd'),
+        block('newer-1', '2026-12-08', '. 2026-12-11 first', 'a'),
+    ];
+    const pages = [page('2026-12-07'), page('2026-12-08'), page('ideas', 'named')];
+    assert.deepEqual(scheduled(blocks, pages, '2026-12-11'), ['newer-1', 'newer-2', 'older', 'named', 'early', 'late']);
+});
+
+test('scheduledOn keeps the block being edited even when its text no longer fits', () => {
+    const blocks = [block('edited', '2026-12-09', '. edited', 'b')];
+    const pages = [page('2026-12-09')];
+    assert.deepEqual(scheduled(blocks, pages, '2026-12-11'), []);
+    assert.deepEqual(scheduled(blocks, pages, '2026-12-11', 'edited'), ['edited']);
 });

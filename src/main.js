@@ -7,6 +7,7 @@ import { shell } from './shell.js';
 import { tasksScreen } from './tasks.js';
 import { settingsScreen } from './export.js';
 import { pageScreen } from './page.js';
+import { scheduledHere } from './scheduled.js';
 import { palette } from './palette.js';
 import { allRecords } from './store.js';
 import { buildSearch } from './search.js';
@@ -18,6 +19,7 @@ Alpine.data('shell', shell);
 Alpine.data('tasksScreen', tasksScreen);
 Alpine.data('settingsScreen', settingsScreen);
 Alpine.data('pageScreen', pageScreen);
+Alpine.data('scheduledHere', scheduledHere);
 Alpine.data('palette', palette);
 
 window.Alpine = Alpine;
