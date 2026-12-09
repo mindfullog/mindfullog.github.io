@@ -1,7 +1,7 @@
 # 04 — Monthly goals panel on the month page
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ The page of the current month (`YYYY-MM`) shows the same panel for the open goal
 
 ## Acceptance criteria
 
-- [ ] With today in 2027-01, the page `2027-01` lists the open goals of `2026-12`; other month pages show no panel.
-- [ ] Migrating a goal adds it to `2027-01` and marks the original `›`.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] With today in 2027-01, the page `2027-01` lists the open goals of `2026-12`; other month pages show no panel.
+- [x] Migrating a goal adds it to `2027-01` and marks the original `›`.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 

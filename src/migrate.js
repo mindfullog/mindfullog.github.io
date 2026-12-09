@@ -1,7 +1,7 @@
 import { parse, withSignifier } from './signifiers.js';
 import { buildTree } from './outline.js';
 import { newBlock, editRecord, orderBetween } from './records.js';
-import { pad } from './dates.js';
+import { pad, effectiveDate } from './dates.js';
 
 const TYPED = /^(\* )?[-.x><~o!=] /;
 
@@ -43,10 +43,11 @@ export function untypedRecent(blocks, pages, today, keep = null) {
             .map(block => ({ block, page })));
 }
 
-// The order after the last top-level block of `blocks`.
+// The order after the last top-level block of `blocks`. An empty page may still show the unsaved first block a page opens
+// with, at orderBetween(null, null): a copy goes after it.
 export function endOrder(blocks) {
     const last = buildTree(blocks).at(-1);
-    return orderBetween(last ? last.block.data.order : null, null);
+    return orderBetween(last ? last.block.data.order : orderBetween(null, null), null);
 }
 
 // SPEC §8.5: the block `id` of `outline` (its page's live blocks) becomes `>`, and a `.` copy of it goes to the top level of
@@ -54,13 +55,17 @@ export function endOrder(blocks) {
 // Returns [before, after] pairs: one undo step.
 export function migratePlan(outline, id, { pageId, order }, { tick, now }) {
     const root = findNode(buildTree(outline), id);
-    if (!root) return [];
+    if (!root || parse(root.block.data.text).signifier !== '.') return [];
     const stateAt = now.toISOString();
     const changes = [];
     const copy = (node, parentId, order) => {
         const { text } = node.block.data;
         changes.push([node.block, editRecord(node.block, { text: withSignifier(text, '>'), stateAt }, tick())]);
         const created = newBlock({ pageId, parentId, order, text: withSignifier(text, '.'), createdAt: stateAt }, tick());
+        // A relative phrase is read against createdAt, which is now: the copy keeps the date the original resolved to.
+        const found = effectiveDate(node.block, now);
+        if (found) created.data.dateOverride = found.date;
+        else if (node.block.data.dateOverride === false) created.data.dateOverride = false;
         changes.push([null, created]);
         let last = null;
         const walk = nodes => {

@@ -1,7 +1,7 @@
 # 03 — Untyped blocks from the last 7 days
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ The panel also lists top-level untyped blocks (no signifier, not even `- `) from
 
 ## Acceptance criteria
 
-- [ ] An untyped line from 3 days ago is listed; one from 8 days ago is not.
-- [ ] "Task" turns it into `. line`; it then shows as an open task in the panel.
-- [ ] "Keep" stores `- line` and it leaves the panel.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] An untyped line from 3 days ago is listed; one from 8 days ago is not.
+- [x] "Task" turns it into `. line`; it then shows as an open task in the panel.
+- [x] "Keep" stores `- line` and it leaves the panel.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 

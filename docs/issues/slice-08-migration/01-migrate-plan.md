@@ -1,7 +1,7 @@
 # 01 — Migrate, schedule and cancel a task
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -19,9 +19,9 @@ Every signifier change sets `stateAt`. Priority and dates in the text are kept.
 
 ## Acceptance criteria
 
-- [ ] Unit tests: migrate a task with an open child, a done child and an open grandchild under a note; copies keep nesting; originals become `>`.
-- [ ] Unit tests: schedule and cancel rewrite only the signifier.
-- [ ] `npm test` passes.
+- [x] Unit tests: migrate a task with an open child, a done child and an open grandchild under a note; copies keep nesting; originals become `>`.
+- [x] Unit tests: schedule and cancel rewrite only the signifier.
+- [x] `npm test` passes.
 
 ## Blocked by
 

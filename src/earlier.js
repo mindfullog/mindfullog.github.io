@@ -3,6 +3,8 @@ import { pageId, journalTitle } from './records.js';
 import { titleHref } from './route.js';
 import { openFromEarlier, untypedRecent, migratePlan, signifierPlan, keepPlan, endOrder, previousMonth } from './migrate.js';
 import { blockEditor } from './block-editor.js';
+import { parse } from './signifiers.js';
+import { effectiveDate } from './dates.js';
 import * as session from './session.js';
 
 // "Open from earlier" (SPEC §8.6) for the page `title`. On today's journal page: open tasks on earlier journal pages, plus
@@ -11,6 +13,8 @@ import * as session from './session.js';
 export function earlierPanel(title) {
     const editor = blockEditor();
     let loads = 0;
+    let edits = 0;
+    let busy = false;
     // Records live outside the reactive state: IndexedDB cannot clone Alpine proxies.
     let blocks = new Map();
     let pages = [];
@@ -48,9 +52,11 @@ export function earlierPanel(title) {
         async load() {
             if (!mode) return;
             const mine = ++loads;
+            const seen = edits;
             const [blockRecords, pageRecords] = await Promise.all([allRecords('block'), allRecords('page')]);
             await this.adopt([...blockRecords, ...pageRecords]);
-            if (mine !== loads) return;
+            // A read that started before an edit of this panel may not have it.
+            if (mine !== loads || seen !== edits) return;
             blocks = new Map(blockRecords.map(record => [record.id, record]));
             pages = pageRecords;
             this.refresh();
@@ -70,6 +76,7 @@ export function earlierPanel(title) {
         },
 
         stored(records) {
+            edits++;
             records.forEach(record => blocks.set(record.id, record));
             this.syncOthers(records);
             this.refresh();
@@ -86,16 +93,34 @@ export function earlierPanel(title) {
         removed() {},
 
         show(records) {
+            edits++;
             records.filter(record => record.type === 'block').forEach(record => blocks.set(record.id, record));
             this.refresh();
             return { target: null, fallback: null };
         },
 
+        onViewClick(item, event) {
+            if (event.target.closest('.date-chip')) this.editDate(item.key);
+        },
+
         // The click on Schedule that opened the editor is still on its way up the page.
         closeDateEditor(event) {
-            if (event?.target.closest('[data-schedule]')?.closest('[data-key]')?.dataset.key === this.dateEditKey) return;
+            const key = this.dateEditKey;
+            if (event?.target.closest('[data-schedule]')?.closest('[data-key]')?.dataset.key === key) return;
             editor.closeDateEditor.call(this, event);
-            if (this.dateEditKey === null) this.refresh();
+            if (this.dateEditKey === null) this.settle(key);
+        },
+
+        removeDate(item) {
+            editor.removeDate.call(this, item);
+            this.settle(item.key);
+        },
+
+        // `<` needs a date (SPEC §8.2): a block left without one goes back to an open task.
+        settle(key) {
+            const record = this.recordOf(key);
+            if (record && parse(record.data.text).signifier === '<' && !effectiveDate(record)) this.commit(signifierPlan(record, '.', this.plan()));
+            else this.refresh();
         },
 
         plan() {
@@ -103,6 +128,16 @@ export function earlierPanel(title) {
         },
 
         async migrate(keys) {
+            if (busy) return;
+            busy = true;
+            try {
+                await this.migrateNow(keys);
+            } finally {
+                busy = false;
+            }
+        },
+
+        async migrateNow(keys) {
             const target = pageId(title);
             const clock = await session.getClock();
             await session.ensurePage(title, clock, record => this.persist(record));
@@ -117,7 +152,7 @@ export function earlierPanel(title) {
         },
 
         migrateAll() {
-            return this.migrate(this.tasks.map(item => item.key));
+            return this.migrate(this.tasks.filter(item => parse(item.text).signifier === '.').map(item => item.key));
         },
 
         rewrite(item, signifier) {

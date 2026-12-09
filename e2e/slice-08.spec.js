@@ -99,6 +99,12 @@ test('Migrate all, Keep and undo', async ({ page }) => {
     await seedDay(page, '2026-12-07', ['. one', '. two', 'jot'], 1000);
     await page.reload();
     await expect(panel(page).getByTestId('earlier-task')).toHaveCount(2);
+    // Schedule closed without a date leaves the task open.
+    await panel(page).getByTestId('earlier-task').first().getByTestId('schedule').click();
+    await expect(panel(page).getByTestId('date-editor').locator('input')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(panel(page).getByTestId('date-editor')).toHaveCount(0);
+    await expect.poll(() => storedTexts(page, '2026-12-07')).toEqual(['. one', '. two', 'jot']);
     await panel(page).getByTestId('keep-note').click();
     await expect(panel(page).getByTestId('earlier-note')).toHaveCount(0);
     await panel(page).getByTestId('migrate-all').click();

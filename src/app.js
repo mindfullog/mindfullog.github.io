@@ -1,8 +1,8 @@
-import { newPage, newBlock, editRecord, deleteRecord, pageId, pageKind, ulid } from './records.js';
-import { getRecord, blocksOfPage, journalTitlesBefore } from './store.js';
-import { previousMonth } from './migrate.js';
+import { newPage, newBlock, editRecord, deleteRecord, pageId, pageKind, ulid, orderBetween } from './records.js';
+import { getRecord, blocksOfPage, journalTitlesBefore, allRecords, getMeta, setMeta } from './store.js';
+import { previousMonth, openFromEarlier } from './migrate.js';
 import { pageHref } from './route.js';
-import { withSignifier, parse } from './signifiers.js';
+import { withSignifier } from './signifiers.js';
 import { orderAfter, focusAfterDelete, gutterTime, restoreCaret } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
@@ -40,7 +40,8 @@ export function journalApp(day) {
             records.forEach(session.remember);
             await this.adopt([found, ...records].filter(Boolean));
             saved = Boolean(found && !found.deleted);
-            const startDay = this.isToday && !saved;
+            // Start day runs once per day; a link can create today's page record before the day is first opened.
+            const startDay = this.isToday && await this.firstOpen();
             // A tombstone is written over, so the page comes back with its first block.
             const data = { title: this.heading.title, kind: pageKind(this.heading.title), createdAt: new Date().toISOString() };
             page = saved ? found : found ? { ...found, hlc: this.tick(), base: found.hlc, deleted: false, data } : newPage(data, this.tick());
@@ -65,8 +66,19 @@ export function journalApp(day) {
             if (startDay) this.offerMonthMigration();
         },
 
+        async firstOpen() {
+            try {
+                if (await getMeta('startDay') === this.heading.title) return false;
+                await setMeta('startDay', this.heading.title);
+                return true;
+            } catch {
+                return false;
+            }
+        },
+
         insertAtEnd() {
-            const created = addRow(placeAfter(this.outlineOf(), this.blocks.filter(block => block.depth === 0).at(-1).key));
+            const last = rows.get(this.blocks.filter(block => block.depth === 0).at(-1).key);
+            const created = addRow({ parentId: null, order: orderBetween(last.order, null) });
             this.blocks.push(created);
             this.refresh();
             this.setFocus(created.key);
@@ -77,10 +89,12 @@ export function journalApp(day) {
             const month = this.heading.title.slice(0, 7);
             const last = (await journalTitlesBefore(this.heading.title)).sort().at(-1);
             if (!last || last.slice(0, 7) >= month) return;
-            const goals = (await blocksOfPage(pageId(previousMonth(month)))).filter(block => parse(block.data.text).signifier === '.');
+            const lastMonth = previousMonth(month);
+            const [blocks, pages] = await Promise.all([allRecords('block'), allRecords('page')]);
+            const goals = openFromEarlier(blocks.filter(block => !block.deleted), pages, page => page.id === pageId(lastMonth));
             if (goals.length === 0) return;
             this.$dispatch('toast', {
-                message: `New month: ${goals.length} open goal${goals.length === 1 ? '' : 's'} in ${previousMonth(month)}`,
+                message: `New month: ${goals.length} open goal${goals.length === 1 ? '' : 's'} in ${lastMonth}`,
                 actions: [{ label: 'Migrate goals', run: () => { location.hash = pageHref(month); } }],
             });
         },

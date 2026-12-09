@@ -1,7 +1,7 @@
 # 02 — "Open from earlier" panel on today's page
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -17,11 +17,11 @@ At the top of today's header, above "Scheduled here", a panel lists every open t
 
 ## Acceptance criteria
 
-- [ ] Two tasks left open yesterday are listed; migrating one shows `›` on yesterday and a `.` copy (with open children) on today.
-- [ ] Schedule opens the date editor; picking a month writes it, and the item leaves the panel.
-- [ ] Cancel strikes the task through; Migrate all empties the panel.
-- [ ] Cmd-Z undoes a migration.
-- [ ] Works at 390px width. `npm test` and `npm run e2e` pass.
+- [x] Two tasks left open yesterday are listed; migrating one shows `›` on yesterday and a `.` copy (with open children) on today.
+- [x] Schedule opens the date editor; picking a month writes it, and the item leaves the panel.
+- [x] Cancel strikes the task through; Migrate all empties the panel.
+- [x] Cmd-Z undoes a migration.
+- [x] Works at 390px width. `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 

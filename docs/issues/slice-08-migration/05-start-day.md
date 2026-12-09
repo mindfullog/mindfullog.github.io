@@ -1,7 +1,7 @@
 # 05 — Start day
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -17,9 +17,9 @@ On the first open of a day (today's page record does not exist yet):
 
 ## Acceptance criteria
 
-- [ ] First open on the 1st of a month with open goals last month shows the offer; its action opens the month page.
-- [ ] No offer on later opens of the same day, or when last month has no open goals.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] First open on the 1st of a month with open goals last month shows the offer; its action opens the month page.
+- [x] No offer on later opens of the same day, or when last month has no open goals.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 

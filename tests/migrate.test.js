@@ -84,3 +84,11 @@ test('endOrder and previousMonth', () => {
     assert.equal(previousMonth('2027-01'), '2026-12');
     assert.equal(previousMonth('2026-12'), '2026-11');
 });
+
+test('migratePlan keeps the resolved date and refuses a block that is not an open task', () => {
+    const written = { ...block('r', '2026-12-01', '. +7d pay rent'), data: { ...block('r', '2026-12-01', '. +7d pay rent').data, createdAt: new Date(2026, 11, 1, 9).toISOString() } };
+    const [, [, copy]] = migratePlan([written], 'r', { pageId: 'page:2026-12-09', order: 'x' }, { tick, now });
+    assert.equal(copy.data.dateOverride, '2026-12-08');
+    assert.deepEqual(migratePlan([block('s', '2026-12-08', '< 2027 Mar call')], 's', { pageId: 'p', order: 'x' }, { tick, now }), []);
+    assert.ok(endOrder([]) > 'n');
+});
