@@ -1,6 +1,29 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, withSignifier } from '../src/signifiers.js';
+import { parse, withSignifier, toggleTask, holdsOnlySignifier } from '../src/signifiers.js';
+
+test('toggleTask flips an open task to done and back, keeping priority, rest and later lines', () => {
+    assert.equal(toggleTask('. buy milk'), 'x buy milk');
+    assert.equal(toggleTask('x buy milk'), '. buy milk');
+    assert.equal(toggleTask('* . call bank'), '* x call bank');
+    assert.equal(toggleTask('* x call bank'), '* . call bank');
+    assert.equal(toggleTask('. buy\n. more'), 'x buy\n. more');
+    assert.equal(toggleTask('. '), 'x ');
+});
+
+test('holdsOnlySignifier is true for a signifier with nothing after it, with or without priority', () => {
+    for (const text of ['. ', 'x ', 'o ', '> ', '* . ', '* o ']) assert.equal(holdsOnlySignifier(text), true, text);
+});
+
+test('holdsOnlySignifier is false for text, notes, an empty block and a signifier with later lines', () => {
+    for (const text of ['', '- ', '* ', '. a', 'note', '. \nmore', '* . a']) assert.equal(holdsOnlySignifier(text), false, text);
+});
+
+test('toggleTask is null for anything that is not an open or done task', () => {
+    for (const text of ['', 'a note', '- . not a task', '* a priority note', 'o party', '> moved', '! idea', '~ dropped', 'x']) {
+        assert.equal(toggleTask(text), null, text);
+    }
+});
 
 test('parse reads each signifier and the rest of the line', () => {
     for (const sig of ['.', 'x', '>', '~', 'o', '!']) {

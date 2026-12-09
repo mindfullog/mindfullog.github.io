@@ -27,3 +27,17 @@ export function withSignifier(text, signifier) {
     const bare = parse(`${prefix}${rest}`);
     return bare.priority === priority && bare.signifier === '-' && bare.rest === rest ? `${prefix}${rest}` : `${prefix}- ${rest}`;
 }
+
+// Open and done tasks swap places; every other kind of block has nothing to toggle and gives null.
+export function toggleTask(text) {
+    const { signifier } = parse(text);
+    if (signifier === '.') return withSignifier(text, 'x');
+    if (signifier === 'x') return withSignifier(text, '.');
+    return null;
+}
+
+// A block with a signifier and nothing else, such as `. ` or `* . `: Enter on it ends a run of tasks.
+export function holdsOnlySignifier(text) {
+    const { signifier, rest } = parse(text);
+    return signifier !== '-' && rest === '';
+}

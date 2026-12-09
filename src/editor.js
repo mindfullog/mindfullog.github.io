@@ -1,4 +1,5 @@
 import { journalTitle, orderBetween } from './records.js';
+import { toggleTask, holdsOnlySignifier } from './signifiers.js';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -24,6 +25,7 @@ export function focusAfterDelete(keys, key) {
 export function keyAction(event, text) {
     if (event.isComposing) return null;
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'z') return event.shiftKey ? 'redo' : 'undo';
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key === 'Enter') return toggleTask(text) === null ? null : 'toggleTask';
     if (event.ctrlKey || event.metaKey) return null;
     if (event.altKey) {
         if (event.shiftKey) return null;
@@ -31,7 +33,10 @@ export function keyAction(event, text) {
     }
     if (event.key === 'Tab') return event.shiftKey ? 'outdent' : 'indent';
     if (event.shiftKey) return null;
-    if (event.key === 'Enter') return 'newBlock';
+    if (event.key === 'Enter') {
+        if (holdsOnlySignifier(text)) return 'clearSignifier';
+        return toggleTask(text) === null ? 'newBlock' : 'newTask';
+    }
     if (event.key === 'Backspace' && text === '') return 'deleteBlock';
     return null;
 }
