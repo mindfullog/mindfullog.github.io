@@ -1,7 +1,7 @@
 # 04 — Journal screen and shell
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -26,9 +26,9 @@ Code layout: `src/app.js` (Alpine component), `src/editor.js` (key handling, foc
 
 ## Acceptance criteria
 
-- [ ] Demo steps 1–3 pass by hand on desktop and at 390px.
-- [ ] Pure helpers have unit tests.
-- [ ] No `innerHTML` or `x-html`.
+- [x] Demo steps 1–3 pass by hand on desktop and at 390px.
+- [x] Pure helpers have unit tests.
+- [x] No `innerHTML` or `x-html`.
 
 ## Blocked by
 
