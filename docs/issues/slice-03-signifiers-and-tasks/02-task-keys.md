@@ -1,7 +1,7 @@
 # 02 — Task keys
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -18,10 +18,10 @@ Tasks are completed and continued from the keyboard.
 
 ## Acceptance criteria
 
-- [ ] `keyAction` and signifier rewrite unit tests cover Cmd-Enter on `.`, `x`, `* .`, a note and an event; Enter continuation; Enter on a signifier-only line.
-- [ ] By hand / Playwright: `. buy milk`, Cmd-Enter → `×`, Cmd-Enter → `•`; Cmd-Z undoes one toggle; `stateAt` changes on each toggle.
-- [ ] Enter after `. a` gives a new `. ` block; Enter again leaves an empty note.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] `keyAction` and signifier rewrite unit tests cover Cmd-Enter on `.`, `x`, `* .`, a note and an event; Enter continuation; Enter on a signifier-only line.
+- [x] By hand / Playwright: `. buy milk`, Cmd-Enter → `×`, Cmd-Enter → `•`; Cmd-Z undoes one toggle; `stateAt` changes on each toggle.
+- [x] Enter after `. a` gives a new `. ` block; Enter again leaves an empty note.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
