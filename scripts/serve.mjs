@@ -11,13 +11,18 @@ const types = {
     '.mjs': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
-    '.svg': 'image/svg+xml',
-    '.woff2': 'font/woff2',
-    '.txt': 'text/plain; charset=utf-8',
+    '.png': 'image/png',
+    '.webmanifest': 'application/manifest+json',
 };
 
 createServer(async (req, res) => {
-    const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    let pathname;
+    try {
+        pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    } catch {
+        res.writeHead(400).end('Bad request');
+        return;
+    }
     const file = normalize(join(root, pathname.endsWith('/') ? `${pathname}index.html` : pathname));
     if (file !== root.slice(0, -1) && !file.startsWith(root)) {
         res.writeHead(403).end('Forbidden');
