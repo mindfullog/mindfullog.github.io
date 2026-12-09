@@ -1,7 +1,7 @@
 # 09 — Automated demo (Playwright)
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -21,8 +21,8 @@ Add a slice 02 section to `docs/manual-tests.md`: the deployed-site run of the d
 
 ## Acceptance criteria
 
-- [ ] `npm run e2e` passes in both projects.
-- [ ] `docs/manual-tests.md` has the slice 02 checklist.
+- [x] `npm run e2e` passes in both projects.
+- [x] `docs/manual-tests.md` has the slice 02 checklist.
 
 ## Blocked by
 
