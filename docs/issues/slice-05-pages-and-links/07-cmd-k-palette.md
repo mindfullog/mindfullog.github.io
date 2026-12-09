@@ -1,7 +1,7 @@
 # 07 — Cmd-K palette
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ Cmd-K (Ctrl-K off macOS, and a palette icon in the top bar on phones) opens a pa
 
 ## Acceptance criteria
 
-- [ ] Cmd-K, type `dune`: the Dune block is found and opens its page.
-- [ ] Type a new name, choose "Create page": the page opens and exists after reload.
-- [ ] Esc closes; works at 390px.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Cmd-K, type `dune`: the Dune block is found and opens its page.
+- [x] Type a new name, choose "Create page": the page opens and exists after reload.
+- [x] Esc closes; works at 390px.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
