@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTree, visibleOrder, indent, outdent, placeAfter } from '../src/outline.js';
+import { buildTree, visibleOrder, indent, outdent, placeAfter, dropAt } from '../src/outline.js';
 
 let tick = 0;
 const block = (id, parentId, order, hlc = `${String(1000 + ++tick).padStart(13, '0')}-0000-dev`) => ({ id, hlc, deleted: false, data: { parentId, order } });
@@ -149,6 +149,61 @@ test('placeAfter a block with children is its new first child', () => {
 
 test('placeAfter an unknown block is null', () => {
     assert.equal(placeAfter([block('a', null, 'b')], 'nope'), null);
+});
+
+test('dropAt before a block makes the dragged block its previous sibling, under the same parent', () => {
+    const blocks = [block('a', null, 'b'), block('a1', 'a', 'b'), block('a2', 'a', 'd'), block('z', null, 'f')];
+    const move = dropAt(blocks, 'z', 'a2', 'before');
+    assert.equal(move.parentId, 'a');
+    assert.ok(move.order > 'b' && move.order < 'd');
+    const first = dropAt(blocks, 'z', 'a', 'before');
+    assert.equal(first.parentId, null);
+    assert.ok(first.order < 'b');
+});
+
+test('dropAt after a block makes the dragged block its next sibling, after its subtree', () => {
+    const blocks = [block('a', null, 'b'), block('a1', 'a', 'b'), block('c', null, 'd'), block('z', null, 'f')];
+    const between = dropAt(blocks, 'z', 'a', 'after');
+    assert.equal(between.parentId, null);
+    assert.ok(between.order > 'b' && between.order < 'd');
+    const last = dropAt(blocks, 'c', 'z', 'after');
+    assert.equal(last.parentId, null);
+    assert.ok(last.order > 'f');
+    const deep = dropAt(blocks, 'z', 'a1', 'after');
+    assert.equal(deep.parentId, 'a');
+    assert.ok(deep.order > 'b');
+});
+
+test('dropAt next to its own neighbour ignores the dragged block when picking the order key', () => {
+    const blocks = [block('a', null, 'b'), block('b', null, 'd'), block('c', null, 'f')];
+    const after = dropAt(blocks, 'c', 'a', 'after');
+    assert.ok(after.order > 'b' && after.order < 'd');
+    const before = dropAt(blocks, 'a', 'c', 'before');
+    assert.ok(before.order > 'd' && before.order < 'f');
+});
+
+test('dropAt as a child makes the dragged block the first child of the target', () => {
+    const blocks = [block('a', null, 'b'), block('a1', 'a', 'd'), block('b', null, 'f'), block('z', null, 'h')];
+    const first = dropAt(blocks, 'z', 'a', 'child');
+    assert.equal(first.parentId, 'a');
+    assert.ok(first.order < 'd');
+    const only = dropAt(blocks, 'z', 'b', 'child');
+    assert.equal(only.parentId, 'b');
+    assert.equal(typeof only.order, 'string');
+    const already = dropAt(blocks, 'a1', 'a', 'child');
+    assert.equal(already.parentId, 'a');
+});
+
+test('dropAt rejects a drop onto itself, into its own subtree, and for unknown blocks', () => {
+    const blocks = [block('a', null, 'b'), block('a1', 'a', 'b'), block('a11', 'a1', 'b'), block('z', null, 'd')];
+    for (const position of ['before', 'after', 'child']) {
+        assert.equal(dropAt(blocks, 'a', 'a', position), null);
+        assert.equal(dropAt(blocks, 'a', 'a1', position), null);
+        assert.equal(dropAt(blocks, 'a', 'a11', position), null);
+        assert.equal(dropAt(blocks, 'nope', 'z', position), null);
+        assert.equal(dropAt(blocks, 'z', 'nope', position), null);
+    }
+    assert.notEqual(dropAt(blocks, 'a11', 'a', 'child'), null);
 });
 
 test('buildTree does not write repairs back into the input', () => {
