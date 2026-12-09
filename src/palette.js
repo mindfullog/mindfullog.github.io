@@ -1,26 +1,25 @@
 import { getRecord } from './store.js';
 import { getClock, ensurePage, writer } from './session.js';
-import { normaliseTitle, pageKind } from './records.js';
+import { normaliseTitle } from './records.js';
 import { parse } from './signifiers.js';
-import { journalHref, pageHref } from './route.js';
+import { titleHref } from './route.js';
 import { moveSelection } from './editor.js';
 import { searchIndex } from './search.js';
 
-const hrefOf = title => (pageKind(title) === 'journal' ? journalHref(title) : pageHref(title));
-
 // The rows of the palette for a query: matching pages, then matching blocks, then "Create page" unless a page already has
-// that title. `titles` maps the page id of every block found to that page's title; a block whose page is unknown is left out.
+// that title or the title cannot be linked. `titles` maps the page id of every block found to that page's title; a block
+// whose page is unknown is left out.
 export function paletteItems({ query, pages, blocks, titles }) {
-    const title = query.trim();
+    const title = query.replace(/\s+/g, ' ').trim();
     if (title === '') return [];
-    const items = pages.map(page => ({ type: 'page', label: page.title, href: hrefOf(page.title) }));
+    const items = pages.map(page => ({ type: 'page', label: page.title, href: titleHref(page.title) }));
     for (const block of blocks) {
         const where = titles.get(block.pageId);
         if (where === undefined) continue;
-        items.push({ type: 'block', label: parse(block.text).rest, detail: where, blockId: block.id, href: hrefOf(where) });
+        items.push({ type: 'block', label: parse(block.text).rest, detail: where, blockId: block.id, href: titleHref(where) });
     }
-    if (!pages.some(page => normaliseTitle(page.title) === normaliseTitle(title))) {
-        items.push({ type: 'create', label: `Create page '${title}'`, title, href: pageHref(title) });
+    if (!/[[\]]/.test(title) && !pages.some(page => normaliseTitle(page.title) === normaliseTitle(title))) {
+        items.push({ type: 'create', label: `Create page '${title}'`, title, href: titleHref(title) });
     }
     return items;
 }

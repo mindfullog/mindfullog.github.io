@@ -1,6 +1,6 @@
 import { descendantIds } from './outline.js';
 import { pageId } from './records.js';
-import { pageHref } from './route.js';
+import { titleHref } from './route.js';
 
 const SIGNIFIERS = '-.x>~o!';
 
@@ -67,7 +67,7 @@ export function holdsOnlySignifier(text) {
     return signifier !== '-' && rest === '';
 }
 
-const CODE_SPAN = /`[^`\n]*`/g;
+export const CODE_SPAN = /`[^`\n]*`/g;
 // [[page]], #tag and #[[title with spaces]]. A # starts a link only at the line start or after whitespace.
 const LINK = /\[\[([^[\]\n]+)\]\]|(?<!\S)#(?:\[\[([^[\]\n]+)\]\]|(\p{L}[\p{L}\p{N}_-]*(?:\/[\p{L}\p{N}_-]+)*|\p{N}[\p{L}\p{N}_-]*))/gu;
 
@@ -91,8 +91,14 @@ export function linkMarkdown(text) {
     let out = '';
     let at = 0;
     for (const { title, start, end } of findLinks(text)) {
-        out += `${text.slice(at, start)}[${text.slice(start, end).replace(/[\\`*_[\]<>~&|]/g, '\\$&')}](${pageHref(title)})`;
+        out += `${text.slice(at, start)}[${text.slice(start, end).replace(/[\\`*_[\]<>~&|]/g, '\\$&')}](${titleHref(title)})`;
         at = end;
     }
     return out + text.slice(at);
+}
+
+// What a block shows in its bullet position: the glyph of its signifier, with a star in front for a priority.
+export function glyphOf(text) {
+    const { signifier, priority } = parse(text);
+    return `${priority ? PRIORITY_GLYPH : ''}${GLYPHS[signifier]}`;
 }

@@ -30,18 +30,20 @@ export function planRename({ pages, blocks, from, to, tick }) {
     if (/[[\]]/.test(title)) return { error: 'A title cannot contain [ or ].' };
     if (pageKind(title) !== 'named') return { error: 'That title belongs to a journal page; a renamed page must stay a named page.' };
     const newId = pageId(title);
-    const taken = pages.find(page => page.id === newId);
+    const sameId = newId === oldId;
+    if (sameId && title === old.data.title) return { error: 'A page with that title already exists.' };
+    const taken = sameId ? null : pages.find(page => page.id === newId);
     if (taken && !taken.deleted) return { error: 'A page with that title already exists.' };
 
     const data = { title, kind: 'named', createdAt: old.data.createdAt };
-    const created = taken ? { ...taken, hlc: tick(), base: taken.hlc, deleted: false, data } : newPage(data, tick());
-    const changes = [[taken ?? null, created]];
+    const created = sameId ? editRecord(old, { title }, tick()) : taken ? { ...taken, hlc: tick(), base: taken.hlc, deleted: false, data } : newPage(data, tick());
+    const changes = [[sameId ? old : taken ?? null, created]];
     for (const block of blocks) {
         if (block.deleted) continue;
-        const moved = block.data.pageId === oldId;
+        const moved = !sameId && block.data.pageId === oldId;
         const text = rewriteLinks(block.data.text, from, title);
         if (moved || text !== block.data.text) changes.push([block, editRecord(block, { text, ...(moved && { pageId: newId }) }, tick())]);
     }
-    changes.push([old, deleteRecord(old, tick())]);
+    if (!sameId) changes.push([old, deleteRecord(old, tick())]);
     return { changes };
 }

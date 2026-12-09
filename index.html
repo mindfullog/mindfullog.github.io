@@ -94,7 +94,7 @@
             <nav class="mb-4 flex flex-wrap gap-2" aria-label="Filter tasks" data-testid="task-filter" x-show="markers.length > 0">
                 <a class="filter-item" :class="{ 'filter-item-current': marker === null }" href="#/tasks" data-testid="task-filter-all" :aria-current="marker === null ? 'true' : null">All</a>
                 <template x-for="known in markers" :key="known">
-                    <a class="filter-item" :class="{ 'filter-item-current': isFilter(known) }" :href="filterHref(known)" data-testid="task-filter-item" :aria-current="isFilter(known) ? 'true' : null" x-text="known"></a>
+                    <a class="filter-item" :class="{ 'filter-item-current': isFilter(known) }" :href="tasksHref(known)" data-testid="task-filter-item" :aria-current="isFilter(known) ? 'true' : null" x-text="known"></a>
                 </template>
             </nav>
             <p class="text-muted" data-testid="tasks-empty" x-show="loaded && items.length === 0">No open tasks.</p>

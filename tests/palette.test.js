@@ -46,6 +46,23 @@ test('a title with special characters is escaped in the create link', () => {
     assert.equal(item.href, '#/page/a%20b/c%3F');
 });
 
+test('the created title has its whitespace collapsed', () => {
+    const [item] = paletteItems({ query: '  big\t  idea ', pages: [], blocks: [], titles });
+    assert.equal(item.title, 'big idea');
+    assert.equal(item.label, "Create page 'big idea'");
+    assert.equal(item.href, '#/page/big%20idea');
+});
+
+test('no "Create page" for a title with [ or ], which a link cannot hold', () => {
+    assert.deepEqual(paletteItems({ query: 'a [[b]]', pages: [], blocks: [], titles }), []);
+    assert.deepEqual(paletteItems({ query: 'a]', pages: [], blocks: [], titles }), []);
+});
+
+test('"Create page" matches an existing title whatever its spacing', () => {
+    const items = paletteItems({ query: 'big   idea', pages: [{ id: 'page:big idea', title: 'big idea' }], blocks: [], titles });
+    assert.deepEqual(items.map(item => item.type), ['page']);
+});
+
 test('Cmd-K opens the palette on macOS and Ctrl-K elsewhere', () => {
     assert.equal(isPaletteKey({ key: 'k', metaKey: true, ctrlKey: false }, 'MacIntel'), true);
     assert.equal(isPaletteKey({ key: 'k', metaKey: false, ctrlKey: true }, 'MacIntel'), false);

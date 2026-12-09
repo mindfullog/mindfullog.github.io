@@ -62,7 +62,7 @@ test('a move is one undo step, and redo moves it again', async ({ page }) => {
     await page.keyboard.press('Enter');
     await expect.poll(() => texts(page)).toEqual(['Dune [[reading/novels]]', 'top']);
     await undo(page);
-    await expect.poll(() => texts(page)).toEqual(['Dune [[reading/novels]]', 'top', 'mid /move reading/novels', 'leaf']);
+    await expect.poll(() => texts(page)).toEqual(['Dune [[reading/novels]]', 'top', 'mid', 'leaf']);
     expect(await depths(page)).toEqual([0, 0, 1, 2]);
     await expect.poll(() => storedTexts(page, 'reading/novels')).toEqual([]);
     await page.keyboard.press('Control+Shift+z');

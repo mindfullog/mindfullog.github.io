@@ -12,6 +12,8 @@ export function journalApp(day) {
     const rows = new Map();
     let page;
     let saved = false;
+    let onPageHide;
+    let onVisibility;
 
     function addRow({ order, parentId }, record = null) {
         const id = record ? record.id : ulid();
@@ -26,19 +28,23 @@ export function journalApp(day) {
         blocks: [],
 
         async init() {
+            onPageHide = () => this.flushFocused();
+            onVisibility = () => {
+                if (document.hidden) this.flushFocused();
+            };
             const id = pageId(this.heading.title);
             const found = await getRecord(id);
             const records = await blocksOfPage(id);
             records.forEach(session.remember);
             await this.adopt([found, ...records].filter(Boolean));
-            page = found ?? newPage({ title: this.heading.title, kind: pageKind(this.heading.title), createdAt: new Date().toISOString() }, this.tick());
-            saved = Boolean(found);
+            saved = Boolean(found && !found.deleted);
+            // A tombstone is written over, so the page comes back with its first block.
+            const data = { title: this.heading.title, kind: pageKind(this.heading.title), createdAt: new Date().toISOString() };
+            page = saved ? found : found ? { ...found, hlc: this.tick(), base: found.hlc, deleted: false, data } : newPage(data, this.tick());
             // A named page is created with its first block (or by a link to it), not by being looked at.
             if (!saved && page.data.kind === 'journal') this.savePage();
-            window.addEventListener('pagehide', () => this.flushFocused());
-            document.addEventListener('visibilitychange', () => {
-                if (document.hidden) this.flushFocused();
-            });
+            window.addEventListener('pagehide', onPageHide);
+            document.addEventListener('visibilitychange', onVisibility);
             attachDrag(this.$root, (from, to, position) => this.dropPlan(from, to, position) !== null, (from, to, position) => this.drop(from, to, position));
             this.blocks = records.map(record => addRow(record.data, record));
             this.refresh();
@@ -51,8 +57,9 @@ export function journalApp(day) {
             this.$dispatch('page-ready');
         },
 
-        // Runs when a page is taken down, which only happens to the Page screen when it opens another page.
         destroy() {
+            window.removeEventListener('pagehide', onPageHide);
+            document.removeEventListener('visibilitychange', onVisibility);
             this.flushFocused();
             session.unregister(this.focusHandle());
         },
