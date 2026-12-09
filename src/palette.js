@@ -1,6 +1,7 @@
-import { getRecord } from './store.js';
-import { getClock, ensurePage, writer } from './session.js';
-import { normaliseTitle } from './records.js';
+import { getRecord, blocksOfPage } from './store.js';
+import { getClock, ensurePage, writer, commit, sync } from './session.js';
+import { normaliseTitle, newBlock, orderBetween, pageId } from './records.js';
+import { pad } from './dates.js';
 import { parse } from './signifiers.js';
 import { titleHref } from './route.js';
 import { moveSelection } from './editor.js';
@@ -9,9 +10,15 @@ import { searchIndex } from './search.js';
 // The rows of the palette for a query: matching pages, then matching blocks, then "Create page" unless a page already has
 // that title or the title cannot be linked. `titles` maps the page id of every block found to that page's title; a block
 // whose page is unknown is left out.
-export function paletteItems({ query, pages, blocks, titles }) {
+export function paletteItems({ query, pages, blocks, titles, today = new Date() }) {
     const title = query.replace(/\s+/g, ' ').trim();
     if (title === '') return [];
+    // `/goal text` adds a monthly goal to the current month page (SPEC §8.6).
+    const goal = /^\/goal\s+(.+)$/.exec(title)?.[1];
+    if (goal) {
+        const month = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
+        return [{ type: 'goal', label: `Add goal '${goal}' to ${month}`, text: `. ${goal}`, title: month, href: titleHref(month) }];
+    }
     const items = pages.map(page => ({ type: 'page', label: page.title, href: titleHref(page.title) }));
     for (const block of blocks) {
         const where = titles.get(block.pageId);
@@ -43,6 +50,17 @@ async function revealBlock(id) {
         }
         await pause(50);
     }
+}
+
+// The goal goes last among the top-level blocks of its month page, as one undo step.
+async function addGoal({ title, text }) {
+    const clock = await getClock();
+    const save = writer(() => {});
+    await ensurePage(title, clock, save);
+    const last = (await blocksOfPage(pageId(title))).filter(block => block.data.parentId === null).map(block => block.data.order).sort().pop() ?? null;
+    const record = newBlock({ pageId: pageId(title), parentId: null, order: orderBetween(last, null), text, createdAt: new Date().toISOString() }, clock.tick());
+    commit(save, [[undefined, record]]);
+    sync([record], null);
 }
 
 export function palette() {
@@ -107,6 +125,7 @@ export function palette() {
             const item = this.items[index];
             if (!item) return;
             if (item.type === 'create') await ensurePage(item.title, await getClock(), writer(() => {}));
+            if (item.type === 'goal') await addGoal(item);
             this.hide();
             if (location.hash !== item.href) location.hash = item.href;
             if (item.type === 'block') revealBlock(item.blockId);

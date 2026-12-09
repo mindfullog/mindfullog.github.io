@@ -12,7 +12,7 @@ const selected = page => popup(page).locator('[aria-selected=true]');
 
 test('"/" opens the aliases and ArrowDown plus Enter makes the line a task without a new block', async ({ page }) => {
     await page.keyboard.type('/');
-    await expect(popup(page).getByRole('option')).toHaveText(['/note', '/task', '/done', '/migrate', '/cancel', '/event', '/idea', '/priority', '/move'].map(name => new RegExp(`${name}\\s*$`)));
+    await expect(popup(page).getByRole('option')).toHaveText(['/note', '/task', '/done', '/migrate', '/schedule', '/cancel', '/event', '/idea', '/priority', '/move'].map(name => new RegExp(`${name}\\s*$`)));
     await expect(selected(page)).toHaveText(/\/note\s*$/);
     await page.keyboard.press('ArrowDown');
     await expect(selected(page)).toHaveText(/\/task\s*$/);
@@ -179,7 +179,7 @@ test('the popup stays on screen and every alias can be reached, also deep in a l
     await page.keyboard.type('/');
     await expect(popup(page)).toBeVisible();
     await inside();
-    for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowDown');
+    for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowDown');
     await expect(selected(page)).toHaveText(/\/priority\s*$/);
     await expect(selected(page)).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

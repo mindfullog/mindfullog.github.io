@@ -10,3 +10,4 @@ Each slice folder has a README listing its issues, the slices it depends on, and
 | [04 export, import and CLI](slice-04-export-import-cli/) | 01–06 | 03 |
 | [05 pages and links](slice-05-pages-and-links/) | 01–09 | 03 |
 | [06 dates, events and calendar](slice-06-dates-events-calendar/) | 01–07 | 05 |
+| [07 future log and month pages](slice-07-future-log-month-pages/) | 01–06 | 06 |

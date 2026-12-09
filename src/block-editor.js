@@ -1,5 +1,5 @@
 import { editRecord, deleteRecord, pageId } from './records.js';
-import { parse, linkedTitles, toggleTask, openSubtasks, changesSignifier, completes, glyphOf } from './signifiers.js';
+import { parse, withDate, linkedTitles, toggleTask, openSubtasks, changesSignifier, completes, glyphOf } from './signifiers.js';
 import { renderBlock } from './markdown.js';
 import { effectiveDate, isDateValue } from './dates.js';
 import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, bracketEdit, completionKey, moveSelection, caretPlacement } from './editor.js';
@@ -86,9 +86,10 @@ export function blockEditor() {
             this.dateEditKey = null;
         },
 
-        // The input is a day picker, or plain text for a chip of a month or a year, which a picker cannot show.
+        // The input is a day picker, or plain text for a chip of a month or a year, which a picker cannot show, or for a block
+        // with no date yet, which may get any of them.
         dateEditType(entry) {
-            return ['month', 'year'].includes(this.editedDate(entry)?.precision) ? 'text' : 'date';
+            return this.editedDate(entry)?.precision === 'day' ? 'date' : 'text';
         },
 
         dateEditValue(entry) {
@@ -99,8 +100,20 @@ export function blockEditor() {
             return effectiveDate({ data: { text: entry.text, dateOverride: entry.dateOverride, createdAt: entry.createdAt } });
         },
 
+        // A block with no date phrase gets the date written into its text after the signifier: an override needs a phrase to correct.
         setDate(entry, date) {
-            if (isDateValue(date)) this.overrideDate(entry, date);
+            if (!isDateValue(date)) return;
+            // A phrase whose date was removed is still there to correct.
+            if (effectiveDate({ data: { text: entry.text, createdAt: entry.createdAt } })) return this.overrideDate(entry, date);
+            this.dateEditKey = null;
+            const before = this.recordOf(entry.key);
+            if (!before || before.deleted) return;
+            const text = withDate(entry.text, date);
+            entry.text = text;
+            const textarea = this.$root?.querySelector(`[data-key="${entry.key}"] textarea`);
+            if (textarea) textarea.value = text;
+            this.commit([[before, editRecord(before, { text }, clock.tick())]]);
+            this.refresh();
         },
 
         removeDate(entry) {
@@ -324,6 +337,8 @@ export function blockEditor() {
             if (result.move !== undefined) return this.moveBlock(entry, textarea, result);
             this.rewrite(entry, textarea, result.text);
             textarea.setSelectionRange(result.caret, result.caret);
+            // Scheduling needs a date, so its chip opens straight away (SPEC §8.5).
+            if (items[index].signifier === '<') this.editDate(entry.key);
         },
 
         // An accepted action that wants more typed after it (`/move `): the text changes as if it were typed, and the popup follows.

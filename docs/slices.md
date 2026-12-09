@@ -23,7 +23,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 04 | Export, import and CLI | 03 | done |
 | 05 | Pages and links | 03 | done |
 | 06 | Dates, events and calendar | 05 | done |
-| 07 | Future log and month pages | 06 | planned |
+| 07 | Future log and month pages | 06 | in progress |
 | 08 | Migration | 07 | planned |
 | 09 | Recurrence and routines | 06 | planned |
 | 10 | Habits | 05 | planned |
@@ -179,7 +179,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 07 — Future log and month pages
 
-- **Status**: planned
+- **Status**: in progress ([issues](issues/slice-07-future-log-month-pages/))
 - **Goal**: Plan beyond this month, BuJo-style.
 - **Scope**:
   - `<` signifier: the date is required, and the chip opens straight away.
