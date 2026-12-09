@@ -1,7 +1,7 @@
 # 01 — Signifiers and glyphs
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -22,10 +22,10 @@ A block's first line decides what it is, and blocks without focus show the BuJo 
 
 ## Acceptance criteria
 
-- [ ] Unit tests cover every signifier, priority with and without a signifier, `- ` forcing a note, signifier without a following space, multi-line text, empty text, and `withSignifier` round trips.
-- [ ] `. buy milk` renders as `• buy milk`; `- o well` renders as a note `– o well`; `* . call bank` renders with `★`. Same at 390px.
-- [ ] A block whose text contains HTML still renders sanitised (existing sanitiser e2e still passes).
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit tests cover every signifier, priority with and without a signifier, `- ` forcing a note, signifier without a following space, multi-line text, empty text, and `withSignifier` round trips.
+- [x] `. buy milk` renders as `• buy milk`; `- o well` renders as a note `– o well`; `* . call bank` renders with `★`. Same at 390px.
+- [x] A block whose text contains HTML still renders sanitised (existing sanitiser e2e still passes).
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
