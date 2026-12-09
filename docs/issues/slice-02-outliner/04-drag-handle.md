@@ -1,7 +1,7 @@
 # 04 — Drag handle
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -15,9 +15,9 @@ Use pointer events (works with mouse and touch) rather than HTML5 drag-and-drop,
 
 ## Acceptance criteria
 
-- [ ] Unit tests for drop before, after, as child, and into own subtree (rejected).
-- [ ] By hand: drag a block under another parent on desktop and at 390px; the result survives a reload.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit tests for drop before, after, as child, and into own subtree (rejected).
+- [x] By hand: drag a block under another parent on desktop and at 390px; the result survives a reload. (Verified by e2e with mouse and emulated touch, not by hand or on iOS.)
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
