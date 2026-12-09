@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
+import { computeVersion } from '../scripts/sw-version.mjs';
 
 const root = new URL('../', import.meta.url);
 
@@ -41,6 +42,11 @@ test('sw.js cache name includes VERSION', async () => {
     const { VERSION } = await loadSw();
     assert.ok(VERSION);
     assert.match(source, /CACHE\s*=\s*`[^`]*\$\{VERSION\}[^`]*`/);
+});
+
+test('sw.js VERSION matches the precached files; run `npm run sw:version` after changing one', async () => {
+    const { VERSION } = await loadSw();
+    assert.equal(VERSION, await computeVersion());
 });
 
 test('manifest icons are in the precache list', async () => {

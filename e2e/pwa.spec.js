@@ -4,12 +4,12 @@ import { loadControlled } from './helpers.js';
 
 // Proxies the dev server and lets a test change the VERSION that sw.js reports.
 async function startProxy(baseURL) {
-    const state = { version: '1' };
+    const state = { version: null };
     const server = createServer(async (req, res) => {
         const upstream = await fetch(new URL(req.url, baseURL));
         let body = Buffer.from(await upstream.arrayBuffer());
-        if (new URL(req.url, baseURL).pathname === '/sw.js') {
-            body = Buffer.from(body.toString().replace("const VERSION = '1'", `const VERSION = '${state.version}'`));
+        if (state.version && new URL(req.url, baseURL).pathname === '/sw.js') {
+            body = Buffer.from(body.toString().replace(/^const VERSION = '[^']*'/m, `const VERSION = '${state.version}'`));
         }
         res.writeHead(upstream.status, { 'Content-Type': upstream.headers.get('content-type'), 'Cache-Control': 'no-store' }).end(body);
     });
@@ -38,24 +38,25 @@ test('the manifest is valid and its icons load', async ({ page, request }) => {
 
 test('a new VERSION shows the update banner, and Reload switches to it', async ({ page, baseURL }) => {
     const proxy = await startProxy(baseURL);
+    const current = (await (await fetch(`${baseURL}/sw.js`)).text()).match(/^const VERSION = '([^']*)'/m)[1];
     try {
         await page.goto(`${proxy.origin}/`);
         await page.evaluate(() => navigator.serviceWorker.ready);
         await page.reload();
         await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-        expect(await page.evaluate(() => caches.keys())).toEqual(['mindfullog-1']);
+        expect(await page.evaluate(() => caches.keys())).toEqual([`mindfullog-${current}`]);
         await expect(page.getByTestId('update-banner')).toHaveCount(0);
 
-        proxy.state.version = '2';
+        proxy.state.version = 'next';
         await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
 
         const banner = page.getByTestId('update-banner');
         await expect(banner).toContainText('New version available');
-        expect(await page.evaluate(() => caches.keys())).toContain('mindfullog-1');
+        expect(await page.evaluate(() => caches.keys())).toContain(`mindfullog-${current}`);
 
         await Promise.all([page.waitForEvent('load'), banner.getByRole('button', { name: 'Reload' }).click()]);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(['mindfullog-2']);
+        await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(['mindfullog-next']);
         await expect(page.getByTestId('update-banner')).toHaveCount(0);
     } finally {
         proxy.server.close();
