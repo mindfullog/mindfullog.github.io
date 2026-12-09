@@ -12,3 +12,4 @@ Each slice folder has a README listing its issues, the slices it depends on, and
 | [06 dates, events and calendar](slice-06-dates-events-calendar/) | 01–07 | 05 |
 | [07 future log and month pages](slice-07-future-log-month-pages/) | 01–06 | 06 |
 | [08 migration](slice-08-migration/) | 01–07 | 07 |
+| [09 recurrence and routines](slice-09-recurrence-routines/) | 01–07 | 06 |
