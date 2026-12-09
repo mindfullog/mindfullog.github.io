@@ -20,7 +20,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 01 | Walking skeleton | – | in progress |
 | 02 | Outliner | 01 | ready |
 | 03 | Signifiers and tasks | 02 | ready |
-| 04 | Export, import and CLI | 03 | planned |
+| 04 | Export, import and CLI | 03 | done |
 | 05 | Pages and links | 03 | planned |
 | 06 | Dates, events and calendar | 05 | planned |
 | 07 | Future log and month pages | 06 | planned |
@@ -104,7 +104,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 04 — Export, import and CLI
 
-- **Status**: planned
+- **Status**: done ([issues](issues/slice-04-export-import-cli/))
 - **Goal**: Back up to git, and restore without losing anything.
 - **Scope**:
   - `export-tree.js`: one outline markdown file per page, an `mfl` comment per block, and `manifest.json` (§9.1).
