@@ -39,7 +39,7 @@ export function attachDrag(root, resolve, onDrop) {
         session.drop = null;
         indicator.hidden = true;
         const hit = rowOf(x, y);
-        if (!hit) return;
+        if (!hit || !root.contains(hit)) return;
         const textLeft = hit.querySelector('.block-text').getBoundingClientRect().left;
         const { top, height, left, right } = hit.getBoundingClientRect();
         const target = landing(hit, dropZone({ top, height, textLeft }, x, y));

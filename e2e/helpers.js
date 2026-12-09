@@ -22,7 +22,7 @@ export async function reload(page) {
         const { blocksOfPage } = await import('/src/store.js');
         const { pageId, journalTitle } = await import('/src/records.js');
         const stored = (await blocksOfPage(pageId(journalTitle(new Date())))).map(block => block.data.text);
-        const shown = [...document.querySelectorAll('[data-testid=block]')].map(block => block.querySelector('textarea')?.value ?? block.textContent.trim());
+        const shown = [...(document.querySelector('[data-testid=day]')?.querySelectorAll('[data-testid=block]') ?? [])].map(block => block.querySelector('textarea')?.value ?? block.textContent.trim());
         const comparable = list => list.filter(text => text !== '').sort().join('\n');
         return comparable(stored) === comparable(shown);
     })).toBe(true);

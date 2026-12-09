@@ -6,13 +6,20 @@ import { pageHeading, orderAfter, focusAfterDelete, keyAction, autosize, focusEd
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
 
-export function journalApp() {
+// One clock for every page on screen, so records written on different pages never reuse a timestamp.
+let sharedClock;
+
+// The page that has the focused block: taking focus on another page releases it.
+let active = null;
+
+export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
     // Records live outside the reactive state: IndexedDB cannot clone Alpine proxies.
     const rows = new Map();
     let clock;
     let page;
     let wantedCaret = 'end';
     let lastKey = 0;
+    let handle;
     const failed = new Set();
 
     function addRow({ order, parentId }, record = null) {
@@ -26,13 +33,17 @@ export function journalApp() {
     }
 
     return {
-        heading: pageHeading(new Date()),
+        heading: { title: day.title, weekday: day.weekday },
+        isToday: Boolean(day.today),
         blocks: [],
         focusedKey: null,
         saveError: false,
 
         async init() {
-            clock = createClock(await getDeviceId());
+            sharedClock ??= getDeviceId().then(createClock);
+            clock = await sharedClock;
+            const self = this;
+            handle = { release() { self.release(); } };
             const id = pageId(this.heading.title);
             page = await getRecord(id);
             const records = await blocksOfPage(id);
@@ -52,8 +63,9 @@ export function journalApp() {
             if (this.blocks.length === 0) {
                 const block = addRow({ order: orderAfter([], -1), parentId: null });
                 this.blocks.push(block);
-                this.setFocus(block.key);
+                if (this.isToday) this.setFocus(block.key);
             }
+            this.$dispatch('page-ready');
         },
 
         refresh() {
@@ -82,7 +94,16 @@ export function journalApp() {
                 .then(() => { this.saveError = failed.size > 0; });
         },
 
+        // Another page took focus: tidy up like a move to another block, and show every block rendered again.
+        release() {
+            const key = this.focusedKey;
+            this.focusedKey = null;
+            if (key !== null) this.leave(key);
+        },
+
         setFocus(key, caret = 'end', { tidy = true } = {}) {
+            if (active && active !== handle) active.release();
+            active = handle;
             const previous = this.focusedKey;
             wantedCaret = caret;
             this.focusedKey = key;
