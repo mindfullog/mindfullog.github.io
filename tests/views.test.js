@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openTasks, groupTasks, linkedReferences, namespaceChildren, scheduledOn, calendarEvents } from '../src/views.js';
 
+const CREATED = new Date(2026, 11, 9, 10, 0).toISOString();
 let tick = 0;
 const hlc = () => `${String(1000 + ++tick).padStart(13, '0')}-0000-dev`;
 const page = (title, kind = 'journal', deleted = false) => ({ id: `page:${title.toLowerCase()}`, type: 'page', hlc: hlc(), deleted, data: deleted ? {} : { title, kind, createdAt: '2026-06-15T09:00:00.000Z' } });
@@ -10,7 +11,7 @@ const block = (id, pageTitle, text, order = 'b', parentId = null, deleted = fals
     type: 'block',
     hlc: hlc(),
     deleted,
-    data: deleted ? {} : { pageId: `page:${pageTitle.toLowerCase()}`, parentId, order, text, createdAt: '2026-06-15T09:00:00.000Z' },
+    data: deleted ? {} : { pageId: `page:${pageTitle.toLowerCase()}`, parentId, order, text, createdAt: CREATED },
 });
 const ids = items => items.map(item => item.block.id);
 
@@ -315,4 +316,25 @@ test('groupTasks orders overdue and upcoming tasks by date, and keeps the given 
 test('groupTasks uses the date override over the text, and none when the date was removed', () => {
     const tasks = [task('moved', '. 2027 Mar 14 a', '2026-12-01'), task('removed', '. 2027 Mar 14 b', false)];
     assert.deepEqual(groupIds(tasks), { overdue: ['moved'], today: [], upcoming: [], undated: ['removed'] });
+});
+
+const early = (record, createdAt) => ({ ...record, data: { ...record.data, createdAt } });
+const WRITTEN = new Date(2026, 11, 1, 9, 0).toISOString();
+
+test('groupTasks resolves a relative date against the createdAt of the task, so it becomes overdue', () => {
+    const tasks = [{ block: early(block('fri', '2026-06-15', '. fri pay rent'), WRITTEN), page: page('2026-06-15') }];
+    assert.deepEqual(groupIds(tasks), { overdue: ['fri'], today: [], upcoming: [], undated: [] });
+});
+
+test('groupTasks puts a task with only a time, which has no date, under undated', () => {
+    const tasks = [task('timed', 'o 14:30 call')];
+    assert.deepEqual(groupIds(tasks), { overdue: [], today: [], upcoming: [], undated: ['timed'] });
+});
+
+test('scheduledOn and calendarEvents resolve a relative date against the createdAt of the block', () => {
+    const blocks = [early(block('a', '2026-12-01', 'o fri dentist'), WRITTEN)];
+    const pages = [page('2026-12-01'), page('2026-12-04')];
+    assert.deepEqual(scheduledOn(blocks, pages, '2026-12-04', REF).map(item => item.block.id), ['a']);
+    assert.deepEqual(scheduledOn(blocks, pages, '2026-12-11', REF), []);
+    assert.equal(calendarEvents(blocks, pages, REF)[0].day, '2026-12-04');
 });

@@ -1,7 +1,7 @@
 import { editRecord, deleteRecord, pageId } from './records.js';
 import { parse, linkedTitles, toggleTask, openSubtasks, changesSignifier, completes, glyphOf } from './signifiers.js';
 import { renderBlock } from './markdown.js';
-import { effectiveDate } from './dates.js';
+import { effectiveDate, isDateValue } from './dates.js';
 import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, bracketEdit, completionKey, moveSelection, caretPlacement } from './editor.js';
 import { descendantIds, moveToPage } from './outline.js';
 import { searchIndex } from './search.js';
@@ -71,7 +71,7 @@ export function blockEditor() {
         },
 
         render(entry) {
-            return renderBlock(entry.text, new Date(), entry.dateOverride);
+            return renderBlock(entry.text, entry.createdAt, entry.dateOverride);
         },
 
         // The date chip opens a small editor: a corrected date or none, kept as the block's `dateOverride` (SPEC §7.2).
@@ -86,14 +86,21 @@ export function blockEditor() {
             this.dateEditKey = null;
         },
 
-        // The chip's date for the date input, which takes a whole day only.
+        // The input is a day picker, or plain text for a chip of a month or a year, which a picker cannot show.
+        dateEditType(entry) {
+            return ['month', 'year'].includes(this.editedDate(entry)?.precision) ? 'text' : 'date';
+        },
+
         dateEditValue(entry) {
-            const found = effectiveDate({ data: { text: entry.text, dateOverride: entry.dateOverride } }, new Date());
-            return found?.precision === 'day' ? found.date : '';
+            return this.editedDate(entry)?.date ?? '';
+        },
+
+        editedDate(entry) {
+            return effectiveDate({ data: { text: entry.text, dateOverride: entry.dateOverride, createdAt: entry.createdAt } });
         },
 
         setDate(entry, date) {
-            if (date) this.overrideDate(entry, date);
+            if (isDateValue(date)) this.overrideDate(entry, date);
         },
 
         removeDate(entry) {

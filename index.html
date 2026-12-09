@@ -76,7 +76,7 @@
                                                 </template>
                                                 <template x-if="dateEditKey === item.key">
                                                     <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
-                                                        <input type="date" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
+                                                        <input :type="dateEditType(item)" placeholder="YYYY-MM" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
                                                         <button type="button" @click="removeDate(item)">Remove date</button>
                                                     </div>
                                                 </template>
@@ -125,7 +125,7 @@
                                         </template>
                                         <template x-if="dateEditKey === block.key">
                                             <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
-                                                <input type="date" aria-label="Date" :value="dateEditValue(block)" @change="setDate(block, $event.target.value)">
+                                                <input :type="dateEditType(block)" placeholder="YYYY-MM" aria-label="Date" :value="dateEditValue(block)" @change="setDate(block, $event.target.value)">
                                                 <button type="button" @click="removeDate(block)">Remove date</button>
                                             </div>
                                         </template>
@@ -188,7 +188,7 @@
                                     </template>
                                     <template x-if="dateEditKey === item.key">
                                         <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
-                                            <input type="date" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
+                                            <input :type="dateEditType(item)" placeholder="YYYY-MM" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
                                             <button type="button" @click="removeDate(item)">Remove date</button>
                                         </div>
                                     </template>
@@ -265,7 +265,7 @@
                                     </template>
                                     <template x-if="dateEditKey === block.key">
                                         <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
-                                            <input type="date" aria-label="Date" :value="dateEditValue(block)" @change="setDate(block, $event.target.value)">
+                                            <input :type="dateEditType(block)" placeholder="YYYY-MM" aria-label="Date" :value="dateEditValue(block)" @change="setDate(block, $event.target.value)">
                                             <button type="button" @click="removeDate(block)">Remove date</button>
                                         </div>
                                     </template>
@@ -311,7 +311,7 @@
                                     </template>
                                     <template x-if="dateEditKey === item.key">
                                         <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
-                                            <input type="date" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
+                                            <input :type="dateEditType(item)" placeholder="YYYY-MM" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
                                             <button type="button" @click="removeDate(item)">Remove date</button>
                                         </div>
                                     </template>

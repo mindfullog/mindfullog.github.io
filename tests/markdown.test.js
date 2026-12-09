@@ -77,3 +77,12 @@ test('renderBlock shows the overridden date in the chip, and no chip when the da
     assert.equal(renderBlock('o fri 14:30 dentist', REF, '2026-12-18'), '<button type="button" class="date-chip">2026-12-18 14:30</button>dentist');
     assert.equal(renderBlock('. march planning', REF, false), 'march planning');
 });
+
+test('renderBlock resolves a relative date against the createdAt given instead of the clock', () => {
+    const written = new Date(2026, 11, 1, 9, 0).toISOString();
+    assert.equal(renderBlock('o fri dentist', written), '<button type="button" class="date-chip">2026-12-04</button>dentist');
+});
+
+test('renderBlock never puts an invalid dateOverride into the chip', () => {
+    assert.equal(renderBlock('. march planning', REF, '<img src=x onerror=alert(1)>'), '<button type="button" class="date-chip">2027-03</button>planning');
+});

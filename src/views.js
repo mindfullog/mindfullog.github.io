@@ -2,7 +2,7 @@ import { visibleOrder } from './outline.js';
 import { parse, linkedTitles } from './signifiers.js';
 import { pageId } from './records.js';
 import { compare } from './hlc.js';
-import { effectiveDate } from './dates.js';
+import { effectiveDate, pad } from './dates.js';
 
 // Journal days come first, newest first; every other page follows by title.
 function comparePages(a, b) {
@@ -117,8 +117,6 @@ export function calendarEvents(blocks, pages, ref) {
     return events;
 }
 
-const pad = n => String(n).padStart(2, '0');
-
 // `tasks` as openTasks gives them, grouped by their effective date against `today` as [{ name, tasks }], one per group in the
 // order overdue, today, upcoming, undated. A month or year is overdue only once it has fully passed, and the current one is
 // upcoming. Overdue and upcoming tasks are ordered by date; the others keep their order.
@@ -127,8 +125,8 @@ export function groupTasks(tasks, today) {
     const groups = { overdue: [], today: [], upcoming: [], undated: [] };
     for (const task of tasks) {
         const found = effectiveDate(task.block, today);
-        const now = found && day.slice(0, found.date.length);
-        const name = !found ? 'undated' : found.date < now ? 'overdue' : found.date === now && found.precision === 'day' ? 'today' : 'upcoming';
+        const now = found?.date && day.slice(0, found.date.length);
+        const name = !found?.date ? 'undated' : found.date < now ? 'overdue' : found.date === now && found.precision === 'day' ? 'today' : 'upcoming';
         groups[name].push({ task, date: found?.date });
     }
     for (const name of ['overdue', 'upcoming']) groups[name].sort((a, b) => compare(a.date, b.date));

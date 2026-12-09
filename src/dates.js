@@ -1,7 +1,7 @@
 import { parse as chrono } from '../vendor/chrono.esm.js';
 import { parse } from './signifiers.js';
 
-const pad = n => String(n).padStart(2, '0');
+export const pad = n => String(n).padStart(2, '0');
 const MONTH = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
 const monthNumber = name => ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(name.slice(0, 3).toLowerCase()) + 1;
 const END = String.raw`(?=\s|$)`;
@@ -63,23 +63,42 @@ export function parseDate(text, ref, { event = false } = {}) {
     return { ...found, start: 0 };
 }
 
-const PRECISION = { 4: 'year', 7: 'month', 10: 'day' };
+const OVERRIDE = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/;
 
-// The date of a block record, or null: the text's, unless `data.dateOverride` replaces it (an ISO value) or removes it
+// A `dateOverride` comes from a peer, so only a real YYYY, YYYY-MM or YYYY-MM-DD is taken; anything else is no override.
+function overrideDate(value) {
+    const match = typeof value === 'string' && OVERRIDE.exec(value);
+    if (!match) return null;
+    const [, year, monthPart, dayPart] = match;
+    if (dayPart) return day(year, Number(monthPart), Number(dayPart));
+    return monthPart ? month(year, Number(monthPart)) : { date: year, precision: 'year' };
+}
+
+export const isDateValue = value => overrideDate(value) !== null;
+
+// Relative phrases ("fri", "march") are read against the day the block was written, so its date does not move with the
+// clock; `fallback` stands in for a block without a usable `createdAt`.
+function writtenAt(block, fallback) {
+    const created = new Date(block.data.createdAt);
+    return Number.isNaN(created.getTime()) ? fallback : created;
+}
+
+// The date of a block record, or null: the text's, unless `data.dateOverride` replaces it (a valid ISO value) or removes it
 // (`false`). Only a block with a signifier other than the note's has one. `start` and `end` are offsets into the whole text.
-export function effectiveDate(block, ref) {
+export function effectiveDate(block, fallback = new Date()) {
     const { text, dateOverride } = block.data;
     const { signifier, rest } = parse(text);
     if (signifier === '-' || dateOverride === false) return null;
-    const found = parseDate(rest, ref, { event: signifier === 'o' });
+    const found = parseDate(rest, writtenAt(block, fallback), { event: signifier === 'o' });
     if (!found) return null;
     const offset = text.length - rest.length;
-    const date = typeof dateOverride === 'string' ? { date: dateOverride, precision: PRECISION[dateOverride.length] } : {};
-    return { ...found, ...date, start: found.start + offset, end: found.end + offset };
+    return { ...found, ...overrideDate(dateOverride), start: found.start + offset, end: found.end + offset };
 }
 
-// The date phrase of a block's text as written, or null. An override belongs to this phrase.
-export function datePhrase(text, ref) {
-    const found = effectiveDate({ data: { text } }, ref);
-    return found && text.slice(found.start, found.end);
+const CLOCK_TIME = /(?:\bat\s+)?(?:\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b)/gi;
+
+// The date phrase of a block's text as written, without its time, or null. An override belongs to this phrase.
+export function datePhrase(text, createdAt) {
+    const found = effectiveDate({ data: { text, createdAt } });
+    return found && text.slice(found.start, found.end).replace(CLOCK_TIME, '').replace(/\s+/g, ' ').trim();
 }

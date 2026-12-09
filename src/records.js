@@ -48,12 +48,12 @@ export function newBlock({ id, pageId, parentId, order, text, createdAt }, hlc) 
     };
 }
 
-// A new text with another date phrase drops the block's `dateOverride`, which was a correction of the old phrase.
+// A new text with another date (a changed time does not count) drops the block's `dateOverride`, which was a correction of the old phrase.
 export function editRecord(record, dataPatch, hlc) {
     const data = { ...record.data, ...dataPatch };
     if ('dateOverride' in record.data && !('dateOverride' in dataPatch) && dataPatch.text !== undefined) {
-        const ref = new Date();
-        if (datePhrase(record.data.text, ref) !== datePhrase(dataPatch.text, ref)) delete data.dateOverride;
+        const { createdAt } = record.data;
+        if (datePhrase(record.data.text, createdAt) !== datePhrase(dataPatch.text, createdAt)) delete data.dateOverride;
     }
     return { ...record, hlc, base: record.hlc, data };
 }

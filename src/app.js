@@ -18,7 +18,7 @@ export function journalApp(day) {
     function addRow({ order, parentId }, record = null) {
         const id = record ? record.id : ulid();
         rows.set(id, { record, parentId, order });
-        return { key: id, text: record ? record.data.text : '', dateOverride: record?.data.dateOverride, time: record ? gutterTime(record.data.createdAt) : '', depth: 0 };
+        return { key: id, text: record ? record.data.text : '', dateOverride: record?.data.dateOverride, createdAt: record?.data.createdAt, time: record ? gutterTime(record.data.createdAt) : '', depth: 0 };
     }
 
     return {
@@ -165,6 +165,7 @@ export function journalApp(day) {
             if (!saved) this.savePage();
             const row = rows.get(key);
             const record = newBlock({ id: key, pageId: page.id, parentId: row.parentId, order: row.order, text: block.text, createdAt: new Date().toISOString() }, this.tick());
+            block.createdAt = record.data.createdAt;
             block.time = gutterTime(record.data.createdAt);
             return record;
         },

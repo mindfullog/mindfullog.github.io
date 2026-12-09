@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDate, effectiveDate } from '../src/dates.js';
+import { parseDate, effectiveDate, isDateValue } from '../src/dates.js';
 
 // Wednesday 2026-12-09, local time.
 const REF = new Date(2026, 11, 9, 10, 0);
@@ -102,4 +102,26 @@ test('dateOverride wins over the text: an ISO value replaces the date, false rem
     assert.equal(effectiveDate(block('o fri 14:30 dentist', '2027-01'), REF).precision, 'month');
     assert.equal(effectiveDate(block('o fri 14:30 dentist', '2027'), REF).precision, 'year');
     assert.equal(effectiveDate(block('o fri 14:30 dentist', false), REF), null);
+});
+
+test('effectiveDate resolves a relative phrase against the createdAt of the block, and against the fallback when it has none', () => {
+    const written = new Date(2026, 11, 1, 9, 0).toISOString();
+    const at = (text, createdAt) => effectiveDate({ data: { text, createdAt } }, REF)?.date;
+    assert.equal(at('. fri x', written), '2026-12-04');
+    assert.equal(at('. dec 5 x', written), '2026-12-05');
+    assert.equal(at('. +3d x', written), '2026-12-04');
+    assert.equal(at('. fri x', 'c'), '2026-12-11');
+    assert.equal(at('. fri x', undefined), '2026-12-11');
+});
+
+test('a dateOverride that is not a real YYYY, YYYY-MM or YYYY-MM-DD date is ignored', () => {
+    for (const bad of ['<img src=x onerror=alert(1)>', '2026-13-01', '2026-02-30', '2026-1-5', '2026-12-09T10:00', '20261209', 'fri', '', 2026, true, null, {}]) {
+        assert.equal(effectiveDate(block('o fri dentist', bad), REF).date, '2026-12-11', String(bad));
+    }
+    assert.equal(effectiveDate(block('o fri dentist', '2028-02-29'), REF).date, '2028-02-29');
+});
+
+test('isDateValue accepts a real YYYY, YYYY-MM or YYYY-MM-DD and nothing else', () => {
+    for (const good of ['2027', '2027-03', '2027-03-14', '2028-02-29']) assert.equal(isDateValue(good), true, good);
+    for (const bad of ['', '27', '2027-3', '2027-13', '2027-02-29', '2027-03-14 ', 'march', null, undefined, 2027]) assert.equal(isDateValue(bad), false, String(bad));
 });

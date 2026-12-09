@@ -90,6 +90,7 @@ export function tasksScreen() {
                         return Object.assign(item, {
                             text: block.data.text,
                             dateOverride: block.data.dateOverride,
+                            createdAt: block.data.createdAt,
                             title: page.data.title,
                             href: page.data.kind === 'journal' ? journalHref(page.data.title) : null,
                         });

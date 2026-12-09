@@ -1,6 +1,6 @@
 import { allRecords } from './store.js';
 import { scheduledOn } from './views.js';
-import { journalHref, pageHref } from './route.js';
+import { titleHref } from './route.js';
 import { focusAfterDelete } from './editor.js';
 import { blockEditor } from './block-editor.js';
 import * as session from './session.js';
@@ -71,8 +71,9 @@ export function scheduledHere(title) {
                 return Object.assign(item, {
                     text: block.data.text,
                     dateOverride: block.data.dateOverride,
+                    createdAt: block.data.createdAt,
                     title: page.data.title,
-                    href: page.data.kind === 'journal' ? journalHref(page.data.title) : pageHref(page.data.title),
+                    href: titleHref(page.data.title),
                 });
             });
         },

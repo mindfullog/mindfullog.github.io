@@ -29,18 +29,20 @@ if (DOMPurify.isSupported) {
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
+const escapeHtml = text => text.replace(/[&<>"']/g, char => ESCAPES[char]);
+
 export function renderMarkdown(text) {
-    if (!DOMPurify.isSupported) return text.replace(/[&<>"']/g, char => ESCAPES[char]);
+    if (!DOMPurify.isSupported) return escapeHtml(text);
     return DOMPurify.sanitize(markdownToHtml(text), { ALLOW_DATA_ATTR: false });
 }
 
-// A block's text as it is shown: the signifier dropped, a date phrase replaced by its chip, markdown rendered and markers
+// A block's text as it is shown (`createdAt` is when the block was written, which relative dates count from): the signifier dropped, a date phrase replaced by its chip, markdown rendered and markers
 // linked. The markers are linked in sanitised HTML, so that result is sanitised again before it reaches the page.
-export function renderBlock(text, ref = new Date(), dateOverride) {
+export function renderBlock(text, createdAt, dateOverride) {
     const { rest } = parse(text);
-    const date = effectiveDate({ data: { text, dateOverride } }, ref);
+    const date = effectiveDate({ data: { text, createdAt, dateOverride } });
     const body = date ? rest.slice(date.end - (text.length - rest.length)).replace(/^[ \t]+/, '') : rest;
-    const chip = date ? `<button type="button" class="date-chip">${[date.date, date.time].filter(Boolean).join(' ')}</button>` : '';
+    const chip = date ? `<button type="button" class="date-chip">${escapeHtml([date.date, date.time].filter(Boolean).join(' '))}</button>` : '';
     const html = renderMarkdown(body);
     if (!DOMPurify.isSupported) return chip + html;
     return DOMPurify.sanitize(chip + linkMarkers(html), { ALLOW_DATA_ATTR: false });

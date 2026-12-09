@@ -182,3 +182,21 @@ test('a corrected date moves a block into the Scheduled here of the corrected da
     await expect(scheduled.getByTestId('scheduled')).toHaveCount(1);
     await expect(scheduled.getByTestId('scheduled').locator('.date-chip')).toHaveText('2026-12-14');
 });
+
+test('a month chip is corrected in a text field, and a bad value is ignored', async ({ page }) => {
+    await page.keyboard.type('. march planning');
+    await page.keyboard.press('Enter');
+    await expect(chips(page)).toHaveText('2027-03');
+    await chips(page).click();
+    const field = page.getByLabel('Date');
+    await expect(field).toHaveValue('2027-03');
+    await field.fill('soon');
+    await field.press('Enter');
+    await expect(chips(page)).toHaveText('2027-03');
+    await expect.poll(async () => (await storedBlock(page, '2026-12-09', '. march planning'))?.dateOverride).toBeUndefined();
+
+    await field.fill('2027-04');
+    await field.press('Enter');
+    await expect(chips(page)).toHaveText('2027-04');
+    await expect.poll(async () => (await storedBlock(page, '2026-12-09', '. march planning'))?.dateOverride).toBe('2027-04');
+});
