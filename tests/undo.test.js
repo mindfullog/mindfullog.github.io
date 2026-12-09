@@ -227,3 +227,16 @@ test('undo and redo of an edit do not bring back a block that was deleted after 
     assert.equal(history.redo(w.lookup, w.tick), null);
     assert.equal(w.current.get('A').deleted, true);
 });
+
+test('undo and redo of an edit that dropped a field bring it back and drop it again', () => {
+    const history = createHistory();
+    history.push([change(rec('A', 'h1', data('. march x', { dateOverride: false })), rec('A', 'h2', data('. mar x')))]);
+    const w = world(rec('A', 'h2', data('. mar x')));
+    const [undone] = history.undo(w.lookup, w.tick);
+    assert.equal(undone.data.text, '. march x');
+    assert.equal(undone.data.dateOverride, false);
+    w.apply([undone]);
+    const [redone] = history.redo(w.lookup, w.tick);
+    assert.equal(redone.data.text, '. mar x');
+    assert.ok(!('dateOverride' in redone.data));
+});

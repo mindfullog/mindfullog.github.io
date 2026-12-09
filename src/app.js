@@ -18,7 +18,7 @@ export function journalApp(day) {
     function addRow({ order, parentId }, record = null) {
         const id = record ? record.id : ulid();
         rows.set(id, { record, parentId, order });
-        return { key: id, text: record ? record.data.text : '', time: record ? gutterTime(record.data.createdAt) : '', depth: 0 };
+        return { key: id, text: record ? record.data.text : '', dateOverride: record?.data.dateOverride, createdAt: record?.data.createdAt, time: record ? gutterTime(record.data.createdAt) : '', depth: 0 };
     }
 
     return {
@@ -100,7 +100,8 @@ export function journalApp(day) {
         },
 
         onViewClick(block, event) {
-            if (!event.target.closest('a')) this.setFocus(block.key);
+            if (event.target.closest('.date-chip')) this.editDate(block.key);
+            else if (!event.target.closest('a')) this.setFocus(block.key);
         },
 
         // Shows the records of an undo or redo that belong to this page: rows are removed, updated or brought back.
@@ -120,7 +121,7 @@ export function journalApp(day) {
                 }
                 if (rows.has(record.id)) {
                     Object.assign(rows.get(record.id), { record, parentId: record.data.parentId, order: record.data.order });
-                    this.entry(record.id).text = record.data.text;
+                    Object.assign(this.entry(record.id), { text: record.data.text, dateOverride: record.data.dateOverride });
                 } else if (record.data.pageId === page.id) {
                     this.blocks.push(addRow(record.data, record));
                 } else {
@@ -164,6 +165,7 @@ export function journalApp(day) {
             if (!saved) this.savePage();
             const row = rows.get(key);
             const record = newBlock({ id: key, pageId: page.id, parentId: row.parentId, order: row.order, text: block.text, createdAt: new Date().toISOString() }, this.tick());
+            block.createdAt = record.data.createdAt;
             block.time = gutterTime(record.data.createdAt);
             return record;
         },

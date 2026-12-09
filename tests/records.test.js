@@ -110,6 +110,36 @@ test('editRecord returns a new version with base set to the previous hlc and the
     assert.equal(again.base, H2);
 });
 
+test('editing the date phrase of a block clears its dateOverride, and editing other text keeps it', () => {
+    const base = newBlock({ pageId: 'page:x', parentId: null, order: 'm', text: '. march planning', createdAt: 'c' }, H1);
+    const removed = editRecord(base, { dateOverride: false }, H2);
+    assert.equal(removed.data.dateOverride, false);
+    assert.equal(editRecord(removed, { text: '. march planning and more' }, H3).data.dateOverride, false);
+    assert.equal(editRecord(removed, { text: 'x march planning' }, H3).data.dateOverride, false);
+    assert.equal(editRecord(removed, { order: 'n' }, H3).data.dateOverride, false);
+    assert.ok(!('dateOverride' in editRecord(removed, { text: '. mar planning' }, H3).data));
+    assert.ok(!('dateOverride' in editRecord(removed, { text: '. planning' }, H3).data));
+
+    const moved = editRecord(base, { dateOverride: '2027-03-20' }, H2);
+    assert.equal(editRecord(moved, { text: '. march planning!' }, H3).data.dateOverride, '2027-03-20');
+    assert.ok(!('dateOverride' in editRecord(moved, { text: '. april planning' }, H3).data));
+});
+
+test('editing only the time of a block keeps its dateOverride, and changing the date phrase clears it', () => {
+    const dated = newBlock({ pageId: 'page:x', parentId: null, order: 'm', text: 'o fri 14:30 dentist', createdAt: 'c' }, H1);
+    const moved = editRecord(dated, { dateOverride: '2026-12-18' }, H2);
+    assert.equal(editRecord(moved, { text: 'o fri 15:00 dentist' }, H3).data.dateOverride, '2026-12-18');
+    assert.equal(editRecord(moved, { text: 'o fri dentist' }, H3).data.dateOverride, '2026-12-18');
+    assert.ok(!('dateOverride' in editRecord(moved, { text: 'o mon 14:30 dentist' }, H3).data));
+    const timed = editRecord(newBlock({ pageId: 'page:x', parentId: null, order: 'm', text: 'o 14:30 dentist', createdAt: 'c' }, H1), { dateOverride: '2026-12-18' }, H2);
+    assert.equal(editRecord(timed, { text: 'o 15:00 dentist' }, H3).data.dateOverride, '2026-12-18');
+});
+
+test('an edit that sets a new dateOverride together with new text keeps it', () => {
+    const block = newBlock({ pageId: 'page:x', parentId: null, order: 'm', text: '. march planning', createdAt: 'c' }, H1);
+    assert.equal(editRecord(block, { text: '. april planning', dateOverride: '2027-04-02' }, H2).data.dateOverride, '2027-04-02');
+});
+
 test('deleteRecord returns a tombstone with empty data and base set to the previous hlc', () => {
     const block = newBlock({ pageId: 'page:x', parentId: null, order: 'm', text: 'a', createdAt: 'c' }, H1);
     const tomb = deleteRecord(block, H2);

@@ -1,4 +1,5 @@
 import { parse } from './hlc.js';
+import { datePhrase } from './dates.js';
 
 const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
@@ -47,8 +48,14 @@ export function newBlock({ id, pageId, parentId, order, text, createdAt }, hlc) 
     };
 }
 
+// A new text with another date (a changed time does not count) drops the block's `dateOverride`, which was a correction of the old phrase.
 export function editRecord(record, dataPatch, hlc) {
-    return { ...record, hlc, base: record.hlc, data: { ...record.data, ...dataPatch } };
+    const data = { ...record.data, ...dataPatch };
+    if ('dateOverride' in record.data && !('dateOverride' in dataPatch) && dataPatch.text !== undefined) {
+        const { createdAt } = record.data;
+        if (datePhrase(record.data.text, createdAt) !== datePhrase(dataPatch.text, createdAt)) delete data.dateOverride;
+    }
+    return { ...record, hlc, base: record.hlc, data };
 }
 
 export function deleteRecord(record, hlc) {

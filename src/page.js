@@ -3,7 +3,7 @@ import { pageId } from './records.js';
 import { glyphOf } from './signifiers.js';
 import { linkedReferences, namespaceChildren } from './views.js';
 import { renderBlock } from './markdown.js';
-import { parseRoute, journalHref, pageHref } from './route.js';
+import { parseRoute, pageHref, titleHref } from './route.js';
 import { onRoute } from './shell.js';
 import { planRename } from './rename.js';
 import * as session from './session.js';
@@ -53,8 +53,8 @@ export function pageScreen() {
             this.references = linkedReferences(blocks, pages, id).map(({ page, blocks: linking }) => ({
                 key: page.id,
                 title: page.data.title,
-                href: page.data.kind === 'journal' ? journalHref(page.data.title) : pageHref(page.data.title),
-                blocks: linking.map(block => ({ key: block.id, text: block.data.text })),
+                href: titleHref(page.data.title),
+                blocks: linking.map(block => ({ key: block.id, text: block.data.text, dateOverride: block.data.dateOverride, createdAt: block.data.createdAt })),
             }));
             this.children = namespaceChildren(pages, title).map(child => ({
                 key: child.id,
@@ -86,7 +86,9 @@ export function pageScreen() {
             location.hash = pageHref(plan.changes[0][1].data.title);
         },
 
-        render: renderBlock,
+        render(entry) {
+            return renderBlock(entry.text, entry.createdAt, entry.dateOverride);
+        },
         glyph: glyphOf,
     };
 }

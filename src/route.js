@@ -1,13 +1,15 @@
-import { pageKind } from './records.js';
+import { pageKind, journalTitle } from './records.js';
 
 // The screen is kept in the URL hash, so Back and Forward work and a reload opens the same screen.
 export function parseRoute(hash) {
     if (hash === '#/tasks') return { screen: 'tasks', day: null };
     const marker = filterOf(hash);
     if (marker) return { screen: 'tasks', day: null, marker };
+    if (hash === '#/calendar') return { screen: 'calendar', day: null };
     if (hash === '#/settings') return { screen: 'settings', day: null };
     const day = /^#\/journal\/(\d{4}-\d{2}-\d{2})$/.exec(hash)?.[1];
-    if (day) return { screen: 'journal', day };
+    // The Journal feed only runs back from today, so a day after today opens as a page, which has its Scheduled here.
+    if (day) return day > journalTitle(new Date()) ? { screen: 'page', day: null, title: day } : { screen: 'journal', day };
     const encoded = /^#\/page\/(.+)$/.exec(hash)?.[1];
     if (encoded) {
         try {

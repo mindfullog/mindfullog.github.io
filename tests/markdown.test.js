@@ -56,3 +56,33 @@ test('renderMarkdown returns escaped plain text when the sanitizer is not suppor
 test('renderBlock drops the signifier and, without a sanitizer, returns escaped text with no markup added for markers', () => {
     assert.equal(renderBlock('. call @home <b>x</b>'), 'call @home &lt;b&gt;x&lt;/b&gt;');
 });
+
+const REF = new Date(2026, 11, 9, 10, 0);
+
+test('renderBlock shows a date after the signifier as a chip, with its time, and does not show the phrase again', () => {
+    assert.equal(renderBlock('o fri 14:30 dentist', REF), '<button type="button" class="date-chip">2026-12-11 14:30</button>dentist');
+    assert.equal(renderBlock('* . 2027 Mar renew passport', REF), '<button type="button" class="date-chip">2027-03</button>renew passport');
+    assert.equal(renderBlock('o 14:30 dentist', REF), '<button type="button" class="date-chip">14:30</button>dentist');
+    assert.equal(renderBlock('. tomorrow', REF), '<button type="button" class="date-chip">2026-12-10</button>');
+    assert.equal(renderBlock('. fri\nsecond line', REF), '<button type="button" class="date-chip">2026-12-11</button>\nsecond line');
+});
+
+test('renderBlock shows text with no date at the date position as it always did', () => {
+    assert.equal(renderBlock('fri dentist', REF), 'fri dentist');
+    assert.equal(renderBlock('. buy milk fri', REF), 'buy milk fri');
+});
+
+test('renderBlock shows the overridden date in the chip, and no chip when the date is removed', () => {
+    assert.equal(renderBlock('. march planning', REF, '2027-03-20'), '<button type="button" class="date-chip">2027-03-20</button>planning');
+    assert.equal(renderBlock('o fri 14:30 dentist', REF, '2026-12-18'), '<button type="button" class="date-chip">2026-12-18 14:30</button>dentist');
+    assert.equal(renderBlock('. march planning', REF, false), 'march planning');
+});
+
+test('renderBlock resolves a relative date against the createdAt given instead of the clock', () => {
+    const written = new Date(2026, 11, 1, 9, 0).toISOString();
+    assert.equal(renderBlock('o fri dentist', written), '<button type="button" class="date-chip">2026-12-04</button>dentist');
+});
+
+test('renderBlock never puts an invalid dateOverride into the chip', () => {
+    assert.equal(renderBlock('. march planning', REF, '<img src=x onerror=alert(1)>'), '<button type="button" class="date-chip">2027-03</button>planning');
+});

@@ -12,8 +12,16 @@ test('"#/tasks" is the Tasks screen', () => {
     assert.deepEqual(parseRoute('#/tasks'), { screen: 'tasks', day: null });
 });
 
+test('"#/calendar" is the Calendar screen', () => {
+    assert.deepEqual(parseRoute('#/calendar'), { screen: 'calendar', day: null });
+});
+
 test('"#/journal/YYYY-MM-DD" is the Journal at that day', () => {
     assert.deepEqual(parseRoute('#/journal/2026-06-14'), { screen: 'journal', day: '2026-06-14' });
+});
+
+test('"#/journal/YYYY-MM-DD" after today is a page, since the Journal feed has no future days', () => {
+    assert.deepEqual(parseRoute('#/journal/2999-01-01'), { screen: 'page', day: null, title: '2999-01-01' });
 });
 
 test('anything else falls back to the Journal', () => {

@@ -8,6 +8,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#0a62d6">
     <link rel="stylesheet" href="vendor/tailwind.css">
+    <script defer src="vendor/fullcalendar.global.min.js"></script>
     <script type="module" src="src/main.js"></script>
 </head>
 <body>
@@ -17,7 +18,7 @@
             <ul class="app-nav-list">
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'journal' }" href="#/" :aria-current="screen === 'journal' ? 'page' : null">Journal</a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'tasks' }" href="#/tasks" :aria-current="screen === 'tasks' ? 'page' : null">Tasks</a></li>
-                <li><span class="nav-item nav-item-off" aria-disabled="true">Calendar</span></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'calendar' }" href="#/calendar" :aria-current="screen === 'calendar' ? 'page' : null">Calendar</a></li>
                 <li><span class="nav-item nav-item-off" aria-disabled="true">Future</span></li>
                 <li class="hidden desk:block"><span class="nav-item nav-item-off" aria-disabled="true">Habits</span></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'settings' }" href="#/settings" :aria-current="screen === 'settings' ? 'page' : null">Settings</a></li>
@@ -39,6 +40,53 @@
                                 <p class="mt-2 inline-block rounded-ctl bg-danger-soft px-2 py-1 text-sm text-danger" role="alert" data-testid="save-error">Not saved</p>
                             </template>
                         </header>
+                        <template x-if="isToday">
+                            <section class="mb-4" aria-labelledby="scheduled-heading" data-testid="scheduled-here" x-data="scheduledHere(heading.title)" x-show="items.length > 0" @hashchange.window="load()">
+                                <h2 id="scheduled-heading" class="mb-2 text-lg font-bold">Scheduled here</h2>
+                                <ul>
+                                    <template x-for="item in items" :key="item.key">
+                                        <li class="task-row" data-testid="scheduled" :data-key="item.key">
+                                            <span class="outline-lead" aria-hidden="true">
+                                                <template x-if="focusedKey === item.key">
+                                                    <span class="outline-bullet"></span>
+                                                </template>
+                                                <template x-if="focusedKey !== item.key">
+                                                    <span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span>
+                                                </template>
+                                            </span>
+                                            <div class="relative min-w-0 flex-1">
+                                                <template x-if="focusedKey === item.key">
+                                                    <textarea class="block-text" rows="1" aria-label="Scheduled block" :value="item.text" x-init="editorReady($el)"
+                                                        @input="onInput(item, $event)" @blur="onBlur(item)" @keydown="onKeydown(item, $event)"
+                                                        @keyup="syncCompletion($event.target)" @click="syncCompletion($event.target)"></textarea>
+                                                </template>
+                                                <template x-if="completion && focusedKey === item.key">
+                                                    <ul class="completion" role="listbox" aria-label="Suggestions" data-completion data-testid="completion" :style="completion?.style">
+                                                        <template x-for="(option, index) in completion?.items" :key="option.label">
+                                                            <li class="completion-item" :class="{ 'completion-item-active': index === completion?.index }" role="option" :aria-selected="index === completion?.index"
+                                                                @mousedown.prevent @click="pickCompletion(item, index, $event)">
+                                                                <span class="completion-glyph" aria-hidden="true" x-text="option.glyph"></span>
+                                                                <span x-text="option.label"></span>
+                                                            </li>
+                                                        </template>
+                                                    </ul>
+                                                </template>
+                                                <template x-if="focusedKey !== item.key">
+                                                    <div class="block-text block-view" @mousedown="onViewDown(item, $event)" @click="onViewClick(item, $event)" x-html="render(item)"></div>
+                                                </template>
+                                                <template x-if="dateEditKey === item.key">
+                                                    <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
+                                                        <input :type="dateEditType(item)" placeholder="YYYY-MM" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
+                                                        <button type="button" @click="removeDate(item)">Remove date</button>
+                                                    </div>
+                                                </template>
+                                                <a class="task-page underline" data-testid="scheduled-page" :href="item.href" x-text="item.title"></a>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </section>
+                        </template>
                         <ul>
                             <template x-for="block in blocks" :key="block.key">
                                 <li class="block-row" data-testid="block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time" :data-sig="signifier(block.text)">
@@ -73,7 +121,13 @@
                                             </ul>
                                         </template>
                                         <template x-if="focusedKey !== block.key">
-                                            <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block.text)"></div>
+                                            <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block)"></div>
+                                        </template>
+                                        <template x-if="dateEditKey === block.key">
+                                            <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
+                                                <input :type="dateEditType(block)" placeholder="YYYY-MM" aria-label="Date" :value="dateEditValue(block)" @change="setDate(block, $event.target.value)">
+                                                <button type="button" @click="removeDate(block)">Remove date</button>
+                                            </div>
                                         </template>
                                     </div>
                                 </li>
@@ -98,47 +152,58 @@
                 </template>
             </nav>
             <p class="text-muted" data-testid="tasks-empty" x-show="loaded && items.length === 0">No open tasks.</p>
-            <ul>
-                <template x-for="item in items" :key="item.key">
-                    <li class="task-row" data-testid="task" :data-key="item.key">
-                        <span class="outline-lead" aria-hidden="true">
-                            <template x-if="focusedKey === item.key">
-                                <span class="outline-bullet"></span>
-                            </template>
-                            <template x-if="focusedKey !== item.key">
-                                <span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span>
-                            </template>
-                        </span>
-                        <div class="relative min-w-0 flex-1">
-                            <template x-if="focusedKey === item.key">
-                                <textarea class="block-text" rows="1" aria-label="Task" :value="item.text" x-init="editorReady($el)"
-                                    @input="onInput(item, $event)" @blur="onBlur(item)" @keydown="onKeydown(item, $event)"
-                                    @keyup="syncCompletion($event.target)" @click="syncCompletion($event.target)"></textarea>
-                            </template>
-                            <template x-if="completion && focusedKey === item.key">
-                                <ul class="completion" role="listbox" aria-label="Suggestions" data-completion data-testid="completion" :style="completion?.style">
-                                    <template x-for="(option, index) in completion?.items" :key="option.label">
-                                        <li class="completion-item" :class="{ 'completion-item-active': index === completion?.index }" role="option" :aria-selected="index === completion?.index"
-                                            @mousedown.prevent @click="pickCompletion(item, index, $event)">
-                                            <span class="completion-glyph" aria-hidden="true" x-text="option.glyph"></span>
-                                            <span x-text="option.label"></span>
-                                        </li>
+            <template x-for="group in groups" :key="group.name">
+                <section class="mb-6" data-testid="task-group" :data-group="group.name">
+                    <h2 class="mb-2 text-lg font-bold" x-text="group.label"></h2>
+                    <ul>
+                        <template x-for="item in group.items" :key="item.key">
+                            <li class="task-row" data-testid="task" :data-key="item.key">
+                                <span class="outline-lead" aria-hidden="true">
+                                    <template x-if="focusedKey === item.key">
+                                        <span class="outline-bullet"></span>
                                     </template>
-                                </ul>
-                            </template>
-                            <template x-if="focusedKey !== item.key">
-                                <div class="block-text block-view" @mousedown="onViewDown(item, $event)" x-html="render(item.text)"></div>
-                            </template>
-                            <template x-if="item.href">
-                                <a class="task-page underline" data-testid="task-page" :href="item.href" x-text="item.title"></a>
-                            </template>
-                            <template x-if="!item.href">
-                                <span class="task-page" data-testid="task-page" x-text="item.title"></span>
-                            </template>
-                        </div>
-                    </li>
-                </template>
-            </ul>
+                                    <template x-if="focusedKey !== item.key">
+                                        <span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span>
+                                    </template>
+                                </span>
+                                <div class="relative min-w-0 flex-1">
+                                    <template x-if="focusedKey === item.key">
+                                        <textarea class="block-text" rows="1" aria-label="Task" :value="item.text" x-init="editorReady($el)"
+                                            @input="onInput(item, $event)" @blur="onBlur(item)" @keydown="onKeydown(item, $event)"
+                                            @keyup="syncCompletion($event.target)" @click="syncCompletion($event.target)"></textarea>
+                                    </template>
+                                    <template x-if="completion && focusedKey === item.key">
+                                        <ul class="completion" role="listbox" aria-label="Suggestions" data-completion data-testid="completion" :style="completion?.style">
+                                            <template x-for="(option, index) in completion?.items" :key="option.label">
+                                                <li class="completion-item" :class="{ 'completion-item-active': index === completion?.index }" role="option" :aria-selected="index === completion?.index"
+                                                    @mousedown.prevent @click="pickCompletion(item, index, $event)">
+                                                    <span class="completion-glyph" aria-hidden="true" x-text="option.glyph"></span>
+                                                    <span x-text="option.label"></span>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                    </template>
+                                    <template x-if="focusedKey !== item.key">
+                                        <div class="block-text block-view" @mousedown="onViewDown(item, $event)" @click="onViewClick(item, $event)" x-html="render(item)"></div>
+                                    </template>
+                                    <template x-if="dateEditKey === item.key">
+                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
+                                            <input :type="dateEditType(item)" placeholder="YYYY-MM" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
+                                            <button type="button" @click="removeDate(item)">Remove date</button>
+                                        </div>
+                                    </template>
+                                    <template x-if="item.href">
+                                        <a class="task-page underline" data-testid="task-page" :href="item.href" x-text="item.title"></a>
+                                    </template>
+                                    <template x-if="!item.href">
+                                        <span class="task-page" data-testid="task-page" x-text="item.title"></span>
+                                    </template>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                </section>
+            </template>
         </main>
         <main class="app-main" x-data="pageScreen" x-show="screen === 'page'" data-testid="page-screen">
             <template x-for="shown in (current ? [current] : [])" :key="shown.n">
@@ -196,8 +261,61 @@
                                         </ul>
                                     </template>
                                     <template x-if="focusedKey !== block.key">
-                                        <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block.text)"></div>
+                                        <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block)"></div>
                                     </template>
+                                    <template x-if="dateEditKey === block.key">
+                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
+                                            <input :type="dateEditType(block)" placeholder="YYYY-MM" aria-label="Date" :value="dateEditValue(block)" @change="setDate(block, $event.target.value)">
+                                            <button type="button" @click="removeDate(block)">Remove date</button>
+                                        </div>
+                                    </template>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                </section>
+            </template>
+            <template x-for="shown in (current ? [current] : [])" :key="shown.n">
+                <section class="mt-8" aria-labelledby="page-scheduled-heading" data-testid="scheduled-here" x-data="scheduledHere(shown.title)" x-show="items.length > 0">
+                    <h2 id="page-scheduled-heading" class="mb-2 text-lg font-bold">Scheduled here</h2>
+                    <ul>
+                        <template x-for="item in items" :key="item.key">
+                            <li class="task-row" data-testid="scheduled" :data-key="item.key">
+                                <span class="outline-lead" aria-hidden="true">
+                                    <template x-if="focusedKey === item.key">
+                                        <span class="outline-bullet"></span>
+                                    </template>
+                                    <template x-if="focusedKey !== item.key">
+                                        <span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span>
+                                    </template>
+                                </span>
+                                <div class="relative min-w-0 flex-1">
+                                    <template x-if="focusedKey === item.key">
+                                        <textarea class="block-text" rows="1" aria-label="Scheduled block" :value="item.text" x-init="editorReady($el)"
+                                            @input="onInput(item, $event)" @blur="onBlur(item)" @keydown="onKeydown(item, $event)"
+                                            @keyup="syncCompletion($event.target)" @click="syncCompletion($event.target)"></textarea>
+                                    </template>
+                                    <template x-if="completion && focusedKey === item.key">
+                                        <ul class="completion" role="listbox" aria-label="Suggestions" data-completion data-testid="completion" :style="completion?.style">
+                                            <template x-for="(option, index) in completion?.items" :key="option.label">
+                                                <li class="completion-item" :class="{ 'completion-item-active': index === completion?.index }" role="option" :aria-selected="index === completion?.index"
+                                                    @mousedown.prevent @click="pickCompletion(item, index, $event)">
+                                                    <span class="completion-glyph" aria-hidden="true" x-text="option.glyph"></span>
+                                                    <span x-text="option.label"></span>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                    </template>
+                                    <template x-if="focusedKey !== item.key">
+                                        <div class="block-text block-view" @mousedown="onViewDown(item, $event)" @click="onViewClick(item, $event)" x-html="render(item)"></div>
+                                    </template>
+                                    <template x-if="dateEditKey === item.key">
+                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
+                                            <input :type="dateEditType(item)" placeholder="YYYY-MM" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
+                                            <button type="button" @click="removeDate(item)">Remove date</button>
+                                        </div>
+                                    </template>
+                                    <a class="task-page underline" data-testid="scheduled-page" :href="item.href" x-text="item.title"></a>
                                 </div>
                             </li>
                         </template>
@@ -226,13 +344,17 @@
                                     <span class="outline-lead" aria-hidden="true">
                                         <span class="glyph" :data-glyph="glyph(item.text)"></span>
                                     </span>
-                                    <div class="block-text block-view" x-html="render(item.text)"></div>
+                                    <div class="block-text block-view" x-html="render(item)"></div>
                                 </li>
                             </template>
                         </ul>
                     </div>
                 </template>
             </section>
+        </main>
+        <main class="app-main max-w-5xl" x-data="calendarScreen" x-show="screen === 'calendar'" data-testid="calendar-screen">
+            <h1 class="mb-4 text-2xl font-bold">Calendar</h1>
+            <div class="calendar" x-ref="grid"></div>
         </main>
         <main class="app-main" x-data="settingsScreen" x-show="screen === 'settings'" data-testid="settings-screen">
             <h1 class="mb-4 text-2xl font-bold">Settings</h1>

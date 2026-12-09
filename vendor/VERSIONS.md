@@ -10,6 +10,8 @@ Every version is pinned exactly and the outputs are committed. `tailwind.css` is
 | purify.esm.js | DOMPurify (HTML sanitiser) | 3.5.0 | https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz (`dist/purify.es.mjs`), copied unchanged under a `.js` name | 5e8c53cd086a012531fc754ee6a7ad7a02e8a06fc4dadd805b912e128c3f6c58 |
 | textarea-caret.esm.js | textarea-caret (caret pixel position in a textarea, MIT) | 3.1.0 | https://registry.npmjs.org/textarea-caret/-/textarea-caret-3.1.0.tgz (`index.js`, SHA-256 fc05ead99ee1289822987c3186928304d94a5fa52ffe6fc37f5581b812ed4bde), wrapped as an ES module, see below | 78de1c4b5d51ddc657bd112eff731032a48f070f39625f67c0c8d138e86de2a8 (the wrapped file) |
 | fflate.esm.js | fflate (zip and unzip, MIT) | 0.8.2 | https://registry.npmjs.org/fflate/-/fflate-0.8.2.tgz (SHA-256 61fd5061e2fc8e5e3e3129f7f2fec7bd78a313e1bf4becbf1cc1cc9998d141dc, `esm/browser.js`), copied unchanged | 8cc1f687e0159e977addb6b85e274dbd11e622cf151f4fcb7b85d49622ea43e7 |
+| chrono.esm.js | chrono-node (natural-language date parser, MIT; English only) | 2.10.3 | https://registry.npmjs.org/chrono-node/-/chrono-node-2.10.3.tgz (integrity sha512-MOfrzXgSMZTH4SZ5gyRKQCVwiCrCKY+uYkSJiWoRLXS88DA6WGJm8UjgS+VVEuUQeew/UUXaxrO+SeDn/WCisg==), bundled with esbuild 0.25.0, see below | 5372d136efa1e6cda0fee893ae658541b33b4ed387bb209ade420b1ffc34486a (the bundle) |
+| fullcalendar.global.min.js | FullCalendar standard bundle (dayGrid, timeGrid, list, multiMonth, interaction; MIT). A classic script that defines `window.FullCalendar` and injects its own CSS; loaded by a `<script defer>` tag in `index.html`, not imported | 6.1.20 | https://registry.npmjs.org/fullcalendar/-/fullcalendar-6.1.20.tgz (SHA-256 d75d4ae9201f73f82b20a34dd1dc9e0dbc4acea48e4a200d4822652e03d4d163, `index.global.min.js`), copied unchanged under a different name | b101204ba23e14478e957e284d58bba96fc7311021d0eeaf89fa5e65720c46c8 |
 | tailwind.css | Tailwind CSS (compiled from `src/app.src.css`) | 3.4.17 (dev dependency) | `npm run build:css` | built output, see below |
 
 ## Regenerate
@@ -32,12 +34,32 @@ cp node_modules/minisearch/dist/es/index.js vendor/minisearch.esm.js
 npm i fflate@0.8.2
 cp node_modules/fflate/esm/browser.js vendor/fflate.esm.js
 
+# fullcalendar.global.min.js
+npm i fullcalendar@6.1.20
+cp node_modules/fullcalendar/index.global.min.js vendor/fullcalendar.global.min.js
+
+# chrono.esm.js: see "chrono bundle"
+
 # textarea-caret.esm.js: see "textarea-caret wrapper"
 npm i textarea-caret@3.1.0
 
 # tailwind.css: run from the repo root after `npm install`
 npm run build:css   # tailwindcss -c tailwind.config.js -i src/app.src.css -o vendor/tailwind.css --minify
 ```
+
+## chrono bundle
+
+chrono-node 2.10.3 has no runtime dependencies, but it is published as many modules, so `vendor/chrono.esm.js` is a single minified ES module bundled from it, with no imports. Only `parse` is exported, and the other locales are tree-shaken away. Build it in a scratch directory outside the repo:
+
+```
+npm init -y
+npm i chrono-node@2.10.3 esbuild@0.25.0
+echo "export { parse } from 'chrono-node';" > entry.js
+npx esbuild entry.js --bundle --format=esm --minify --outfile=chrono.esm.js
+cp chrono.esm.js vendor/chrono.esm.js
+```
+
+A different esbuild version can give different bytes: check the SHA-256 above against the bundle before replacing the file, and update it when the bundle changes.
 
 ## textarea-caret wrapper
 
