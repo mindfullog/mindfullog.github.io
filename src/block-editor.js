@@ -105,6 +105,7 @@ export function blockEditor() {
             const before = this.recordOf(entry.key);
             if (!before || before.deleted) return;
             this.commit([[before, editRecord(before, { dateOverride }, clock.tick())]]);
+            this.refresh();
         },
 
         signifier(text) {

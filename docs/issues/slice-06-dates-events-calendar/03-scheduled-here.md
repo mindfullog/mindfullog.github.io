@@ -1,7 +1,7 @@
 # 03 — Scheduled here
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ A day page lists the blocks from other pages dated that day under "Scheduled her
 
 ## Acceptance criteria
 
-- [ ] Unit test for the pure view: blocks dated a day, from other pages, in a stable order; month/year-precision dates are not listed on a day.
-- [ ] `o fri 14:30 dentist` typed today appears under Scheduled here on Friday's page; editing it there updates the block.
-- [ ] Section hidden when empty. Phone width works.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit test for the pure view: blocks dated a day, from other pages, in a stable order; month/year-precision dates are not listed on a day.
+- [x] `o fri 14:30 dentist` typed today appears under Scheduled here on Friday's page; editing it there updates the block.
+- [x] Section hidden when empty. Phone width works.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 

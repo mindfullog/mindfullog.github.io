@@ -1,10 +1,12 @@
 import { allRecords } from './store.js';
-import { openTasks } from './views.js';
+import { openTasks, groupTasks } from './views.js';
 import { parseRoute, journalHref, tasksHref } from './route.js';
 import { onRoute } from './shell.js';
 import { focusAfterDelete } from './editor.js';
 import { blockEditor } from './block-editor.js';
 import { filterTasks, taskMarkers } from './markers.js';
+
+const GROUP_LABELS = { overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming', undated: 'Undated' };
 
 // The open tasks of every page, edited with the same block editor as the Journal. An edit is a new version of the
 // block on its own page, on the same undo stack, and is shown on any Journal page that has the block on screen.
@@ -17,6 +19,7 @@ export function tasksScreen() {
     return {
         ...blockEditor(),
         items: [],
+        groups: [],
         loaded: false,
         // The marker the list is filtered by, from the route, and the markers of all open tasks to choose from.
         marker: null,
@@ -77,15 +80,23 @@ export function tasksScreen() {
             const open = openTasks([...blocks.values()], pages, this.focusedKey);
             this.markers = taskMarkers(open);
             if (this.marker && !this.markers.some(known => this.isFilter(known))) this.markers.push(this.marker);
-            this.items = filterTasks(open, this.marker, this.focusedKey).map(({ block, page }) => {
-                const item = shown.get(block.id) ?? { key: block.id };
-                return Object.assign(item, {
-                    text: block.data.text,
-                    dateOverride: block.data.dateOverride,
-                    title: page.data.title,
-                    href: page.data.kind === 'journal' ? journalHref(page.data.title) : null,
-                });
-            });
+            const grouped = groupTasks(filterTasks(open, this.marker, this.focusedKey), new Date())
+                .filter(({ tasks }) => tasks.length > 0)
+                .map(({ name, tasks }) => ({
+                    name,
+                    label: GROUP_LABELS[name],
+                    items: tasks.map(({ block, page }) => {
+                        const item = shown.get(block.id) ?? { key: block.id };
+                        return Object.assign(item, {
+                            text: block.data.text,
+                            dateOverride: block.data.dateOverride,
+                            title: page.data.title,
+                            href: page.data.kind === 'journal' ? journalHref(page.data.title) : null,
+                        });
+                    }),
+                }));
+            this.groups = grouped;
+            this.items = grouped.flatMap(({ items }) => items);
         },
 
         // Focus is taken on mouse down, before the browser moves it: a task completed a moment ago leaves the list when

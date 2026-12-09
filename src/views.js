@@ -2,6 +2,7 @@ import { visibleOrder } from './outline.js';
 import { parse, linkedTitles } from './signifiers.js';
 import { pageId } from './records.js';
 import { compare } from './hlc.js';
+import { effectiveDate } from './dates.js';
 
 // Journal days come first, newest first; every other page follows by title.
 function comparePages(a, b) {
@@ -28,6 +29,32 @@ export function linkedReferences(blocks, pages, targetId) {
             const byId = new Map(own.map(block => [block.id, block]));
             return { page, blocks: visibleOrder(own).map(({ id }) => byId.get(id)) };
         });
+}
+
+// The blocks of other live pages whose effective date is exactly `title` (a day, or a month for a month page), as { block, page }.
+// Untimed blocks come first, then by time; ties keep journal days newest first and outline order. The block `keep` stays listed
+// while it is being edited, even when its text no longer has the date.
+export function scheduledOn(blocks, pages, title, ref, keep = null) {
+    const target = pageId(title);
+    const byPage = new Map();
+    const times = new Map();
+    for (const block of blocks) {
+        if (block.deleted || block.data.pageId === target) continue;
+        const found = effectiveDate(block, ref);
+        if (block.id !== keep && found?.date !== title) continue;
+        times.set(block.id, found?.time ?? '');
+        if (!byPage.has(block.data.pageId)) byPage.set(block.data.pageId, []);
+        byPage.get(block.data.pageId).push(block);
+    }
+    return pages
+        .filter(page => !page.deleted && byPage.has(page.id))
+        .sort(comparePages)
+        .flatMap(page => {
+            const own = byPage.get(page.id);
+            const byId = new Map(own.map(block => [block.id, block]));
+            return visibleOrder(own).map(({ id }) => ({ block: byId.get(id), page }));
+        })
+        .sort((a, b) => compare(times.get(a.block.id), times.get(b.block.id)));
 }
 
 // The names one level below the namespace `title` as { id, title }, by id: a page `reading/books/fiction` gives the child
@@ -65,4 +92,22 @@ export function openTasks(blocks, pages, keep = null) {
                 .filter(block => block.id === keep || parse(block.data.text).signifier === '.')
                 .map(block => ({ block, page }));
         });
+}
+
+const pad = n => String(n).padStart(2, '0');
+
+// `tasks` as openTasks gives them, grouped by their effective date against `today` as [{ name, tasks }], one per group in the
+// order overdue, today, upcoming, undated. A month or year is overdue only once it has fully passed, and the current one is
+// upcoming. Overdue and upcoming tasks are ordered by date; the others keep their order.
+export function groupTasks(tasks, today) {
+    const day = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    const groups = { overdue: [], today: [], upcoming: [], undated: [] };
+    for (const task of tasks) {
+        const found = effectiveDate(task.block, today);
+        const now = found && day.slice(0, found.date.length);
+        const name = !found ? 'undated' : found.date < now ? 'overdue' : found.date === now && found.precision === 'day' ? 'today' : 'upcoming';
+        groups[name].push({ task, date: found?.date });
+    }
+    for (const name of ['overdue', 'upcoming']) groups[name].sort((a, b) => compare(a.date, b.date));
+    return Object.entries(groups).map(([name, members]) => ({ name, tasks: members.map(({ task }) => task) }));
 }
