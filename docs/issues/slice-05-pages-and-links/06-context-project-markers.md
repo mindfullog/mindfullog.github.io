@@ -1,7 +1,7 @@
 # 06 — `@context` and `+project` markers
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Slice 05 README. Reference: SPEC §8.1 (Tasks), §8.2 (Markers), §8.14.
 
 ## Acceptance criteria
 
-- [ ] Unit tests: marker parsing (start of line or after space; not emails like `a@b.c`), filtering tasks.
-- [ ] Tasks screen filtered by `@home` shows only tasks with `@home`; clearing the filter shows all.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit tests: marker parsing (start of line or after space; not emails like `a@b.c`), filtering tasks.
+- [x] Tasks screen filtered by `@home` shows only tasks with `@home`; clearing the filter shows all.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 

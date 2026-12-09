@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoute, journalHref, pageHref } from '../src/route.js';
+import { parseRoute, journalHref, tasksHref, pageHref } from '../src/route.js';
 
 test('an empty hash or "#/" is the Journal', () => {
     assert.deepEqual(parseRoute(''), { screen: 'journal', day: null });
@@ -18,6 +18,25 @@ test('"#/journal/YYYY-MM-DD" is the Journal at that day', () => {
 
 test('anything else falls back to the Journal', () => {
     for (const hash of ['#/nope', '#/journal/', '#/journal/yesterday', '#/journal/2026-06-14/x', '#/tasks/x', '#tasks']) {
+        assert.deepEqual(parseRoute(hash), { screen: 'journal', day: null }, hash);
+    }
+});
+
+test('"#/tasks/<marker>" is the Tasks screen filtered by that marker', () => {
+    assert.deepEqual(parseRoute('#/tasks/%40home'), { screen: 'tasks', day: null, marker: '@home' });
+    assert.deepEqual(parseRoute('#/tasks/%2Bbig-job'), { screen: 'tasks', day: null, marker: '+big-job' });
+    assert.deepEqual(parseRoute('#/tasks/@home'), { screen: 'tasks', day: null, marker: '@home' });
+});
+
+test('tasksHref points at a filter and parseRoute reads it back', () => {
+    assert.equal(tasksHref('+big-job'), '#/tasks/%2Bbig-job');
+    for (const marker of ['@home', '+big-job', '@café']) {
+        assert.equal(parseRoute(tasksHref(marker)).marker, marker);
+    }
+});
+
+test('a Tasks filter that is not a marker falls back to the Journal', () => {
+    for (const hash of ['#/tasks/', '#/tasks/home', '#/tasks/%40', '#/tasks/%40a%20b', '#/tasks/%40home/x','#/tasks/%E0%A4%A']) {
         assert.deepEqual(parseRoute(hash), { screen: 'journal', day: null }, hash);
     }
 });
