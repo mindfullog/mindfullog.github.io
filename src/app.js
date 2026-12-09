@@ -208,7 +208,7 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
             const index = this.blocks.findIndex(block => block.key === key);
             const hasChildren = this.blocks[index + 1]?.depth > this.blocks[index].depth;
             if (this.blocks.length > 1 && !hasChildren && this.blocks[index].text === '') {
-                if (row.record) this.save(deleteRecord(row.record, clock.tick()));
+                if (row.record) this.commit([[row.record, deleteRecord(row.record, clock.tick())]]);
                 this.discard(key);
             } else {
                 this.flush(key);

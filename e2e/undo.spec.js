@@ -106,6 +106,41 @@ test('undo, redo and a reload leave an empty page alone, and the browser textare
     expect(await texts(page)).toEqual(['hello']);
 });
 
+test('undo takes back an emptied block that was dropped when focus moved on, and redo drops it again', async ({ page }) => {
+    await build(page, [['one', 0], ['two', 0]]);
+    await blockNamed(page, 'one').click();
+    await page.locator('textarea').fill('');
+    await blockNamed(page, 'two').click();
+    expect(await texts(page)).toEqual(['two']);
+
+    await undo(page);
+    expect(await texts(page)).toEqual(['', 'two']);
+    await undo(page);
+    expect(await texts(page)).toEqual(['one', 'two']);
+    await redo(page);
+    expect(await texts(page)).toEqual(['', 'two']);
+    await redo(page);
+    expect(await texts(page)).toEqual(['two']);
+    await reload(page);
+    expect(await texts(page)).toEqual(['two']);
+});
+
+test('redo of earlier typing does not bring back an emptied block that was dropped later', async ({ page }) => {
+    await build(page, [['one', 0], ['two', 0]]);
+    await blockNamed(page, 'one').click();
+    await page.locator('textarea').fill('');
+    await blockNamed(page, 'two').click();
+    expect(await texts(page)).toEqual(['two']);
+
+    await undo(page);
+    await undo(page);
+    await redo(page);
+    await redo(page);
+    expect(await texts(page)).toEqual(['two']);
+    await reload(page);
+    expect(await texts(page)).toEqual(['two']);
+});
+
 test('undo and redo cover a drag move', async ({ page }) => {
     test.skip(test.info().project.use.hasTouch, 'the mouse drag is enough; touch goes through the same move');
     await build(page, [['one', 0], ['two', 0], ['three', 0]]);

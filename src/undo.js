@@ -18,7 +18,11 @@ function patch(from, to) {
 function restore(current, from, to, tick) {
     if (!current) return null;
     if (to === null) return current.deleted ? null : deleteRecord(current, tick());
-    if (current.deleted) return { ...current, hlc: tick(), base: current.hlc, deleted: false, data: to };
+    if (current.deleted) {
+        // Only a step that itself takes the block from "not there" to "there" may bring it back; an edit made while it
+        // existed must not resurrect a block that something recorded after it deleted.
+        return from === null ? { ...current, hlc: tick(), base: current.hlc, deleted: false, data: to } : null;
+    }
     const fields = patch(from ?? {}, to);
     if (Object.keys(fields).length === 0 && from !== null) return null;
     return { ...current, hlc: tick(), base: current.hlc, data: { ...current.data, ...fields } };
