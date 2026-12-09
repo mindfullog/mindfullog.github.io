@@ -1,7 +1,7 @@
 # 01 — Nested outline
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -23,9 +23,9 @@ Keep `src/app.js` thin: the tree and every structural decision come from `outlin
 
 ## Acceptance criteria
 
-- [ ] `outline.js` unit tests cover build order, indent, outdent, no-op edges, orphan repair and cycle repair.
-- [ ] Tab / Shift-Tab work by hand on desktop and at 390px; a 3-level outline survives a reload.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] `outline.js` unit tests cover build order, indent, outdent, no-op edges, orphan repair and cycle repair.
+- [x] Tab / Shift-Tab work by hand on desktop and at 390px; a 3-level outline survives a reload. (Verified by Playwright desktop and 390px projects, not by hand.)
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
