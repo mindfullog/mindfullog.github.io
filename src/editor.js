@@ -22,7 +22,9 @@ export function focusAfterDelete(keys, key) {
 }
 
 export function keyAction(event, text) {
-    if (event.ctrlKey || event.metaKey || event.isComposing) return null;
+    if (event.isComposing) return null;
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'z') return event.shiftKey ? 'redo' : 'undo';
+    if (event.ctrlKey || event.metaKey) return null;
     if (event.altKey) {
         if (event.shiftKey) return null;
         return event.key === 'ArrowUp' ? 'moveUp' : event.key === 'ArrowDown' ? 'moveDown' : null;

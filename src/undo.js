@@ -1,0 +1,83 @@
+import { deleteRecord } from './records.js';
+
+// A change is one record seen before and after an edit. null means "not there": never created, or deleted.
+const snapshot = record => (record && !record.deleted ? record.data : null);
+
+export function change(before, after) {
+    return { id: (after ?? before).id, before: snapshot(before), after: snapshot(after) };
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// The fields of `to` that differ from `from`: restoring only these leaves later edits to other fields alone.
+function patch(from, to) {
+    return Object.fromEntries(Object.entries(to).filter(([key, value]) => !same(value, from[key])));
+}
+
+// The record that takes a block from `from` to `to`, as a new version of `current`, or null when nothing needs writing.
+function restore(current, from, to, tick) {
+    if (!current) return null;
+    if (to === null) return current.deleted ? null : deleteRecord(current, tick());
+    if (current.deleted) return { ...current, hlc: tick(), base: current.hlc, deleted: false, data: to };
+    const fields = patch(from ?? {}, to);
+    if (Object.keys(fields).length === 0 && from !== null) return null;
+    return { ...current, hlc: tick(), base: current.hlc, data: { ...current.data, ...fields } };
+}
+
+function apply(step, direction, lookup, tick) {
+    const [from, to] = direction === 'undo' ? ['after', 'before'] : ['before', 'after'];
+    return step.changes
+        .map(item => restore(lookup(item.id), item[from], item[to], tick))
+        .filter(Boolean);
+}
+
+// An in-memory undo/redo stack. It only decides which records to write; the caller saves them and shows the result.
+export function createHistory({ pause = 1000 } = {}) {
+    const undone = [];
+    const done = [];
+    let sealed = false;
+
+    function step(from, to, direction, lookup, tick) {
+        while (from.length > 0) {
+            const taken = from.pop();
+            const written = apply(taken, direction, lookup, tick);
+            to.push(taken);
+            if (written.length > 0) return written;
+        }
+        return null;
+    }
+
+    return {
+        // `group` names a run that may merge into the previous step (typing in one block) as long as it keeps going.
+        push(changes, { group = null, now = Date.now() } = {}) {
+            undone.length = 0;
+            const top = done[done.length - 1];
+            if (top && !sealed && group !== null && top.group === group && now - top.at < pause) {
+                for (const item of changes) {
+                    const earlier = top.changes.find(other => other.id === item.id);
+                    if (earlier) earlier.after = item.after;
+                    else top.changes.push(item);
+                }
+                top.at = now;
+            } else {
+                done.push({ changes: changes.map(item => ({ ...item })), group, at: now });
+            }
+            sealed = false;
+        },
+
+        // Ends the current run of typing, e.g. on focus change.
+        seal() {
+            sealed = true;
+        },
+
+        undo(lookup, tick) {
+            sealed = true;
+            return step(done, undone, 'undo', lookup, tick);
+        },
+
+        redo(lookup, tick) {
+            sealed = true;
+            return step(undone, done, 'redo', lookup, tick);
+        },
+    };
+}
