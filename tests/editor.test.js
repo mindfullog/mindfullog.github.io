@@ -16,6 +16,11 @@ test('sortBlocks orders by order key, ties by id, without mutating the input', (
     assert.deepEqual(input.map(b => b.id), ['B', 'A', 'C', 'D']);
 });
 
+test('sortBlocks keeps blocks with the same order and id in their input order', () => {
+    const twins = [{ ...block('A', 'b'), tag: 1 }, { ...block('A', 'b'), tag: 2 }];
+    assert.deepEqual(sortBlocks(twins).map(b => b.tag), [1, 2]);
+});
+
 test('orderAfter puts a new block between its neighbour and the next one', () => {
     assert.ok('b' < orderAfter(['b', 'd'], 0) && orderAfter(['b', 'd'], 0) < 'd');
     assert.ok('b' < orderAfter(['b', 'c'], 0) && orderAfter(['b', 'c'], 0) < 'c');

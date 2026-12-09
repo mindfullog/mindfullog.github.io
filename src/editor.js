@@ -2,6 +2,8 @@ import { journalTitle, orderBetween } from './records.js';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
 export function pageHeading(date) {
     return { title: journalTitle(date), weekday: WEEKDAYS[date.getDay()] };
 }
@@ -11,7 +13,7 @@ export function orderAfter(orders, index) {
 }
 
 export function sortBlocks(blocks) {
-    return [...blocks].sort((a, b) => (a.data.order < b.data.order ? -1 : a.data.order > b.data.order ? 1 : a.id < b.id ? -1 : 1));
+    return [...blocks].sort((a, b) => compare(a.data.order, b.data.order) || compare(a.id, b.id));
 }
 
 export function focusAfterDelete(keys, key) {
