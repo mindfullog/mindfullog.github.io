@@ -176,18 +176,18 @@ test('detectTrigger reads the slash nearest the caret', () => {
 });
 
 test('suggest lists every alias for an empty query, in the documented order', () => {
-    assert.deepEqual(suggest('actions', '').map(item => item.name), ['note', 'task', 'done', 'migrate', 'cancel', 'event', 'idea', 'priority', 'move']);
+    assert.deepEqual(suggest('actions', '').map(item => item.name), ['note', 'task', 'done', 'migrate', 'schedule', 'cancel', 'event', 'idea', 'priority', 'move']);
 });
 
 test('suggest matches the alias name case-insensitively, prefix matches before substring matches', () => {
     assert.deepEqual(suggest('actions', 'ta').map(item => item.name), ['task']);
     assert.deepEqual(suggest('actions', 'TA').map(item => item.name), ['task']);
-    assert.deepEqual(suggest('actions', 'e').map(item => item.name), ['event', 'note', 'done', 'migrate', 'cancel', 'idea', 'move']);
+    assert.deepEqual(suggest('actions', 'e').map(item => item.name), ['event', 'note', 'done', 'migrate', 'schedule', 'cancel', 'idea', 'move']);
 });
 
 test('suggest returns nothing when no alias matches', () => {
     assert.deepEqual(suggest('actions', 'zzz'), []);
-    assert.deepEqual(suggest('actions', 'schedule'), []);
+    assert.deepEqual(suggest('actions', 'goal'), []);
 });
 
 const alias = name => suggest('actions', name).find(item => item.name === name);
@@ -203,6 +203,7 @@ test('accept removes the slash query and writes the alias signifier as the block
     assert.deepEqual(run('/mi', 'migrate'), { text: '> ', caret: 2 });
     assert.deepEqual(run('/ca', 'cancel'), { text: '~ ', caret: 2 });
     assert.deepEqual(run('/ev', 'event'), { text: 'o ', caret: 2 });
+    assert.deepEqual(run('call bank /sch', 'schedule'), { text: '< call bank ', caret: 12 });
     assert.deepEqual(run('/id', 'idea'), { text: '! ', caret: 2 });
 });
 

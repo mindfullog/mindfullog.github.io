@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, withSignifier, togglePriority, toggleTask, holdsOnlySignifier, openSubtasks, changesSignifier, completes, findLinks, linkedTitles, linkMarkdown } from '../src/signifiers.js';
+import { parse, withSignifier, withDate, togglePriority, toggleTask, holdsOnlySignifier, openSubtasks, changesSignifier, completes, findLinks, linkedTitles, linkMarkdown } from '../src/signifiers.js';
 
 test('toggleTask flips an open task to done and back, keeping priority, rest and later lines', () => {
     assert.equal(toggleTask('. buy milk'), 'x buy milk');
@@ -213,4 +213,16 @@ test('linkMarkdown turns links into markdown links to the page route and leaves 
     assert.equal(linkMarkdown('Dune [[reading/books]] #idea'), 'Dune [\\[\\[reading/books\\]\\]](#/page/reading/books) [#idea](#/page/idea)');
     assert.equal(linkMarkdown('no links here'), 'no links here');
     assert.equal(linkMarkdown('`[[code]]`'), '`[[code]]`');
+});
+
+test('< is the schedule signifier', () => {
+    assert.deepEqual(parse('< 2027 Mar call bank'), { signifier: '<', priority: false, rest: '2027 Mar call bank' });
+    assert.equal(withSignifier('. call bank', '<'), '< call bank');
+    assert.equal(withSignifier('< call bank', '.'), '. call bank');
+});
+
+test('withDate writes the date after the signifier and priority', () => {
+    assert.equal(withDate('< call bank', '2027-03'), '< 2027-03 call bank');
+    assert.equal(withDate('* <  call bank', '2027'), '* < 2027 call bank');
+    assert.equal(withDate('< ', '2027-03'), '< 2027-03 ');
 });

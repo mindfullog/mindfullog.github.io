@@ -1,6 +1,6 @@
 import { visibleOrder } from './outline.js';
 import { parse, linkedTitles } from './signifiers.js';
-import { pageId } from './records.js';
+import { pageId, pageKind, normaliseTitle } from './records.js';
 import { compare } from './hlc.js';
 import { effectiveDate, pad } from './dates.js';
 
@@ -31,17 +31,19 @@ export function linkedReferences(blocks, pages, targetId) {
         });
 }
 
-// The blocks of other live pages whose effective date is exactly `title` (a day, or a month for a month page), as { block, page }.
+// The blocks of other live pages whose effective date is exactly `title` (a day, a month for a month page, or a year for
+// `future/YYYY`), as { block, page }.
 // Untimed blocks come first, then by time; ties keep journal days newest first and outline order. The block `keep` stays listed
 // while it is being edited, even when its text no longer has the date.
 export function scheduledOn(blocks, pages, title, ref, keep = null) {
     const target = pageId(title);
+    const wanted = pageKind(title) === 'future' ? normaliseTitle(title).slice('future/'.length) : title;
     const byPage = new Map();
     const times = new Map();
     for (const block of blocks) {
         if (block.deleted || block.data.pageId === target) continue;
         const found = effectiveDate(block, ref);
-        if (block.id !== keep && found?.date !== title) continue;
+        if (block.id !== keep && found?.date !== wanted) continue;
         times.set(block.id, found?.time ?? '');
         if (!byPage.has(block.data.pageId)) byPage.set(block.data.pageId, []);
         byPage.get(block.data.pageId).push(block);
@@ -131,4 +133,43 @@ export function groupTasks(tasks, today) {
     }
     for (const name of ['overdue', 'upcoming']) groups[name].sort((a, b) => compare(a.date, b.date));
     return Object.entries(groups).map(([name, members]) => ({ name, tasks: members.map(({ task }) => task) }));
+}
+
+// The Future Log of `year` (SPEC §8.1) as { months: [{ month: 'YYYY-MM', items }] × 12, noMonth: items }, items being
+// { block, page }. A block is listed when its effective date is in that year and it is a `<` block or dated after the month of
+// `today`; a day or a month date goes in its month, a year date in noMonth. The page `future/YYYY` shows its own blocks as an
+// outline, so only its dated ones are listed, in their month. Items are ordered by date, then as scheduledOn orders them.
+export function futureLog(blocks, pages, year, today, keep = null) {
+    const own = pageId(`future/${year}`);
+    const now = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
+    const byPage = new Map();
+    const dates = new Map();
+    for (const block of blocks) {
+        if (block.deleted) continue;
+        const found = effectiveDate(block, today);
+        const date = found?.date ?? '';
+        const later = found?.precision === 'year' ? date > now.slice(0, 4) : date.slice(0, 7) > now;
+        const listed = date.slice(0, 4) === String(year) && (later || parse(block.data.text).signifier === '<');
+        if (block.id !== keep && (!listed || (block.data.pageId === own && found.precision === 'year'))) continue;
+        dates.set(block.id, date);
+        if (!byPage.has(block.data.pageId)) byPage.set(block.data.pageId, []);
+        byPage.get(block.data.pageId).push(block);
+    }
+    const items = pages
+        .filter(page => !page.deleted && byPage.has(page.id))
+        .sort(comparePages)
+        .flatMap(page => {
+            const mine = byPage.get(page.id);
+            const byId = new Map(mine.map(block => [block.id, block]));
+            return visibleOrder(mine).map(({ id }) => ({ block: byId.get(id), page }));
+        })
+        .sort((a, b) => compare(dates.get(a.block.id), dates.get(b.block.id)));
+    const months = Array.from({ length: 12 }, (_, index) => ({ month: `${year}-${pad(index + 1)}`, items: [] }));
+    const noMonth = [];
+    for (const item of items) {
+        const date = dates.get(item.block.id);
+        if (date.length >= 7) months[Number(date.slice(5, 7)) - 1].items.push(item);
+        else noMonth.push(item);
+    }
+    return { months, noMonth };
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoute, journalHref, tasksHref, pageHref } from '../src/route.js';
+import { parseRoute, journalHref, tasksHref, pageHref, titleHref } from '../src/route.js';
 
 test('an empty hash or "#/" is the Journal', () => {
     assert.deepEqual(parseRoute(''), { screen: 'journal', day: null });
@@ -73,4 +73,10 @@ test('pageHref keeps "/" readable, escapes the rest and parseRoute reads any tit
 test('journalHref points at a day and parseRoute reads it back', () => {
     assert.equal(journalHref('2026-06-14'), '#/journal/2026-06-14');
     assert.deepEqual(parseRoute(journalHref('2026-06-14')), { screen: 'journal', day: '2026-06-14' });
+});
+
+test('"#/future" opens the Future Log page of this year, "#/future/YYYY" of that year', () => {
+    assert.deepEqual(parseRoute('#/future'), { screen: 'page', day: null, title: `future/${new Date().getFullYear()}` });
+    assert.deepEqual(parseRoute('#/future/2027'), { screen: 'page', day: null, title: 'future/2027' });
+    assert.equal(titleHref('future/2027'), '#/future/2027');
 });

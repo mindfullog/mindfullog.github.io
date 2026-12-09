@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openTasks, groupTasks, linkedReferences, namespaceChildren, scheduledOn, calendarEvents } from '../src/views.js';
+import { openTasks, groupTasks, linkedReferences, namespaceChildren, scheduledOn, calendarEvents, futureLog } from '../src/views.js';
 
 const CREATED = new Date(2026, 11, 9, 10, 0).toISOString();
 let tick = 0;
@@ -337,4 +337,39 @@ test('scheduledOn and calendarEvents resolve a relative date against the created
     assert.deepEqual(scheduledOn(blocks, pages, '2026-12-04', REF).map(item => item.block.id), ['a']);
     assert.deepEqual(scheduledOn(blocks, pages, '2026-12-11', REF), []);
     assert.equal(calendarEvents(blocks, pages, REF)[0].day, '2026-12-04');
+});
+
+test('scheduledOn lists year dates on future/YYYY and month dates on the month page', () => {
+    const blocks = [
+        block('year', '2026-12-09', '< 2027 someday', 'b'),
+        block('month', '2026-12-09', '< 2027 Mar call bank', 'c'),
+        block('day', '2026-12-09', '. 2027-03-14 renew', 'd'),
+    ];
+    const pages = [page('2026-12-09')];
+    assert.deepEqual(scheduled(blocks, pages, 'future/2027'), ['year']);
+    assert.deepEqual(scheduled(blocks, pages, '2027-03'), ['month']);
+});
+
+test('futureLog groups a year into 12 months and no month', () => {
+    const today = new Date(2026, 11, 9);
+    const blocks = [
+        block('month', '2026-12-09', '< 2027 Mar call bank', 'b'),
+        block('day', '2026-12-09', '. 2027-03-02 renew', 'c'),
+        block('year', '2026-12-09', '. 2027 learn piano', 'd'),
+        block('now', '2026-12-09', '. 2026-12-20 this month', 'e'),
+        block('sched', '2026-12-09', '< 2026-12 this month scheduled', 'f'),
+        block('plain', 'future/2027', 'typed in the log', 'b'),
+        block('ownyear', 'future/2027', '. 2027 own year', 'c'),
+        block('ownmonth', 'future/2027', '. 2027 May own month', 'd'),
+        block('other', '2026-12-09', '< 2028 Jan other year', 'g'),
+    ];
+    const pages = [page('2026-12-09'), page('future/2027', 'future')];
+    const log = futureLog(blocks, pages, 2027, today);
+    assert.equal(log.months.length, 12);
+    assert.equal(log.months[2].month, '2027-03');
+    assert.deepEqual(log.months[2].items.map(item => item.block.id), ['month', 'day']);
+    assert.deepEqual(log.months[4].items.map(item => item.block.id), ['ownmonth']);
+    assert.deepEqual(log.noMonth.map(item => item.block.id), ['year']);
+    const current = futureLog(blocks, pages, 2026, today);
+    assert.deepEqual(current.months[11].items.map(item => item.block.id), ['sched']);
 });

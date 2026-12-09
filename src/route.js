@@ -7,6 +7,9 @@ export function parseRoute(hash) {
     if (marker) return { screen: 'tasks', day: null, marker };
     if (hash === '#/calendar') return { screen: 'calendar', day: null };
     if (hash === '#/settings') return { screen: 'settings', day: null };
+    // The Future Log of a year is the page `future/YYYY`; without a year it is this year's.
+    const future = /^#\/future(?:\/(\d{4}))?$/.exec(hash);
+    if (future) return { screen: 'page', day: null, title: `future/${future[1] ?? new Date().getFullYear()}` };
     const day = /^#\/journal\/(\d{4}-\d{2}-\d{2})$/.exec(hash)?.[1];
     // The Journal feed only runs back from today, so a day after today opens as a page, which has its Scheduled here.
     if (day) return day > journalTitle(new Date()) ? { screen: 'page', day: null, title: day } : { screen: 'journal', day };
@@ -27,8 +30,14 @@ export const journalHref = title => `#/journal/${title}`;
 // `/` stays readable in the URL. The characters that encodeURIComponent leaves alone but that would end a markdown link destination are escaped too.
 export const pageHref = title => `#/page/${title.split('/').map(part => encodeURIComponent(part).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)).join('/')}`;
 
-// Where a link to the page called `title` goes: a journal day opens as a day, any other page as a page.
-export const titleHref = title => (pageKind(title) === 'journal' ? journalHref(title) : pageHref(title));
+export const futureHref = year => `#/future/${year}`;
+
+// Where a link to the page called `title` goes: a journal day opens as a day, a future page as its Future Log, any other page as a page.
+export function titleHref(title) {
+    const kind = pageKind(title);
+    if (kind === 'journal') return journalHref(title);
+    return kind === 'future' ? futureHref(title.trim().slice('future/'.length)) : pageHref(title);
+}
 
 // The Tasks screen filtered by a marker such as `@home`, which is part of the hash so a reload keeps it.
 export const tasksHref = marker => `#/tasks/${encodeURIComponent(marker)}`;

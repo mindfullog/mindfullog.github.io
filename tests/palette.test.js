@@ -71,3 +71,9 @@ test('Cmd-K opens the palette on macOS and Ctrl-K elsewhere', () => {
     assert.equal(isPaletteKey({ key: 'K', metaKey: true, ctrlKey: false }, 'MacIntel'), true);
     assert.equal(isPaletteKey({ key: 'j', metaKey: true, ctrlKey: false }, 'MacIntel'), false);
 });
+
+test('"/goal text" offers only adding the goal to the current month page', () => {
+    const items = paletteItems({ query: '/goal  read 2 books', pages: [{ title: 'reading' }], blocks: [], titles: new Map(), today: new Date(2026, 11, 9) });
+    assert.deepEqual(items, [{ type: 'goal', label: "Add goal 'read 2 books' to 2026-12", text: '. read 2 books', title: '2026-12', href: '#/page/2026-12' }]);
+    assert.equal(paletteItems({ query: '/goal', pages: [], blocks: [], titles: new Map() }).some(item => item.type === 'goal'), false);
+});

@@ -1,9 +1,9 @@
 import { allRecords, getRecord } from './store.js';
-import { pageId } from './records.js';
+import { pageId, pageKind, normaliseTitle } from './records.js';
 import { glyphOf } from './signifiers.js';
 import { linkedReferences, namespaceChildren } from './views.js';
 import { renderBlock } from './markdown.js';
-import { parseRoute, pageHref, titleHref } from './route.js';
+import { parseRoute, pageHref, titleHref, futureHref } from './route.js';
 import { onRoute } from './shell.js';
 import { planRename } from './rename.js';
 import * as session from './session.js';
@@ -62,7 +62,8 @@ export function pageScreen() {
                 href: pageHref(child.title),
             }));
             const live = record && !record.deleted;
-            this.current = { title: live ? record.data.title : title, weekday: '', renamable: live && record.data.kind === 'named', n: ++opens };
+            const year = pageKind(title) === 'future' ? Number(normaliseTitle(title).slice('future/'.length)) : null;
+            this.current = { title: live ? record.data.title : title, weekday: '', renamable: live && record.data.kind === 'named', year, n: ++opens };
         },
 
         startRename() {
@@ -90,5 +91,6 @@ export function pageScreen() {
             return renderBlock(entry.text, entry.createdAt, entry.dateOverride);
         },
         glyph: glyphOf,
+        futureHref,
     };
 }

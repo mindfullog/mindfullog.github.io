@@ -70,6 +70,7 @@ const ALIASES = [
     { name: 'task', signifier: '.' },
     { name: 'done', signifier: 'x' },
     { name: 'migrate', signifier: '>' },
+    { name: 'schedule', signifier: '<' },
     { name: 'cancel', signifier: '~' },
     { name: 'event', signifier: 'o' },
     { name: 'idea', signifier: '!' },

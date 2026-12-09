@@ -2,10 +2,10 @@ import { descendantIds } from './outline.js';
 import { pageId } from './records.js';
 import { titleHref } from './route.js';
 
-const SIGNIFIERS = '-.x>~o!';
+const SIGNIFIERS = '-.x><~o!';
 
 // What a block shows in its bullet position when it has no focus. A cancelled block keeps the task bullet and is struck through by its style.
-export const GLYPHS = { '-': '–', '.': '•', x: '×', '>': '›', '~': '•', o: '○', '!': '!' };
+export const GLYPHS = { '-': '–', '.': '•', x: '×', '>': '›', '<': '‹', '~': '•', o: '○', '!': '!' };
 export const PRIORITY_GLYPH = '★';
 
 // The first line of a block is `[ '* ' ] [ sig ' ' ] rest`; a signifier counts only as the first character, followed by a space.
@@ -30,6 +30,13 @@ export function withSignifier(text, signifier) {
     if (signifier !== '-') return `${prefix}${signifier} ${rest}`;
     const bare = parse(`${prefix}${rest}`);
     return bare.priority === priority && bare.signifier === '-' && bare.rest === rest ? `${prefix}${rest}` : `${prefix}- ${rest}`;
+}
+
+// Writes `date` at the start of the rest, where a block's date phrase is read.
+export function withDate(text, date) {
+    const { rest } = parse(text);
+    const prefix = text.slice(0, text.length - rest.length);
+    return `${prefix}${date}${rest.trimStart() ? ` ${rest.trimStart()}` : ' '}`;
 }
 
 // Adds or removes the leading star and leaves everything else as it is.
