@@ -1,6 +1,7 @@
 import { editRecord, deleteRecord } from './records.js';
 import { parse, toggleTask, openSubtasks, changesSignifier, completes, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
 import { renderMarkdown } from './markdown.js';
+import { linkMarkers } from './markers.js';
 import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, completionKey, moveSelection, caretPlacement } from './editor.js';
 import { descendantIds } from './outline.js';
 import * as session from './session.js';
@@ -67,7 +68,7 @@ export function blockEditor() {
         },
 
         render(text) {
-            return renderMarkdown(parse(text).rest);
+            return linkMarkers(renderMarkdown(parse(text).rest));
         },
 
         signifier(text) {
