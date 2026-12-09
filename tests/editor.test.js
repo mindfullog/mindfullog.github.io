@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { pageHeading, sortBlocks, orderAfter, focusAfterDelete, keyAction } from '../src/editor.js';
+
+test('pageHeading gives the YYYY-MM-DD title and the weekday of a local date', () => {
+    assert.deepEqual(pageHeading(new Date(2026, 11, 9, 23, 59)), { title: '2026-12-09', weekday: 'Wednesday' });
+    assert.deepEqual(pageHeading(new Date(2026, 0, 4)), { title: '2026-01-04', weekday: 'Sunday' });
+});
+
+const block = (id, order) => ({ id, data: { order } });
+
+test('sortBlocks orders by order key, ties by id, without mutating the input', () => {
+    const input = [block('B', 'c'), block('A', 'c'), block('C', 'b'), block('D', 'bb')];
+    const sorted = sortBlocks(input);
+    assert.deepEqual(sorted.map(b => b.id), ['C', 'D', 'A', 'B']);
+    assert.deepEqual(input.map(b => b.id), ['B', 'A', 'C', 'D']);
+});
+
+test('orderAfter puts a new block between its neighbour and the next one', () => {
+    assert.ok('b' < orderAfter(['b', 'd'], 0) && orderAfter(['b', 'd'], 0) < 'd');
+    assert.ok('b' < orderAfter(['b', 'c'], 0) && orderAfter(['b', 'c'], 0) < 'c');
+});
+
+test('orderAfter the last block sorts after it, and on an empty page returns a valid first key', () => {
+    assert.ok(orderAfter(['b', 'd'], 1) > 'd');
+    assert.match(orderAfter([], -1), /^[a-z]*[b-z]$/);
+});
+
+test('focusAfterDelete picks the previous block, else the next, else nothing', () => {
+    assert.equal(focusAfterDelete(['a', 'b', 'c'], 'c'), 'b');
+    assert.equal(focusAfterDelete(['a', 'b', 'c'], 'b'), 'a');
+    assert.equal(focusAfterDelete(['a', 'b', 'c'], 'a'), 'b');
+    assert.equal(focusAfterDelete(['a'], 'a'), null);
+});
+
+test('keyAction maps a plain Enter to a new block', () => {
+    assert.equal(keyAction({ key: 'Enter' }, 'text'), 'newBlock');
+    assert.equal(keyAction({ key: 'Enter' }, ''), 'newBlock');
+});
+
+test('keyAction maps Backspace to deleteBlock only when the block is empty', () => {
+    assert.equal(keyAction({ key: 'Backspace' }, ''), 'deleteBlock');
+    assert.equal(keyAction({ key: 'Backspace' }, 'x'), null);
+});
+
+test('keyAction ignores modified keys and IME composition', () => {
+    for (const mod of ['shiftKey', 'altKey', 'ctrlKey', 'metaKey', 'isComposing']) {
+        assert.equal(keyAction({ key: 'Enter', [mod]: true }, 'x'), null, mod);
+        assert.equal(keyAction({ key: 'Backspace', [mod]: true }, ''), null, mod);
+    }
+    assert.equal(keyAction({ key: 'a' }, ''), null);
+});
+
+test('orderAfter repeated at the same spot keeps strictly increasing keys', () => {
+    const orders = ['b'];
+    for (let i = 0; i < 30; i++) orders.splice(1, 0, orderAfter(orders, 0));
+    assert.deepEqual([...orders].sort(), orders);
+    assert.equal(new Set(orders).size, orders.length);
+});

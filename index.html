@@ -11,10 +11,37 @@
     <script type="module" src="src/main.js"></script>
 </head>
 <body>
-    <div x-data="mindfullogApp()">
-        <header class="app-header">
-            <h1 class="app-name" x-text="name"></h1>
-        </header>
+    <div class="desk:pl-56" x-data="journalApp">
+        <nav class="app-nav" aria-label="Main">
+            <span class="app-name">Mindfullog</span>
+            <ul class="app-nav-list">
+                <li><a class="nav-item nav-item-current" href="./" aria-current="page">Journal</a></li>
+                <li><span class="nav-item nav-item-off" aria-disabled="true">Tasks</span></li>
+                <li><span class="nav-item nav-item-off" aria-disabled="true">Calendar</span></li>
+                <li><span class="nav-item nav-item-off" aria-disabled="true">Future</span></li>
+                <li><span class="nav-item nav-item-off" aria-disabled="true">Habits</span></li>
+                <li><span class="nav-item nav-item-off" aria-disabled="true">Settings</span></li>
+            </ul>
+        </nav>
+        <main class="app-main">
+            <header class="mb-4">
+                <h1 class="text-2xl font-bold" x-text="heading.title"></h1>
+                <p class="text-muted" data-testid="weekday" x-text="heading.weekday"></p>
+            </header>
+            <ul>
+                <template x-for="block in blocks" :key="block.key">
+                    <li data-testid="block" :data-key="block.key">
+                        <template x-if="focusedKey === block.key">
+                            <textarea class="block-text" rows="1" aria-label="Block" :value="block.text" x-init="editorReady($el)"
+                                @input="onInput(block, $event)" @keydown="onKeydown(block, $event)"></textarea>
+                        </template>
+                        <template x-if="focusedKey !== block.key">
+                            <div class="block-text block-view" @click="setFocus(block.key)" x-text="block.text"></div>
+                        </template>
+                    </li>
+                </template>
+            </ul>
+        </main>
     </div>
 </body>
 </html>

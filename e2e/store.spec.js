@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 const HLC = (n, device = 'dev1') => `${String(1700000000000 + n).padStart(13, '0')}-0000-${device}`;
 
 test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/src/hlc.js');
 });
 
 test('putRecord stores the full envelope and getRecord returns it', async ({ page }) => {

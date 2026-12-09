@@ -8,6 +8,8 @@ const PRECACHE = [
     'icons/icon-192.png',
     'icons/icon-512.png',
     'icons/icon-maskable-512.png',
+    'src/app.js',
+    'src/editor.js',
     'src/hlc.js',
     'src/main.js',
     'src/pwa.js',

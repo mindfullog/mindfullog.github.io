@@ -27,7 +27,7 @@ test('the app reloads and renders while offline', async ({ page, context }) => {
     await loadControlled(page);
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Mindfullog' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
 test('the manifest is valid and its icons load', async ({ page, request }) => {
@@ -60,7 +60,7 @@ test('a new VERSION shows the update banner, and Reload switches to it', async (
         expect(await page.evaluate(() => caches.keys())).toContain('mindfullog-1');
 
         await Promise.all([page.waitForEvent('load'), banner.getByRole('button', { name: 'Reload' }).click()]);
-        await expect(page.getByRole('heading', { name: 'Mindfullog' })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(['mindfullog-2']);
         await expect(page.getByTestId('update-banner')).toHaveCount(0);
     } finally {

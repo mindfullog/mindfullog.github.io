@@ -73,6 +73,13 @@
 }
 
 @layer components {
-    .app-header { @apply sticky top-0 z-20 flex items-center gap-3 bg-page/95 px-4 pt-[env(safe-area-inset-top)] min-h-[56px] desk:px-6; }
-    .app-name { @apply text-lg font-bold text-ink; }
+    .app-nav { @apply fixed inset-x-0 bottom-0 z-30 border-t bg-surface pb-[env(safe-area-inset-bottom)] desk:inset-y-0 desk:right-auto desk:flex desk:w-56 desk:flex-col desk:gap-4 desk:border-r desk:border-t-0 desk:px-3 desk:py-6; }
+    .app-name { @apply hidden px-3 text-lg font-bold text-ink desk:block; }
+    .app-nav-list { @apply flex justify-around desk:flex-col desk:justify-start desk:gap-1; }
+    .nav-item { @apply block rounded-ctl px-2 py-3 text-center text-xs desk:px-3 desk:py-2 desk:text-left desk:text-base; }
+    .nav-item-current { @apply bg-accent-soft font-semibold text-accent; }
+    .nav-item-off { @apply text-muted opacity-60; }
+    .app-main { @apply mx-auto max-w-2xl px-4 pb-24 pt-[max(1.5rem,env(safe-area-inset-top))] desk:px-8 desk:pb-16; }
+    .block-text { @apply block min-h-[2rem] w-full whitespace-pre-wrap break-words py-1 text-base leading-6; }
+    textarea.block-text { @apply resize-none overflow-hidden bg-transparent text-ink; }
 }
