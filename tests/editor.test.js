@@ -61,6 +61,20 @@ test('keyAction leaves Tab alone with Alt, Ctrl, Meta or IME composition', () =>
     }
 });
 
+test('keyAction maps Alt-ArrowUp and Alt-ArrowDown to moveUp and moveDown, whatever the text', () => {
+    assert.equal(keyAction({ key: 'ArrowUp', altKey: true }, 'text'), 'moveUp');
+    assert.equal(keyAction({ key: 'ArrowDown', altKey: true }, ''), 'moveDown');
+});
+
+test('keyAction leaves arrows alone without Alt, and with Shift, Ctrl, Meta or IME composition', () => {
+    assert.equal(keyAction({ key: 'ArrowUp' }, 'x'), null);
+    assert.equal(keyAction({ key: 'ArrowDown' }, 'x'), null);
+    for (const mod of ['shiftKey', 'ctrlKey', 'metaKey', 'isComposing']) {
+        assert.equal(keyAction({ key: 'ArrowUp', altKey: true, [mod]: true }, 'x'), null, mod);
+        assert.equal(keyAction({ key: 'ArrowDown', altKey: true, [mod]: true }, 'x'), null, mod);
+    }
+});
+
 test('keyAction ignores modified keys and IME composition', () => {
     for (const mod of ['shiftKey', 'altKey', 'ctrlKey', 'metaKey', 'isComposing']) {
         assert.equal(keyAction({ key: 'Enter', [mod]: true }, 'x'), null, mod);

@@ -114,6 +114,56 @@ test('Backspace on an empty block focuses the previous visible block, a deeper o
     expect(await texts(page)).toEqual(['root', 'deep']);
 });
 
+test('Alt-Up and Alt-Down move a block with its children, keep the caret, stop at the edges, and survive a reload', async ({ page }) => {
+    await type(page, 'one');
+    await page.keyboard.press('Enter');
+    await type(page, 'two');
+    await page.keyboard.press('Enter');
+    await type(page, 'kid');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await type(page, 'three');
+    await page.keyboard.press('Shift+Tab');
+    expect(await texts(page)).toEqual(['one', 'two', 'kid', 'three']);
+
+    await page.getByTestId('block').filter({ hasText: /^\s*two\s*$/ }).click();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Alt+ArrowUp');
+    await expect(page.locator('textarea')).toBeFocused();
+    expect(await texts(page)).toEqual(['two', 'kid', 'one', 'three']);
+    expect(await depths(page)).toEqual([0, 1, 0, 0]);
+    await type(page, '-');
+    await expect(page.locator('textarea')).toHaveValue('tw-o');
+
+    await page.keyboard.press('Alt+ArrowUp');
+    expect(await texts(page)).toEqual(['tw-o', 'kid', 'one', 'three']);
+
+    await page.keyboard.press('Alt+ArrowDown');
+    await page.keyboard.press('Alt+ArrowDown');
+    expect(await texts(page)).toEqual(['one', 'three', 'tw-o', 'kid']);
+    expect(await depths(page)).toEqual([0, 0, 0, 1]);
+    await page.keyboard.press('Alt+ArrowDown');
+    expect(await texts(page)).toEqual(['one', 'three', 'tw-o', 'kid']);
+
+    await reload(page);
+    expect(await texts(page)).toEqual(['one', 'three', 'tw-o', 'kid']);
+    expect(await depths(page)).toEqual([0, 0, 0, 1]);
+});
+
+test('Alt-Up on the first child stays under its parent', async ({ page }) => {
+    await type(page, 'p');
+    await page.keyboard.press('Enter');
+    await type(page, 'a');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await type(page, 'b');
+    await page.keyboard.press('Alt+ArrowUp');
+    expect(await texts(page)).toEqual(['p', 'b', 'a']);
+    await page.keyboard.press('Alt+ArrowUp');
+    expect(await texts(page)).toEqual(['p', 'b', 'a']);
+    expect(await depths(page)).toEqual([0, 1, 1]);
+});
+
 test('five levels stay readable and inside the viewport', async ({ page }) => {
     const names = ['l0', 'l1', 'l2', 'l3', 'l4', 'l5'];
     for (const [index, name] of names.entries()) {

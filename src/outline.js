@@ -77,6 +77,22 @@ export function outdent(blocks, id) {
     return { parentId: parent ? parent.block.id : null, order: orderAfterNode(siblings, index) };
 }
 
+// Neighbours that share an order key with the one jumped over are skipped, so the new key is strictly beside it.
+export function moveUp(blocks, id) {
+    const found = locate(buildTree(blocks), id);
+    if (!found || found.index === 0) return null;
+    const { siblings, index } = found;
+    const jumped = orderOf(siblings[index - 1]);
+    const before = siblings.slice(0, index - 1).reverse().find(node => orderOf(node) < jumped);
+    return { parentId: found.parent ? found.parent.block.id : null, order: orderBetween(before ? orderOf(before) : null, jumped) };
+}
+
+export function moveDown(blocks, id) {
+    const found = locate(buildTree(blocks), id);
+    if (!found || found.index === found.siblings.length - 1) return null;
+    return { parentId: found.parent ? found.parent.block.id : null, order: orderAfterNode(found.siblings, found.index + 1) };
+}
+
 export function placeAfter(blocks, id) {
     const found = locate(buildTree(blocks), id);
     if (!found) return null;

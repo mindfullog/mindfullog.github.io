@@ -3,7 +3,7 @@ import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './rec
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
 import { renderMarkdown } from './markdown.js';
 import { pageHeading, orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
-import { visibleOrder, indent, outdent, placeAfter } from './outline.js';
+import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown } from './outline.js';
 
 export function journalApp() {
     // Records live outside the reactive state: IndexedDB cannot clone Alpine proxies.
@@ -148,9 +148,10 @@ export function journalApp() {
             } else if (action === 'deleteBlock') {
                 event.preventDefault();
                 this.remove(block);
-            } else if (action === 'indent' || action === 'outdent') {
+            } else if (action === 'indent' || action === 'outdent' || action === 'moveUp' || action === 'moveDown') {
                 event.preventDefault();
-                this.move(block, (action === 'indent' ? indent : outdent)(outlineInput(), rows.get(block.key).id), event.target);
+                const place = { indent, outdent, moveUp, moveDown }[action];
+                this.move(block, place(outlineInput(), rows.get(block.key).id), event.target);
             }
         },
 

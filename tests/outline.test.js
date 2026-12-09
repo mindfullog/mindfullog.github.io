@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTree, visibleOrder, indent, outdent, placeAfter } from '../src/outline.js';
+import { buildTree, visibleOrder, indent, outdent, placeAfter, moveUp, moveDown } from '../src/outline.js';
+import { orderBetween } from '../src/records.js';
 
 let tick = 0;
 const block = (id, parentId, order, hlc = `${String(1000 + ++tick).padStart(13, '0')}-0000-dev`) => ({ id, hlc, deleted: false, data: { parentId, order } });
@@ -155,4 +156,61 @@ test('buildTree does not write repairs back into the input', () => {
     const input = [block('x', 'gone', 'b')];
     buildTree(input);
     assert.equal(input[0].data.parentId, 'gone');
+});
+
+test('moveUp puts a block before its previous sibling, in the same parent', () => {
+    const blocks = [block('a', null, 'b'), block('b', null, 'c'), block('c', null, 'd')];
+    assert.deepEqual(moveUp(blocks, 'c'), { parentId: null, order: orderBetween('b', 'c') });
+    assert.deepEqual(moveUp(blocks, 'b'), { parentId: null, order: orderBetween(null, 'b') });
+});
+
+test('moveUp inside a parent stays among its siblings and never jumps to another parent', () => {
+    const blocks = [block('p', null, 'b'), block('x', 'p', 'b'), block('y', 'p', 'c'), block('q', null, 'c')];
+    assert.deepEqual(moveUp(blocks, 'y'), { parentId: 'p', order: orderBetween(null, 'b') });
+    assert.equal(moveUp(blocks, 'x'), null);
+    assert.equal(moveUp(blocks, 'q').parentId, null);
+});
+
+test('moveUp is a no-op for the first sibling and for an unknown block', () => {
+    const blocks = [block('a', null, 'b'), block('b', null, 'c')];
+    assert.equal(moveUp(blocks, 'a'), null);
+    assert.equal(moveUp(blocks, 'nope'), null);
+});
+
+test('moveUp does not throw when siblings share an order key, and still lands before the previous sibling', () => {
+    const blocks = [block('a', null, 'b'), block('b', null, 'c'), block('c', null, 'c')];
+    const to = moveUp(blocks, 'c');
+    assert.ok(to.order > 'b' && to.order < 'c');
+});
+
+test('moveDown puts a block after its next sibling, in the same parent', () => {
+    const blocks = [block('a', null, 'b'), block('b', null, 'c'), block('c', null, 'd')];
+    assert.deepEqual(moveDown(blocks, 'a'), { parentId: null, order: orderBetween('c', 'd') });
+    assert.deepEqual(moveDown(blocks, 'b'), { parentId: null, order: orderBetween('d', null) });
+});
+
+test('moveDown inside a parent stays among its siblings and never jumps to another parent', () => {
+    const blocks = [block('p', null, 'b'), block('x', 'p', 'b'), block('y', 'p', 'c'), block('q', null, 'c')];
+    assert.deepEqual(moveDown(blocks, 'x'), { parentId: 'p', order: orderBetween('c', null) });
+    assert.equal(moveDown(blocks, 'y'), null);
+    assert.equal(moveDown(blocks, 'p').parentId, null);
+});
+
+test('moveDown is a no-op for the last sibling and for an unknown block', () => {
+    const blocks = [block('a', null, 'b'), block('b', null, 'c')];
+    assert.equal(moveDown(blocks, 'b'), null);
+    assert.equal(moveDown(blocks, 'nope'), null);
+});
+
+test('moveDown does not throw when siblings share an order key, and still lands after the next sibling', () => {
+    const blocks = [block('a', null, 'b'), block('b', null, 'b'), block('c', null, 'c')];
+    const to = moveDown(blocks, 'a');
+    assert.ok(to.order > 'b' && to.order < 'c');
+});
+
+test('moving a block with children changes only its own order, so the subtree comes along', () => {
+    const blocks = [block('a', null, 'b'), block('k', 'a', 'b'), block('b', null, 'c')];
+    const to = moveDown(blocks, 'a');
+    const moved = blocks.map(item => (item.id === 'a' ? { ...item, data: { ...item.data, ...to } } : item));
+    assert.deepEqual(shape(buildTree(moved)), ['b', ['a', ['k']]]);
 });
