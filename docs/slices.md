@@ -18,7 +18,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | # | Slice | Needs | Status |
 |---|---|---|---|
 | 01 | Walking skeleton | – | in progress |
-| 02 | Outliner | 01 | planned |
+| 02 | Outliner | 01 | ready |
 | 03 | Signifiers and tasks | 02 | planned |
 | 04 | Export, import and CLI | 03 | planned |
 | 05 | Pages and links | 03 | planned |
@@ -60,7 +60,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 02 — Outliner
 
-- **Status**: planned
+- **Status**: ready ([issues](issues/slice-02-outliner/))
 - **Goal**: Today's page behaves like a Logseq outline.
 - **Scope**:
   - Unlimited nesting with Tab and Shift-Tab.
