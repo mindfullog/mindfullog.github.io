@@ -1,7 +1,7 @@
 # 04 — Tasks grouped by due date
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ The Tasks screen groups open tasks as overdue, today, upcoming and undated, by e
 
 ## Acceptance criteria
 
-- [ ] Unit test for grouping with a fixed "today": day, month and year precision (a month/year counts as overdue only once it has fully passed).
-- [ ] `. 2027 Mar 14 renew passport` shows under upcoming.
-- [ ] With a fixed system clock, a past-dated task shows under overdue.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit test for grouping with a fixed "today": day, month and year precision (a month/year counts as overdue only once it has fully passed).
+- [x] `. 2027 Mar 14 renew passport` shows under upcoming.
+- [x] With a fixed system clock, a past-dated task shows under overdue.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
