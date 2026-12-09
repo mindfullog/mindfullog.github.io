@@ -81,5 +81,13 @@
     .nav-item-off { @apply text-muted opacity-60; }
     .app-main { @apply mx-auto max-w-2xl px-4 pb-24 pt-[max(1.5rem,env(safe-area-inset-top))] desk:px-8 desk:pb-16; }
     .block-text { @apply block min-h-[2rem] w-full whitespace-pre-wrap break-words py-1 text-base leading-6; }
+    .block-view { @apply whitespace-normal; }
+    .block-view p + p, .block-view ul, .block-view ol, .block-view pre { @apply mt-2; }
+    .block-view ul { @apply list-disc pl-6; }
+    .block-view ol { @apply list-decimal pl-6; }
+    .block-view a { @apply text-accent underline; }
+    .block-view code { @apply rounded bg-surface2 px-1 font-mono text-sm; }
+    .block-view pre { @apply overflow-x-auto rounded-ctl bg-surface2 p-2; }
+    .block-view pre code { @apply bg-transparent p-0; }
     textarea.block-text { @apply resize-none overflow-hidden bg-transparent text-ink; }
 }

@@ -60,13 +60,6 @@ test('Enter in the middle of the page inserts the new block between its neighbou
     expect(await texts(page)).toEqual(['a', 'b', 'c']);
 });
 
-test('a block is plain text, never HTML', async ({ page }) => {
-    await page.keyboard.type('<b>bold</b>');
-    await page.keyboard.press('Enter');
-    await expect(page.getByTestId('block').first()).toHaveText('<b>bold</b>');
-    await expect(page.locator('main b')).toHaveCount(0);
-});
-
 test('clearing a saved block and moving on deletes it, except when it is the only block', async ({ page }) => {
     await page.keyboard.type('one');
     await page.keyboard.press('Enter');

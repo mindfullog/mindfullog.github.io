@@ -1,6 +1,7 @@
 import { createClock, compare } from './hlc.js';
 import { newPage, newBlock, editRecord, deleteRecord, pageId } from './records.js';
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
+import { renderMarkdown } from './markdown.js';
 import { pageHeading, orderAfter, sortBlocks, focusAfterDelete, keyAction, autosize, focusEditor } from './editor.js';
 
 export function journalApp() {
@@ -45,6 +46,15 @@ export function journalApp() {
                 this.blocks.push(block);
                 this.setFocus(block.key);
             }
+        },
+
+        render(text) {
+            return renderMarkdown(text);
+        },
+
+        // A click on a link inside a rendered block follows it; anywhere else starts editing.
+        onViewClick(block, event) {
+            if (!event.target.closest('a')) this.setFocus(block.key);
         },
 
         // Writes in flight are not awaited by the editor, so a failure is shown instead of thrown.
