@@ -84,6 +84,8 @@
     .block-row::before { @apply w-9 shrink-0 py-1 text-xs leading-6 tabular-nums text-muted; content: attr(data-time); }
     .block-row > .block-text { @apply min-w-0 flex-1; }
     .block-text { @apply block min-h-[2rem] w-full whitespace-pre-wrap break-words py-1 text-base leading-6; }
+    .task-row { @apply flex items-start gap-2; }
+    .task-page { @apply block pb-1 text-xs text-muted; }
     .outline-lead { @apply flex shrink-0 self-stretch; }
     .outline-guide { @apply ml-[7px] mr-2 shrink-0 border-l; }
     .drag-handle { @apply -mx-2 flex shrink-0 cursor-grab touch-none select-none self-stretch px-2; }
