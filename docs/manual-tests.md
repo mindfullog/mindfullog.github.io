@@ -81,3 +81,12 @@ On the phone, also:
 - [ ] With the touch keyboard open, the toast and the popup stay visible and are not covered by the keyboard or the bottom bar.
 - [ ] Without a hardware keyboard, complete a task another way the app offers (the `/done` alias). The glyph becomes `×`.
 - [ ] Focusing a line does not zoom the page on iOS Safari.
+
+## Slice 04 — Export, import and CLI
+
+- [ ] Write a nested outline over two days. Settings → Export downloads `mindfullog-export-<YYYY-MM-DD-HHMM>.zip`. Unzip it: each day is a readable outline under `journal/<YYYY>/`, plus `manifest.json`.
+- [ ] `cli/mindfullog-commit export.zip --repo <tmp clone> --no-push` creates one commit `export: <device> <exportedAt>`. Delete a block, export again, run it again. `git diff HEAD~1 -- data/journal` shows only that line removed.
+- [ ] Run the CLI with an untracked file in the repo. It refuses.
+- [ ] In a fresh browser profile, Settings → Import the zip. Every page and block comes back, with the same order and nesting.
+- [ ] Import a zip with a hand-broken page file. An error list names the file and line, and nothing changes.
+- [ ] On the phone, Settings is in the bottom bar, and Export and Import work (the zip downloads; the file picker opens).

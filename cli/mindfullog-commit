@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Mirrors a Mindfullog export zip into <repo>/data/ and commits it (SPEC §9.3).
+set -euo pipefail
+
+usage() {
+    echo "usage: mindfullog-commit <export.zip> [--repo <path>] [--no-push]" >&2
+    exit 2
+}
+
+die() {
+    echo "mindfullog-commit: $*" >&2
+    exit 1
+}
+
+zip=""
+repo="${MINDFULLOG_DATA_REPO:-}"
+push=1
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --repo) [ $# -ge 2 ] || usage; repo="$2"; shift 2 ;;
+        --no-push) push=0; shift ;;
+        -h|--help) usage ;;
+        -*) usage ;;
+        *) [ -z "$zip" ] || usage; zip="$1"; shift ;;
+    esac
+done
+[ -n "$zip" ] || usage
+[ -n "$repo" ] || die "no repo: pass --repo or set MINDFULLOG_DATA_REPO"
+[ -f "$zip" ] || die "no such file: $zip"
+for tool in unzip rsync git; do
+    command -v "$tool" >/dev/null || die "$tool is required"
+done
+
+[ "$(git -C "$repo" rev-parse --is-inside-work-tree 2>/dev/null)" = "true" ] || die "not a git work tree: $repo"
+repo="$(git -C "$repo" rev-parse --show-toplevel)"
+[ -z "$(git -C "$repo" status --porcelain)" ] || die "repo has uncommitted changes: $repo"
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+unzip -q "$zip" -d "$tmp" || die "cannot unzip $zip"
+manifest="$tmp/manifest.json"
+[ -f "$manifest" ] || die "manifest.json missing"
+
+field() {
+    sed -n "s/^  \"$1\": \(.*\),\{0,1\}$/\1/p" "$manifest" | sed 's/,$//; s/^"//; s/"$//'
+}
+[ "$(field format)" = "1" ] || die "manifest.json format must be 1"
+device="$(field device)"
+exported_at="$(field exportedAt)"
+
+mkdir -p "$repo/data"
+rsync -a --delete "$tmp"/ "$repo/data/"
+git -C "$repo" add --force data
+if git -C "$repo" diff --cached --quiet; then
+    echo "No changes"
+    exit 0
+fi
+git -C "$repo" commit -q -m "export: $device $exported_at"
+echo "Committed: export: $device $exported_at"
+if [ "$push" = 1 ]; then
+    git -C "$repo" push -q
+fi

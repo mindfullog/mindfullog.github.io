@@ -96,3 +96,9 @@ export async function blocksOfPage(pageId) {
     const blocks = await allRecords('block');
     return blocks.filter(block => !block.deleted && block.data.pageId === pageId);
 }
+
+// Writes every record in one transaction: either all of them are stored or none is.
+export async function putRecords(records) {
+    records.forEach(validate);
+    return write('records', store => records.forEach(record => store.put(record)));
+}

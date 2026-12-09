@@ -75,7 +75,7 @@ Vendored dependencies. Every version is pinned exactly:
 | chrono-node | Natural-language dates in block text (English) |
 | textarea-caret (MIT) | Pixel position of the caret in a textarea, for placing autocomplete popups |
 | Chart.js | Habit dashboard |
-| FullCalendar 6.x (MIT standard bundle, `index.global.min.js`) | Calendar screen: day, week and month views, drag to reschedule (slice 19). Loaded with a script tag, because its ESM packages use bare imports and there is no bundler |
+| FullCalendar 6.x (MIT standard bundle, `index.global.min.js`) | Calendar screen: day, week and month views (slice 06); create, edit and drag to reschedule (slice 19). Loaded with a script tag, because its ESM packages use bare imports and there is no bundler |
 
 ### 4.2 Modules
 
@@ -106,7 +106,7 @@ Vendored dependencies. Every version is pinned exactly:
 | `pairing.js` | Pairing room protocol on both sides | – |
 | `devices.js` | Device list, revocation, rotation, old-room listeners, wipe | – |
 | `search.js` | Building and querying the MiniSearch index | – |
-| `export.js` | Download and import of zips | – |
+| `export.js` | Download and import of zips, and the Settings screen's Data section | – |
 | `notify.js` | Notification permission and local notifications | – |
 | `editor.js` | Block editor: textarea focus, keys, `/` and `[[` menus, undo stack, phone symbol toolbar | – |
 | `app.js`, `ui-*.js` | Alpine components for each screen, palette, timer overlay | – |
@@ -570,7 +570,7 @@ meta/devices.json
 ```
 
 **Page files**:
-- Frontmatter: `title`, `id`, `hlc`, `base`, `kind`.
+- Frontmatter: `title`, `id`, `hlc`, `base`, `kind`, `createdAt`, each value written as JSON.
 - Then the blocks as an outline:
   - `- ` per block, indented 2 spaces per level.
   - Continuation lines of a multi-line block are indented 2 more spaces.
@@ -619,7 +619,7 @@ mindfullog-commit <export.zip> [--repo <path>] [--no-push]
 1. Fail if the repo path is not a git work tree, or if `git status --porcelain` is not empty.
 2. Unzip into a temporary directory. Fail unless `manifest.json` exists with `"format": 1`.
 3. Run `rsync -a --delete <tmp>/ <repo>/data/`. This mirrors the export, so deleted records are removed.
-4. Run `git add data`. If nothing is staged, print "No changes" and exit 0.
+4. Run `git add --force data` (forced, so a global gitignore that matches `data` cannot hide the export). If nothing is staged, print "No changes" and exit 0.
 5. Commit with the message `export: <device> <exportedAt>`, both values read from the manifest.
 6. Push to the upstream of the current branch, unless `--no-push` was given.
 7. Remove the temporary directory on exit.

@@ -8,6 +8,7 @@ Every version is pinned exactly and the outputs are committed. `tailwind.css` is
 | marked.esm.js | marked (Markdown parser) | 18.3.0 | https://registry.npmjs.org/marked/-/marked-18.3.0.tgz (`lib/marked.esm.js`), copied unchanged | 4d2d824f3035e79b6887380d88c6c9ca0958215d1f4f6c053c562d60babc7172 |
 | purify.esm.js | DOMPurify (HTML sanitiser) | 3.5.0 | https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz (`dist/purify.es.mjs`), copied unchanged under a `.js` name | 5e8c53cd086a012531fc754ee6a7ad7a02e8a06fc4dadd805b912e128c3f6c58 |
 | textarea-caret.esm.js | textarea-caret (caret pixel position in a textarea, MIT) | 3.1.0 | https://registry.npmjs.org/textarea-caret/-/textarea-caret-3.1.0.tgz (`index.js`, SHA-256 fc05ead99ee1289822987c3186928304d94a5fa52ffe6fc37f5581b812ed4bde), wrapped as an ES module, see below | 78de1c4b5d51ddc657bd112eff731032a48f070f39625f67c0c8d138e86de2a8 (the wrapped file) |
+| fflate.esm.js | fflate (zip and unzip, MIT) | 0.8.2 | https://registry.npmjs.org/fflate/-/fflate-0.8.2.tgz (SHA-256 61fd5061e2fc8e5e3e3129f7f2fec7bd78a313e1bf4becbf1cc1cc9998d141dc, `esm/browser.js`), copied unchanged | 8cc1f687e0159e977addb6b85e274dbd11e622cf151f4fcb7b85d49622ea43e7 |
 | tailwind.css | Tailwind CSS (compiled from `src/app.src.css`) | 3.4.17 (dev dependency) | `npm run build:css` | built output, see below |
 
 ## Regenerate
@@ -21,6 +22,10 @@ cp node_modules/alpinejs/dist/module.esm.min.js vendor/alpine.esm.js
 npm i marked@18.3.0 dompurify@3.5.0
 cp node_modules/marked/lib/marked.esm.js vendor/marked.esm.js
 cp node_modules/dompurify/dist/purify.es.mjs vendor/purify.esm.js
+
+# fflate.esm.js
+npm i fflate@0.8.2
+cp node_modules/fflate/esm/browser.js vendor/fflate.esm.js
 
 # textarea-caret.esm.js: see "textarea-caret wrapper"
 npm i textarea-caret@3.1.0

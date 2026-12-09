@@ -1,0 +1,101 @@
+import { zipSync, unzipSync, strToU8, strFromU8 } from '../vendor/fflate.esm.js';
+import { exportTree, importTree } from './export-tree.js';
+import { merge } from './merge.js';
+import { allRecords, putRecords, getDeviceId } from './store.js';
+import { getClock } from './session.js';
+
+const pad = n => String(n).padStart(2, '0');
+
+export function exportName(date) {
+    return `mindfullog-export-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}.zip`;
+}
+
+export async function buildExport(now = new Date()) {
+    const files = exportTree(await allRecords(), { device: await getDeviceId(), exportedAt: now.toISOString() });
+    const zip = zipSync(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)])));
+    return { name: exportName(now), zip };
+}
+
+function unzip(bytes) {
+    try {
+        const entries = unzipSync(bytes);
+        return Object.fromEntries(Object.entries(entries).filter(([path]) => !path.endsWith('/')).map(([path, data]) => [path, strFromU8(data)]));
+    } catch {
+        return null;
+    }
+}
+
+// Returns { errors, written }. Nothing is written unless the whole export is valid.
+export async function importZip(bytes) {
+    const files = unzip(bytes);
+    if (!files) return { errors: ['Not a zip file'], written: 0 };
+    const { records, errors } = importTree(files);
+    if (errors.length) return { errors, written: 0 };
+    const local = new Map((await allRecords()).map(record => [record.id, record]));
+    const clock = await getClock([...records, ...local.values()]);
+    const writes = [];
+    for (const remote of records) {
+        const mine = local.get(remote.id);
+        if (!mine) {
+            writes.push(remote);
+            continue;
+        }
+        const siblings = [...local.values()].filter(r => r.type === 'block' && !r.deleted && r.data.pageId === remote.data?.pageId);
+        const { keep, conflict } = await merge(mine, remote, { siblings, tick: () => clock.tick() });
+        if (keep) writes.push(keep);
+        if (conflict) writes.push(conflict);
+    }
+    await putRecords(writes);
+    return { errors: [], written: writes.length };
+}
+
+export function settingsScreen() {
+    return {
+        busy: false,
+        errors: [],
+        message: '',
+
+        init() {
+            try {
+                const written = sessionStorage.getItem('mfl-imported');
+                if (written !== null) this.message = `Imported ${written} records`;
+                sessionStorage.removeItem('mfl-imported');
+            } catch {}
+        },
+
+        async exportData() {
+            this.busy = true;
+            try {
+                const { name, zip } = await buildExport();
+                const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
+                const link = Object.assign(document.createElement('a'), { href: url, download: name });
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                this.message = `Exported ${name}`;
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        async importData(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            this.busy = true;
+            this.errors = [];
+            this.message = '';
+            try {
+                const { errors, written } = await importZip(new Uint8Array(await file.arrayBuffer()));
+                this.errors = errors;
+                if (errors.length === 0) {
+                    try { sessionStorage.setItem('mfl-imported', String(written)); } catch {}
+                    location.reload();
+                }
+            } catch (error) {
+                this.errors = [String(error.message ?? error)];
+            } finally {
+                this.busy = false;
+            }
+        },
+    };
+}
