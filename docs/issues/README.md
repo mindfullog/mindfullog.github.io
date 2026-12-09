@@ -6,3 +6,4 @@ Each slice folder has a README listing its issues, the slices it depends on, and
 |---|---|---|
 | [01 walking skeleton](slice-01-walking-skeleton/) | 01–07 | – |
 | [02 outliner](slice-02-outliner/) | 01–10 | 01 |
+| [03 signifiers and tasks](slice-03-signifiers-and-tasks/) | 01–08 | 02 |

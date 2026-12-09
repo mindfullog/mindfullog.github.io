@@ -19,7 +19,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 |---|---|---|---|
 | 01 | Walking skeleton | – | in progress |
 | 02 | Outliner | 01 | ready |
-| 03 | Signifiers and tasks | 02 | planned |
+| 03 | Signifiers and tasks | 02 | ready |
 | 04 | Export, import and CLI | 03 | planned |
 | 05 | Pages and links | 03 | planned |
 | 06 | Dates, events and calendar | 05 | planned |
@@ -35,6 +35,10 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 15 | Contacts and vCard | 05 | planned |
 | 16 | Review, audit and notifications | 10, 11 | planned |
 | 17 | Phone | 13 | planned |
+| — | **Backlog** (not yet ordered) | | |
+| 18 | Date picker: log on any date | 06, 07 | backlog |
+| 19 | Calendar app view | 06, 09 | backlog |
+| 20 | Timed events with start and end | 06 | backlog |
 
 ---
 
@@ -82,10 +86,10 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 03 — Signifiers and tasks
 
-- **Status**: planned
+- **Status**: ready ([issues](issues/slice-03-signifiers-and-tasks/))
 - **Goal**: Write rapid-log lines whose symbols decide what they are, and complete tasks.
 - **Scope**:
-  - `signifiers.js`: the grammar except dates and recurrence, i.e. `-` `.` `x` `>` `~` `o` `!` and `*`. Includes escaping (§8.2).
+  - `signifiers.js`: the grammar except dates and recurrence, i.e. `-` `.` `x` `>` `~` `o` `!` and `*`. A leading `- ` forces a note; there is no other escape (§8.2).
   - Glyph rendering. Cmd-Enter toggles a task between open and done. Enter on a task line continues with a new task.
   - Autocomplete mechanism in `editor.js`, with `textarea-caret` positioning, keyboard handling and undo as one step (§8.3). Triggered by `/` only, offering the signifier aliases.
   - Completing a parent that has open children: completion goes ahead, and a toast offers "Complete them too" and Undo (§8.5).
@@ -355,3 +359,69 @@ Slices 01–11 are done. Daily use on this computer moves to mindfullog, and `~/
   2. Capture `. call bank` using the toolbar. It syncs to the desktop while both apps are open.
   3. Use it in airplane mode: the app works, and the change syncs when the phone is back online.
   4. Indent and outdent using the toolbar buttons.
+
+---
+
+## Backlog
+
+Slices that are not yet in the build order. A backlog slice moves to `planned` when it is given a place in the Overview.
+
+## 18 — Date picker: log on any date
+
+- **Status**: backlog
+- **Goal**: Pick any date, past or future, and write on that day's page, or schedule an event to it.
+- **Scope**:
+  - Date picker in the Journal header that opens any day page, past or future. "Today" button to jump back.
+  - Writing on a picked day page works like today's page: blocks are stored on that day.
+  - Date picker inside the date chip, so a task or event can be set to any future date without typing it.
+  - A `/date` command opens the picker and sets the block's date.
+- **Out of scope**: date ranges (20), month and year pickers beyond what 07 already supports.
+- **Demo**:
+  1. Open the picker and choose a date 10 days ago. That day's page opens. Write a block. Reload. The block is on that day.
+  2. Choose a date 3 months ahead. Write a block there. It shows on that day's page and on the calendar.
+  3. On today's page type `o dentist`, open the chip's picker, choose a date next month. The block stays on today's page and shows under Scheduled here on the chosen day.
+  4. Click "Today". Today's page is shown.
+  5. Repeat at 390px width.
+
+## 19 — Calendar app view
+
+- **Status**: backlog
+- **Goal**: A calendar that looks and works like Google Calendar or Outlook, replacing the Calendar screen from 06.
+- **Scope**:
+  - Built on [FullCalendar](https://fullcalendar.io/) (MIT standard bundle: dayGrid, timeGrid, interaction). Vendored and pinned like the other dependencies. The global build (`index.global.min.js`) is loaded with a script tag, because the ESM packages use bare imports and the app has no bundler.
+  - `views.js` stays the source of events: it expands recurrence with `recurrence.js` and passes plain events to FullCalendar. FullCalendar's rrule plugin is not used.
+  - Day and week views with an hour grid. Timed events are placed by time, untimed events in an all-day row.
+  - Month view as a grid with events listed in each cell, and "+N more" when a cell overflows (`dayMaxEvents`).
+  - Toolbar: Today, previous and next, view switcher, and the current range as the title.
+  - Click an empty slot to create an event at that date and time (`select`). Click an event to edit it in place.
+  - Drag an event to another slot to change its date or time (`eventDrop` writes the block's date back).
+  - Recurring events and routines from 09 are shown.
+  - Theme FullCalendar's CSS variables to match Tailwind.
+  - Remove the Calendar views from 06 once this view covers them.
+- **Out of scope**: events with an end time (20), external calendar sync.
+- **Demo**:
+  1. Open the Calendar. The week view shows an hour grid. `o fri 14:30 dentist` is in the 14:30 slot on Friday.
+  2. An untimed event shows in the all-day row.
+  3. Click the Wednesday 10:00 slot and type `standup`. The event is created and shows under Scheduled here on Wednesday's page.
+  4. Drag the dentist event to Thursday 09:00. The block's date and time change.
+  5. Switch to month view. A day with 5 events shows "+N more".
+  6. The old Calendar views are gone.
+  7. Repeat at 390px width: day view by default.
+
+## 20 — Timed events with start and end
+
+- **Status**: backlog
+- **Goal**: Events that span a start time and an end time.
+- **Scope**:
+  - Grammar for time ranges, e.g. `o fri 14:30-15:30 dentist` and `o fri 2pm to 3pm dentist`, in `dates.js` (§8.2).
+  - Events that span several days, e.g. `o 2027 Mar 14 - 2027 Mar 16 conference`.
+  - The date chip shows the range, and the picker can set a start and an end.
+  - The calendar draws the event across its time range, and multi-day events across the days.
+  - Notifications (16) fire at the start time.
+- **Out of scope**: recurring ranges beyond what `every` supports.
+- **Demo**:
+  1. Type `o fri 14:30-15:30 dentist`. The chip shows Friday 14:30–15:30.
+  2. The calendar day view draws the event from 14:30 to 15:30.
+  3. `o 2027 Mar 14 - 2027 Mar 16 conference` shows across 3 days in the week and month views.
+  4. Change the end time in the chip. The calendar updates.
+  5. An end time before the start time is rejected with a message.

@@ -75,6 +75,7 @@ Vendored dependencies. Every version is pinned exactly:
 | chrono-node | Natural-language dates in block text (English) |
 | textarea-caret (MIT) | Pixel position of the caret in a textarea, for placing autocomplete popups |
 | Chart.js | Habit dashboard |
+| FullCalendar 6.x (MIT standard bundle, `index.global.min.js`) | Calendar screen: day, week and month views, drag to reschedule (slice 19). Loaded with a script tag, because its ESM packages use bare imports and there is no bundler |
 
 ### 4.2 Modules
 
@@ -631,7 +632,7 @@ mindfullog-commit <export.zip> [--repo <path>] [--no-push]
 - `node --test` covers the pure modules, including at least:
   - HLC ordering and receive
   - every branch of the merge rule, including deterministic conflict-copy IDs
-  - block grammar and date parsing, including the custom formats, escaping, and overrides
+  - block grammar and date parsing, including the custom formats, the leading `- ` that forces a note, and overrides
   - recurrence, completing recurring tasks, migrating and scheduling
   - outline operations and tree repair (orphans, cycles)
   - views (open from earlier, scheduled here, future log)
