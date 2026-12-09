@@ -2,6 +2,7 @@ import { createClock, compare } from './hlc.js';
 import { putRecord, getRecord, getDeviceId } from './store.js';
 import { pageId, pageKind, newPage } from './records.js';
 import { createHistory, change } from './undo.js';
+import { searchIndex } from './search.js';
 
 // What every screen with the block editor shares. The Journal pages and the Tasks screen edit the same records,
 // so they use one clock, one undo stack and one idea of which screen has focus.
@@ -75,6 +76,7 @@ export function takeFocus(handle, sameBlock) {
 export function writer(onChange) {
     const failed = new Set();
     return record => {
+        searchIndex.upsert(record);
         putRecord(record)
             .then(() => failed.delete(record.id), () => failed.add(record.id))
             .then(() => onChange(failed.size > 0));

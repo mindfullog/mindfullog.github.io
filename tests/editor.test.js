@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pageHeading, sortBlocks, orderAfter, focusAfterDelete, keyAction, gutterTime, detectTrigger, suggest, accept, completionKey, moveSelection, placePopup } from '../src/editor.js';
+import { pageHeading, sortBlocks, orderAfter, focusAfterDelete, keyAction, gutterTime, detectTrigger, suggest, accept, bracketEdit, completionKey, moveSelection, placePopup } from '../src/editor.js';
 
 test('pageHeading gives the YYYY-MM-DD title and the weekday of a local date', () => {
     assert.deepEqual(pageHeading(new Date(2026, 11, 9, 23, 59)), { title: '2026-12-09', weekday: 'Wednesday' });
@@ -277,4 +277,114 @@ test('placePopup fits a short list below the caret in less room than a long one'
     const args = { caret: { top: 0, left: 0, height: 24 }, boxWidth: 290, boxHeight: 32, room: 80, above: 400 };
     assert.equal(placePopup({ ...args, count: 1 }).top, 24);
     assert.equal(placePopup({ ...args, count: 8 }).bottom, 36);
+});
+
+test('detectTrigger opens page search for [[ and gives the query after it', () => {
+    assert.deepEqual(detectTrigger('['), null);
+    assert.deepEqual(detectTrigger('[['), { mode: 'link', start: 0, query: '' });
+    assert.deepEqual(detectTrigger('Dune [[read'), { mode: 'link', start: 5, query: 'read' });
+    assert.deepEqual(detectTrigger('Dune [[reading/bo'), { mode: 'link', start: 5, query: 'reading/bo' });
+    assert.deepEqual(detectTrigger('Dune [[two words'), { mode: 'link', start: 5, query: 'two words' });
+    assert.deepEqual(detectTrigger('one\ntwo [[x'), { mode: 'link', start: 8, query: 'x' });
+});
+
+test('detectTrigger closes page search once the link is closed or the line ends', () => {
+    assert.equal(detectTrigger('Dune [[reading]]'), null);
+    assert.equal(detectTrigger('Dune [[reading]] and'), null);
+    assert.equal(detectTrigger('Dune [[read\n'), null);
+    assert.deepEqual(detectTrigger('[[a]] and [[b'), { mode: 'link', start: 10, query: 'b' });
+});
+
+test('detectTrigger opens tag search for # at the start of the line or after a space', () => {
+    assert.deepEqual(detectTrigger('#'), { mode: 'tag', start: 0, query: '' });
+    assert.deepEqual(detectTrigger('#ide'), { mode: 'tag', start: 0, query: 'ide' });
+    assert.deepEqual(detectTrigger('call bank #ho'), { mode: 'tag', start: 10, query: 'ho' });
+    assert.deepEqual(detectTrigger('first\n#a/b'), { mode: 'tag', start: 6, query: 'a/b' });
+});
+
+test('detectTrigger ignores a # inside a word or URL, and closes at a space', () => {
+    for (const text of ['issue#12', 'https://example.com/#top', '# heading', '#idea ', 'a#b']) {
+        assert.equal(detectTrigger(text), null, text);
+    }
+});
+
+test('detectTrigger prefers [[ over a # inside the unclosed link', () => {
+    assert.deepEqual(detectTrigger('[[a #b'), { mode: 'link', start: 0, query: 'a #b' });
+});
+
+const sources = { pages: query => [{ id: 'page:reading/books', title: 'reading/books' }, { id: 'page:reading', title: 'reading' }].filter(page => page.title.includes(query)) };
+const labels = (mode, query) => suggest(mode, query, sources).map(item => item.label);
+
+test('suggest in page search lists matching pages and always ends with Create page', () => {
+    assert.deepEqual(labels('link', 'read'), ['reading/books', 'reading', "Create page 'read'"]);
+    assert.deepEqual(labels('link', 'nothing'), ["Create page 'nothing'"]);
+    assert.deepEqual(labels('tag', 'read'), ['reading/books', 'reading', "Create page 'read'"]);
+});
+
+test('suggest in page search offers nothing for an empty query', () => {
+    assert.deepEqual(suggest('link', '', sources), []);
+    assert.deepEqual(suggest('link', '  ', sources), []);
+    assert.deepEqual(suggest('tag', '', sources), []);
+});
+
+test('suggest in page search trims the query it creates a page from', () => {
+    assert.deepEqual(labels('link', ' new page '), ["Create page 'new page'"]);
+});
+
+const choose = (mode, text, query, title) => {
+    const trigger = detectTrigger(text);
+    assert.equal(trigger.mode, mode);
+    return accept(text, trigger, text.length, suggest(mode, query, sources).find(item => item.title === title));
+};
+
+test('accept a page for [[ closes the link and puts the caret after it', () => {
+    assert.deepEqual(choose('link', 'Dune [[read', 'read', 'reading/books'), { text: 'Dune [[reading/books]]', caret: 22 });
+});
+
+test('accept for [[ takes over the ]] that auto-close put after the caret', () => {
+    const text = 'Dune [[read]] and more';
+    const caret = 'Dune [[read'.length;
+    const item = suggest('link', 'read', sources).find(found => found.title === 'reading');
+    assert.deepEqual(accept(text, detectTrigger(text.slice(0, caret)), caret, item), { text: 'Dune [[reading]] and more', caret: 'Dune [[reading]]'.length });
+});
+
+test('accept Create page for [[ writes the query as the title', () => {
+    assert.deepEqual(choose('link', 'see [[new idea', 'new idea', 'new idea'), { text: 'see [[new idea]]', caret: 16 });
+});
+
+test('accept for # writes #title when the title is a single tag, #[[title]] when it is not', () => {
+    assert.deepEqual(choose('tag', 'x #read', 'read', 'reading/books'), { text: 'x #reading/books', caret: 16 });
+    assert.deepEqual(accept('x #wk', detectTrigger('x #wk'), 5, { title: 'weekly review' }), { text: 'x #[[weekly review]]', caret: 20 });
+    assert.deepEqual(accept('#a', detectTrigger('#a'), 2, { title: '2026 plan' }), { text: '#[[2026 plan]]', caret: 14 });
+});
+
+test('accept for # keeps what follows the caret', () => {
+    assert.deepEqual(accept('#id and more', detectTrigger('#id'), 3, { title: 'idea' }), { text: '#idea and more', caret: 5 });
+});
+
+test('bracketEdit closes [[ with ]] and leaves the caret between', () => {
+    assert.deepEqual(bracketEdit('Dune [[', 7, '['), { text: 'Dune [[]]', caret: 7 });
+    assert.deepEqual(bracketEdit('[[ tail', 2, '['), { text: '[[]] tail', caret: 2 });
+});
+
+test('bracketEdit does not close a single [, an existing pair, or [[[', () => {
+    assert.equal(bracketEdit('Dune [', 6, '['), null);
+    assert.equal(bracketEdit('[[]]', 2, '['), null);
+    assert.equal(bracketEdit('[[[', 3, '['), null);
+});
+
+test('bracketEdit does nothing for text that was not typed one character at a time', () => {
+    assert.equal(bracketEdit('[[', 2, null), null);
+    assert.equal(bracketEdit('[[', 2, '[['), null);
+});
+
+test('bracketEdit types over the auto-closed ]] instead of doubling it', () => {
+    assert.deepEqual(bracketEdit('[[reading]]]', 11, ']'), { text: '[[reading]]', caret: 11 });
+    assert.deepEqual(bracketEdit('[[reading]]]', 10, ']'), { text: '[[reading]]', caret: 10 });
+});
+
+test('bracketEdit lets a ] that closes nothing stand', () => {
+    assert.equal(bracketEdit('a]]', 2, ']'), null);
+    assert.equal(bracketEdit('[[a]]]]', 6, ']'), null);
+    assert.equal(bracketEdit('[[reading]]', 11, ']'), null);
 });
