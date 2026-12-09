@@ -30,6 +30,14 @@ export function linkedReferences(blocks, pages, targetId) {
         });
 }
 
+// The live pages one level below the namespace `title` (`reading` -> `reading/books`, not `reading/books/fiction`), by title.
+export function namespaceChildren(pages, title) {
+    const prefix = pageId(title) + '/';
+    return pages
+        .filter(page => !page.deleted && page.id.startsWith(prefix) && !page.id.includes('/', prefix.length))
+        .sort((a, b) => compare(a.id, b.id));
+}
+
 // Every live task block (signifier `.`) on a live page, as { block, page }, ordered by page and then by outline order.
 // The block `keep` stays listed while it is being edited, even when its text no longer makes it an open task.
 export function openTasks(blocks, pages, keep = null) {
