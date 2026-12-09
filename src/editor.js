@@ -28,6 +28,12 @@ export function keyAction(event, text) {
     return null;
 }
 
+export function gutterTime(createdAt) {
+    const date = new Date(createdAt);
+    if (createdAt === undefined || Number.isNaN(date.getTime())) return '';
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
 export function autosize(textarea) {
     textarea.style.height = 'auto';
     textarea.style.height = `${textarea.scrollHeight}px`;

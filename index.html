@@ -34,7 +34,7 @@
             </header>
             <ul>
                 <template x-for="block in blocks" :key="block.key">
-                    <li data-testid="block" :data-key="block.key">
+                    <li class="block-row" data-testid="block" :data-key="block.key" :data-time="block.time">
                         <template x-if="focusedKey === block.key">
                             <textarea class="block-text" rows="1" aria-label="Block" :value="block.text" x-init="editorReady($el)"
                                 @input="onInput(block, $event)" @blur="flush(block.key)" @keydown="onKeydown(block, $event)"></textarea>
