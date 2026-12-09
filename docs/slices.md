@@ -1,0 +1,357 @@
+# Mindfullog — Slices
+
+These are the vertical slices, in build order. Each slice can be tested end to end on the deployed site and ends in a working app that you can use every day. Issues are created only when a slice is marked `ready`, in `docs/issues/slice-NN-<name>/`.
+
+Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions: [adr/](adr/)
+
+## Rules
+
+- **Status**: `planned` → `ready` (broken into issues) → `in progress` → `done`.
+- **End to end**: each slice's **Demo** is its acceptance test. Single-node demos are automated as Playwright tests, run locally (`npm run e2e`). Demos with several nodes or a phone are run by hand and listed in `docs/manual-tests.md`. Pure modules also get `node --test` unit tests.
+- **Phone width**: every demo also passes at a 390px viewport. Basic responsive layout is part of each slice, not a separate one.
+- **Deploy**: every finished slice deploys to `mindfullog.github.io` for daily use.
+- **Data**: data can be thrown away up to slice 4. From slice 4 on, every change to the data format must keep existing data working: either an in-app migration on load, or an export/import round trip that keeps every record.
+- **Build order**: the app must work on one computer first. The vault, sync and the phone come after the MVP cut-over.
+
+## Overview
+
+| # | Slice | Needs | Status |
+|---|---|---|---|
+| 01 | Walking skeleton | – | ready |
+| 02 | Outliner | 01 | planned |
+| 03 | Signifiers and tasks | 02 | planned |
+| 04 | Export, import and CLI | 03 | planned |
+| 05 | Pages and links | 03 | planned |
+| 06 | Dates, events and calendar | 05 | planned |
+| 07 | Future log and month pages | 06 | planned |
+| 08 | Migration | 07 | planned |
+| 09 | Recurrence and routines | 06 | planned |
+| 10 | Habits | 05 | planned |
+| 11 | Timers | 10 | planned |
+| — | **MVP cut-over**: stop using `~/diary` on this computer | 01–11 | — |
+| 12 | Vault | 04 | planned |
+| 13 | Pairing and sync | 12 | planned |
+| 14 | Device management | 13 | planned |
+| 15 | Contacts and vCard | 05 | planned |
+| 16 | Review, audit and notifications | 10, 11 | planned |
+| 17 | Phone | 13 | planned |
+
+---
+
+## 01 — Walking skeleton
+
+- **Status**: ready ([issues](issues/slice-01-walking-skeleton/))
+- **Goal**: Open the site, type lines on today's page, reload, and they are still there.
+- **Scope**:
+  - New repo layout copied from tacit: vendored and pinned Alpine; Tailwind build; `node --test`; Playwright set up as a dev dependency (§4.1).
+  - GitHub Pages deploy of `mindfullog/mindfullog.github.io`.
+  - No CSP meta tag (§11, U21: deferred, standard Alpine build).
+  - IndexedDB store without encryption: `records` and `meta` stores, keeping the full record envelope (`id`, `type`, `hlc`, `base`, `deleted`, `data`) and `hlc.js` from day one, so sync can be added later without a schema change (§4.3, §7.1).
+  - Journal screen: today's page record, plus top-level blocks only. A textarea for the focused block and rendered divs for the others. Enter makes a new block, Backspace on an empty block deletes it, clicking edits (§8.3, partial).
+  - Shell: sidebar on desktop and bottom bar at phone width, with only Journal enabled.
+  - PWA shell: `manifest.webmanifest`, and `sw.js` caching the app shell, with a "New version, reload" prompt (§10).
+- **Out of scope**: nesting, signifiers, other days, the vault, everything else.
+- **Demo**:
+  1. Open the site. Today's date is the heading.
+  2. Type 3 lines with Enter between them. Click the second and edit it. Clear the third with Backspace until it is deleted.
+  3. Reload. Two lines remain, with the edit applied.
+  4. Go offline (DevTools). Reload. The app loads and the lines are shown.
+  5. Repeat at 390px width.
+
+## 02 — Outliner
+
+- **Status**: planned
+- **Goal**: Today's page behaves like a Logseq outline.
+- **Scope**:
+  - Unlimited nesting with Tab and Shift-Tab.
+  - Alt-↑/↓ moves a block. A drag handle moves a block or gives it a new parent.
+  - Shift-Enter for multi-line blocks.
+  - Deleting a block deletes its children.
+  - Undo and redo stack (§8.3).
+  - Fractional `order` and `outline.js` with tree repair (§7.3).
+  - Earlier days load by infinite scroll below today.
+  - `createdAt` time shown in the gutter.
+  - Rendered markdown through marked and DOMPurify (§11).
+- **Out of scope**: signifiers, links, dates.
+- **Demo**:
+  1. Build a 3-level outline. Indent, outdent and move blocks. Drag one block under another parent.
+  2. Delete a parent and check that its children are gone. Undo, and they are back. Redo.
+  3. Write a multi-line block containing `**bold**` and check that it renders bold.
+  4. Reload. The structure is the same.
+  5. Write on yesterday's page using a fixed system date in Playwright. Scroll down from today and check that yesterday shows.
+
+## 03 — Signifiers and tasks
+
+- **Status**: planned
+- **Goal**: Write rapid-log lines whose symbols decide what they are, and complete tasks.
+- **Scope**:
+  - `signifiers.js`: the grammar except dates and recurrence, i.e. `-` `.` `x` `>` `~` `o` `!` and `*`. Includes escaping (§8.2).
+  - Glyph rendering. Cmd-Enter toggles a task between open and done. Enter on a task line continues with a new task.
+  - Autocomplete mechanism in `editor.js`, with `textarea-caret` positioning, keyboard handling and undo as one step (§8.3). Triggered by `/` only, offering the signifier aliases.
+  - Completing a parent that has open children: completion goes ahead, and a toast offers "Complete them too" and Undo (§8.5).
+  - Tasks screen: open tasks from all pages, without date grouping yet, editable in place.
+- **Out of scope**: dates, `<`, `=`, `[[`, `@`/`+` filters (those come in 05).
+- **Demo**:
+  1. Type `. buy milk`. It renders as `•`. Cmd-Enter turns it to `×`. Cmd-Enter again turns it back.
+  2. Type `/` and choose "task" from the popup. The line gets `. `.
+  3. Type `- o well`. It stays a note.
+  4. Create a parent task with 2 open sub-tasks and complete the parent. The toast appears. "Complete them too" completes both.
+  5. Open the Tasks screen. Open tasks from today and yesterday are listed. Editing one there changes it on its page.
+
+## 04 — Export, import and CLI
+
+- **Status**: planned
+- **Goal**: Back up to git, and restore without losing anything.
+- **Scope**:
+  - `export-tree.js`: one outline markdown file per page, an `mfl` comment per block, and `manifest.json` (§9.1).
+  - Export download with fflate.
+  - Import with validation that writes nothing unless the whole export is valid (§9.2):
+    - on an empty node, a plain import (no account exists until 13);
+    - on a node that has data, a merge.
+  - `cli/mindfullog-commit` (§9.3).
+  - Settings screen with a Data section.
+  - From this slice on, the data format must stay compatible.
+- **Out of scope**: account creation on import (13), vCard (15).
+- **Demo**:
+  1. Write a nested outline over two days, export it, and unzip it. The files are readable outlines.
+  2. Run `mindfullog-commit export.zip --repo <tmp clone> --no-push`. One commit is created. Delete a block, export again, run the CLI again. The git diff shows only that line removed.
+  3. Import the zip into a fresh browser profile. Every page and block is identical, including the order and nesting.
+  4. Import a corrupted zip. An error list is shown, and nothing is written.
+  5. Run the CLI on a dirty repo. It refuses.
+
+## 05 — Pages and links
+
+- **Status**: planned
+- **Goal**: Notes and collections as linked pages, found with Cmd-K.
+- **Scope**:
+  - Named pages with namespaces. Page IDs come from the title (§7.2).
+  - Page screen, showing the page's blocks plus Linked references.
+  - Namespace pages list their child pages.
+  - `[[` and `#` autocomplete, with "Create page" (§8.3).
+  - Rename a page, rewriting every link to it.
+  - `/move <page>`.
+  - `@context` and `+project` markers, used as filters on the Tasks screen.
+  - Cmd-K palette backed by a MiniSearch index of page titles and block text (§8.14).
+- **Out of scope**: the link audit (16) and properties (10/15).
+- **Demo**:
+  1. On today's page, type `Dune [[reading/books]]` using autocomplete and choose "Create page".
+  2. Open `reading/books`. Dune is listed under Linked references. Open `reading`, which lists `books`.
+  3. Type `#idea`, then open the `idea` page.
+  4. Rename `reading/books` to `reading/novels`. Today's block now shows `[[reading/novels]]`.
+  5. Cmd-K, type `dune`, and the block is found. Type a new name and create a page from the palette.
+  6. On the Tasks screen, filter by `@home`.
+  7. Use `/move reading/novels` on a block. It moves there.
+
+## 06 — Dates, events and calendar
+
+- **Status**: planned
+- **Goal**: Dated tasks and events show where they belong.
+- **Scope**:
+  - `dates.js`: chrono-node plus the custom formats (§8.2).
+  - Date chip, with override and removal (`dateOverride`).
+  - Times.
+  - `o` events, with and without a time.
+  - Due dates on tasks. The Tasks screen groups by overdue, today, upcoming and undated.
+  - "Scheduled here" on day pages, and today's header (§8.10, items 2 only).
+  - Calendar screen with day, week and month views (§8.1).
+- **Out of scope**: `<`, month and future pages (07), recurrence (09).
+- **Demo**:
+  1. Type `o fri 14:30 dentist`. A chip shows the date of next Friday. The block stays on today's page.
+  2. Open Friday's page. The block is under Scheduled here and can be edited there.
+  3. The calendar week view shows the event.
+  4. Type `. march planning`, which chrono reads as a date. Remove the chip. The block has no date, and it stays undated after a reload.
+  5. Type `. 2027 Mar 14 renew passport`. The Tasks screen shows it under upcoming.
+  6. Using a fixed system date, an overdue task appears under overdue.
+
+## 07 — Future log and month pages
+
+- **Status**: planned
+- **Goal**: Plan beyond this month, BuJo-style.
+- **Scope**:
+  - `<` signifier: the date is required, and the chip opens straight away.
+  - Dates that are a month or a year.
+  - Month pages `YYYY-MM` and `future/YYYY`.
+  - Future Log screen, editable, with month sections plus "this year, no month" (§8.1).
+  - `/goal` adds a task to the current month page.
+  - "Scheduled here" on month and future pages.
+- **Out of scope**: carrying goals over to the next month (08).
+- **Demo**:
+  1. Type `< 2027 Mar call bank` on today's page. The Future Log for 2027 shows it under March.
+  2. Type a block directly in the Future Log, under "this year, no month". It is stored on `future/2027`.
+  3. `/goal read 2 books` appears on the current month page.
+  4. Open the month page for March 2027. The scheduled block is listed.
+
+## 08 — Migration
+
+- **Status**: planned
+- **Goal**: The daily and monthly BuJo migration ritual.
+- **Scope**:
+  - "Open from earlier" panel, with migrate (`>`), schedule (`<`), cancel (`~`) and "Migrate all".
+  - The panel also lists untyped blocks from the last 7 days (§8.6).
+  - Monthly variant on the month page.
+  - Start day (§8.10).
+- **Demo**:
+  1. With a fixed system date: leave 2 tasks open yesterday, then open today.
+  2. The panel lists both. Migrate one: the original shows `›`, and today has a copy with its open children.
+  3. Schedule the other to the next month: the chip opens straight away.
+  4. An untyped line from 3 days ago is listed. Make it a task.
+  5. Move the date to the 1st of the next month. The month page lists last month's open goals, and Start day offers the month migration.
+
+## 09 — Recurrence and routines
+
+- **Status**: planned
+- **Goal**: Repeating tasks, repeating events and daily routines.
+- **Scope**:
+  - `every` grammar and `recurrence.js`.
+  - Completing a recurring task creates the next occurrence, including open descendants (§8.4).
+  - Recurring events expanded in the Calendar.
+  - Routines (`o every day HH:MM`): a checklist in today's header, stored as `routine-check` records.
+- **Demo**:
+  1. Complete `. every 1w weekly review`, which has 2 sub-tasks. A new open occurrence is created for next week, with its sub-tasks open.
+  2. The calendar month view shows `o every month 14 rent` on the 14th of each month.
+  3. `o every day 07:00 walk` appears in today's routines. Tick it. Tomorrow, using a fixed date, it is unticked again.
+  4. Export. `meta/routine-checks/` contains the check.
+
+## 10 — Habits
+
+- **Status**: planned
+- **Goal**: Track habits by writing `=` lines.
+- **Scope**:
+  - Properties (`key:: value`) parsed and rendered as a table (§8.11).
+  - Habit pages `habits/<name>` (§8.8).
+  - `=` entries, with values parsed against the habit's params.
+  - `/habit` and `=` autocomplete.
+  - Warning plus "Create habit" for an unknown habit.
+  - Dashboard with Chart.js: day, week and month scales, goal line, volume, streaks.
+  - Habit chips in today's header.
+- **Demo**:
+  1. Create `habits/water` with `type:: quantified`, `params:: amount ml` and `goal:: 2000`.
+  2. Log `= water 250` three times today. The dashboard shows 750 for the day and the goal line.
+  3. Create `habits/read` as boolean. Its chip shows in today's header. Tap it, and `= read` is inserted.
+  4. `= workout 60x10` on a two-param habit charts volume 600.
+  5. `= unknownhabit` shows the warning and the "Create habit" button.
+
+## 11 — Timers
+
+- **Status**: planned
+- **Goal**: Pomodoro and meditation run inside the journal.
+- **Scope**:
+  - `timers.js`: state computed from timestamps.
+  - `/pomo` and `/med` turn the block into a timer block, shown inline with controls.
+  - Full-screen overlay with Wake Lock.
+  - Focus, break and long-break cycle, plus confirming the intention.
+  - Write-back: `Pomodoro: …` and `= pomodoro 1`, or `Meditation` and `= meditate N` (§8.9).
+  - At most one timer of each kind.
+  - Pomodoro and meditation settings in Settings.
+- **Demo**:
+  1. `/pomo 1 write spec`. A countdown runs inline. Keep typing other blocks while it runs.
+  2. Reload in the middle of the countdown. It resumes with the correct remaining time.
+  3. Open full screen, then close it again.
+  4. At the end, confirm the intention. Both blocks appear, and the habit dashboard counts 1.
+  5. Start a second `/pomo`. A prompt appears before the first is stopped.
+  6. `/med 1` completes on its own and writes its two blocks.
+
+---
+
+### MVP cut-over
+
+Slices 01–11 are done. Daily use on this computer moves to mindfullog, and `~/diary` stays only for the `/do*` skills. Before switching, do a manual run of every demo from 01–11 on the deployed site, and run an export, commit and import round trip.
+
+---
+
+## 12 — Vault
+
+- **Status**: planned
+- **Goal**: Data on disk is encrypted. Unlocking needs the passphrase only after logout or when the session expires.
+- **Scope**:
+  - Local passphrase setup, with PBKDF2 and the DEK wrapped.
+  - Lock screen, sessions, idle timeout setting, Log out (§5).
+  - Records encrypted with AES-GCM in `records`, with `id`, `type` and `hlc` kept in plaintext (§4.3).
+  - **One-time migration that encrypts the existing plaintext records in place** the first time a passphrase is set.
+  - Change passphrase. Reset node.
+- **Demo**:
+  1. On a node that already has data from the earlier slices, set a passphrase. Every record is now ciphertext in DevTools, and the pages still show.
+  2. Reload. No prompt appears (the session is active).
+  3. Log out. The lock screen appears. A wrong passphrase is rejected. The right one unlocks.
+  4. Set the timeout to 1 hour and move the clock forward. The node is locked.
+  5. Change the passphrase, then unlock with the new one.
+  6. Reset node, with the typed confirmation. The node is empty.
+
+## 13 — Pairing and sync
+
+- **Status**: planned
+- **Goal**: Two computers share one journal.
+- **Scope**:
+  - Create account. The account key is stored encrypted.
+  - HKDF room derivation (§6).
+  - Pairing code and the pairing protocol, including DTLS fingerprint binding (§6.1–6.2). This first requires checking the Trystero version, the relay option name and `getPeers()` (§13).
+  - Sync room: `hello`, `want`, `recs`; digest sync; live broadcast (§7.4).
+  - Merge with HLC and conflict blocks (§7.3).
+  - Tab leader via Web Locks and BroadcastChannel (§7.5).
+  - "Last synced" indicator.
+  - Import export on a fresh node creates an account (§9.2).
+  - Relay setting.
+- **Demo** (manual, two browser profiles; Playwright with two contexts where possible):
+  1. Profile A: create an account. Profile B: pair using A's code. B gets all of A's pages.
+  2. Type on A. It appears on B within seconds.
+  3. Take both offline. Edit different blocks on each, and the same block on both. Bring them back online. They converge, with one conflict block on both.
+  4. A wrong code fails, and the code can't be used again. An expired code fails.
+  5. Open two tabs on A. Only one tab joins the room. An edit in the other tab still reaches B.
+  6. A third profile imports A's export: it becomes a new, separate account.
+
+## 14 — Device management
+
+- **Status**: planned
+- **Goal**: Remove a lost device.
+- **Scope**:
+  - Devices page: list and rename.
+  - Rotate key (signed `rotate`).
+  - Remove device with a signed `wipe`.
+  - Old-room listeners, `rotated` prompt to pair again, best-effort wording in the UI (§6.3–6.5).
+- **Demo** (manual, three profiles A, B, C):
+  1. All three are paired. C goes offline.
+  2. On A, remove B while B is online. B is wiped and shows the removed message.
+  3. A and the other online nodes switch to the new room. C comes back online and is told to pair again. Its data is kept. C pairs again, and its offline edits merge.
+  4. Remove a device that is offline. It is wiped the next time it opens while A is online.
+
+## 15 — Contacts and vCard
+
+- **Status**: planned
+- **Goal**: An address book stored as pages.
+- **Scope**:
+  - `/contact` with the contact template.
+  - Validation badge for a contact that has no phone or email.
+  - vCard import (filling blanks only) and export (§8.11).
+- **Demo**:
+  1. `/contact Mahadev Electrician`. Fill in `phone::`. The properties table renders.
+  2. Import a `.vcf` holding 3 vCards. 3 pages are created under `contacts/`. Import it again with one changed email: only the blank fields are filled.
+  3. Export all contacts. The file opens in macOS Contacts.
+
+## 16 — Review, audit and notifications
+
+- **Status**: planned
+- **Goal**: A weekly or monthly look back, keeping the link graph tidy, and timely nudges.
+- **Scope**:
+  - `/review week` and `/review month` as an overlay (§8.13).
+  - `/audit` for orphans, links to empty pages, and shared-tag suggestions (§8.7).
+  - Opt-in local notifications when a timer ends, a summary when the app is opened or comes to the foreground, and when a timed event starts (§8.12).
+- **Demo**:
+  1. With seeded data, `/review week` shows the correct counts for tasks done, habit completion and the top tags.
+  2. `/audit` lists a seeded orphan page and a link to an empty page.
+  3. Turn notifications on. A one-minute `/pomo` raises a notification. Opening the app shows a summary of what is due today.
+
+## 17 — Phone
+
+- **Status**: planned
+- **Goal**: The phone works as a capture device and a second node.
+- **Scope**:
+  - Symbol toolbar above the keyboard (§8.1).
+  - Install prompt and instructions.
+  - `navigator.storage.persist()`.
+  - iOS specifics: safe areas, keyboard handling, behaviour when the app is in the background.
+  - Wording in Settings about notifications on phones.
+- **Demo** (manual, iPhone and desktop):
+  1. Install the PWA on an iPhone, and pair it with the desktop.
+  2. Capture `. call bank` using the toolbar. It syncs to the desktop while both apps are open.
+  3. Use it in airplane mode: the app works, and the change syncs when the phone is back online.
+  4. Indent and outdent using the toolbar buttons.
