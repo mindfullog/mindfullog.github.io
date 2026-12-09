@@ -2,7 +2,7 @@ import { createClock, compare } from './hlc.js';
 import { newPage, newBlock, editRecord, deleteRecord, pageId } from './records.js';
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
 import { renderMarkdown } from './markdown.js';
-import { pageHeading, orderAfter, sortBlocks, focusAfterDelete, keyAction, autosize, focusEditor } from './editor.js';
+import { pageHeading, orderAfter, sortBlocks, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime } from './editor.js';
 
 export function journalApp() {
     // Records live outside the reactive state: IndexedDB cannot clone Alpine proxies.
@@ -16,7 +16,7 @@ export function journalApp() {
     function addRow(order, record = null) {
         const key = `k${++lastKey}`;
         rows.set(key, { record, order });
-        return { key, text: record ? record.data.text : '' };
+        return { key, text: record ? record.data.text : '', time: record ? gutterTime(record.data.createdAt) : '' };
     }
 
     return {
@@ -100,10 +100,12 @@ export function journalApp() {
         flush(key, { force = false } = {}) {
             const row = rows.get(key);
             if (!row) return;
-            const text = this.blocks.find(block => block.key === key).text;
+            const block = this.blocks.find(other => other.key === key);
+            const text = block.text;
             if (!row.record) {
                 if (text === '' && !force) return;
                 row.record = newBlock({ pageId: page.id, parentId: null, order: row.order, text, createdAt: new Date().toISOString() }, clock.tick());
+                block.time = gutterTime(row.record.data.createdAt);
             } else if (row.record.data.text !== text) {
                 row.record = editRecord(row.record, { text }, clock.tick());
             } else {
