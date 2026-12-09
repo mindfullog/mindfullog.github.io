@@ -86,6 +86,7 @@
     .block-text { @apply block min-h-[2rem] w-full whitespace-pre-wrap break-words py-1 text-base leading-6; }
     .task-row { @apply flex items-start gap-2; }
     .task-page { @apply block pb-1 text-xs text-muted; }
+    .panel-action { @apply rounded-ctl border px-2 py-0.5 text-xs; }
     .outline-lead { @apply flex shrink-0 self-stretch; }
     .outline-guide { @apply ml-[7px] mr-2 shrink-0 border-l; }
     .drag-handle { @apply -mx-2 flex shrink-0 cursor-grab touch-none select-none self-stretch px-2; }

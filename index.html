@@ -41,6 +41,49 @@
                             </template>
                         </header>
                         <template x-if="isToday">
+                            <section class="mb-4" aria-labelledby="earlier-heading" data-testid="open-from-earlier" x-data="earlierPanel(heading.title)" x-show="tasks.length + notes.length > 0" @focusout.window.debounce.100ms="load()" @hashchange.window="load()">
+                                <div class="mb-2 flex flex-wrap items-center gap-2">
+                                    <h2 id="earlier-heading" class="text-lg font-bold">Open from earlier</h2>
+                                    <button type="button" class="panel-action" data-testid="migrate-all" x-show="tasks.length > 1" @click="migrateAll()">Migrate all</button>
+                                </div>
+                                <ul>
+                                    <template x-for="item in tasks" :key="item.key">
+                                        <li class="task-row" data-testid="earlier-task" :data-key="item.key">
+                                            <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span></span>
+                                            <div class="relative min-w-0 flex-1">
+                                                <div class="block-text block-view" @click="onViewClick(item, $event)" x-html="render(item)"></div>
+                                                <template x-if="dateEditKey === item.key">
+                                                    <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
+                                                        <input :type="dateEditType(item)" placeholder="YYYY-MM" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
+                                                        <button type="button" @click="removeDate(item)">Remove date</button>
+                                                    </div>
+                                                </template>
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <a class="task-page underline" data-testid="earlier-page" :href="item.href" x-text="item.title"></a>
+                                                    <button type="button" class="panel-action" data-testid="migrate" @click="migrate([item.key])">Migrate</button>
+                                                    <button type="button" class="panel-action" data-testid="schedule" data-schedule @click="schedule(item)">Schedule</button>
+                                                    <button type="button" class="panel-action" data-testid="cancel" @click="rewrite(item, '~')">Cancel</button>
+                                                </div>
+                                            </div>
+                                        </li>
+                                    </template>
+                                    <template x-for="item in notes" :key="item.key">
+                                        <li class="task-row" data-testid="earlier-note" :data-key="item.key">
+                                            <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span></span>
+                                            <div class="relative min-w-0 flex-1">
+                                                <div class="block-text block-view" x-html="render(item)"></div>
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <a class="task-page underline" data-testid="earlier-page" :href="item.href" x-text="item.title"></a>
+                                                    <button type="button" class="panel-action" data-testid="make-task" @click="rewrite(item, '.')">Task</button>
+                                                    <button type="button" class="panel-action" data-testid="keep-note" @click="keep(item)">Keep</button>
+                                                </div>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </section>
+                        </template>
+                        <template x-if="isToday">
                             <section class="mb-4" aria-labelledby="scheduled-heading" data-testid="scheduled-here" x-data="scheduledHere(heading.title)" x-show="items.length > 0" @hashchange.window="load()">
                                 <h2 id="scheduled-heading" class="mb-2 text-lg font-bold">Scheduled here</h2>
                                 <ul>
@@ -260,6 +303,49 @@
                             </ul>
                         </section>
                     </template>
+                </section>
+            </template>
+            <template x-for="shown in (current ? [current] : [])" :key="shown.n">
+                <section class="mb-4" aria-labelledby="page-earlier-heading" data-testid="open-from-earlier" x-data="earlierPanel(shown.title)" x-show="tasks.length + notes.length > 0">
+                    <div class="mb-2 flex flex-wrap items-center gap-2">
+                        <h2 id="page-earlier-heading" class="text-lg font-bold">Open from earlier</h2>
+                        <button type="button" class="panel-action" data-testid="migrate-all" x-show="tasks.length > 1" @click="migrateAll()">Migrate all</button>
+                    </div>
+                    <ul>
+                        <template x-for="item in tasks" :key="item.key">
+                            <li class="task-row" data-testid="earlier-task" :data-key="item.key">
+                                <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span></span>
+                                <div class="relative min-w-0 flex-1">
+                                    <div class="block-text block-view" @click="onViewClick(item, $event)" x-html="render(item)"></div>
+                                    <template x-if="dateEditKey === item.key">
+                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
+                                            <input :type="dateEditType(item)" placeholder="YYYY-MM" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
+                                            <button type="button" @click="removeDate(item)">Remove date</button>
+                                        </div>
+                                    </template>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <a class="task-page underline" data-testid="earlier-page" :href="item.href" x-text="item.title"></a>
+                                        <button type="button" class="panel-action" data-testid="migrate" @click="migrate([item.key])">Migrate</button>
+                                        <button type="button" class="panel-action" data-testid="schedule" data-schedule @click="schedule(item)">Schedule</button>
+                                        <button type="button" class="panel-action" data-testid="cancel" @click="rewrite(item, '~')">Cancel</button>
+                                    </div>
+                                </div>
+                            </li>
+                        </template>
+                        <template x-for="item in notes" :key="item.key">
+                            <li class="task-row" data-testid="earlier-note" :data-key="item.key">
+                                <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span></span>
+                                <div class="relative min-w-0 flex-1">
+                                    <div class="block-text block-view" x-html="render(item)"></div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <a class="task-page underline" data-testid="earlier-page" :href="item.href" x-text="item.title"></a>
+                                        <button type="button" class="panel-action" data-testid="make-task" @click="rewrite(item, '.')">Task</button>
+                                        <button type="button" class="panel-action" data-testid="keep-note" @click="keep(item)">Keep</button>
+                                    </div>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
                 </section>
             </template>
             <template x-for="shown in (current ? [current] : [])" :key="shown.n">
