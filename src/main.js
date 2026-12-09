@@ -7,6 +7,8 @@ import { shell } from './shell.js';
 import { tasksScreen } from './tasks.js';
 import { settingsScreen } from './export.js';
 import { pageScreen } from './page.js';
+import { allRecords } from './store.js';
+import { buildSearch } from './search.js';
 
 Alpine.data('journalApp', journalApp);
 Alpine.data('toastHost', toastHost);
@@ -19,4 +21,5 @@ Alpine.data('pageScreen', pageScreen);
 window.Alpine = Alpine;
 Alpine.start();
 
+allRecords().then(buildSearch, () => {});
 registerServiceWorker();

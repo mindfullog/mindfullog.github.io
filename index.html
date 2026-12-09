@@ -63,11 +63,11 @@
                                         </template>
                                         <template x-if="completion && focusedKey === block.key">
                                             <ul class="completion" role="listbox" aria-label="Suggestions" data-completion data-testid="completion" :style="completion.style">
-                                                <template x-for="(item, index) in completion.items" :key="item.name">
+                                                <template x-for="(item, index) in completion.items" :key="item.label">
                                                     <li class="completion-item" :class="{ 'completion-item-active': index === completion.index }" role="option" :aria-selected="index === completion.index"
                                                         @mousedown.prevent @click="pickCompletion(block, index, $event)">
                                                         <span class="completion-glyph" aria-hidden="true" x-text="item.glyph"></span>
-                                                        <span x-text="'/' + item.name"></span>
+                                                        <span x-text="item.label"></span>
                                                     </li>
                                                 </template>
                                             </ul>
@@ -117,11 +117,11 @@
                             </template>
                             <template x-if="completion && focusedKey === item.key">
                                 <ul class="completion" role="listbox" aria-label="Suggestions" data-completion data-testid="completion" :style="completion.style">
-                                    <template x-for="(option, index) in completion.items" :key="option.name">
+                                    <template x-for="(option, index) in completion.items" :key="option.label">
                                         <li class="completion-item" :class="{ 'completion-item-active': index === completion.index }" role="option" :aria-selected="index === completion.index"
                                             @mousedown.prevent @click="pickCompletion(item, index, $event)">
                                             <span class="completion-glyph" aria-hidden="true" x-text="option.glyph"></span>
-                                            <span x-text="'/' + option.name"></span>
+                                            <span x-text="option.label"></span>
                                         </li>
                                     </template>
                                 </ul>
@@ -173,11 +173,11 @@
                                     </template>
                                     <template x-if="completion && focusedKey === block.key">
                                         <ul class="completion" role="listbox" aria-label="Suggestions" data-completion data-testid="completion" :style="completion.style">
-                                            <template x-for="(item, index) in completion.items" :key="item.name">
+                                            <template x-for="(item, index) in completion.items" :key="item.label">
                                                 <li class="completion-item" :class="{ 'completion-item-active': index === completion.index }" role="option" :aria-selected="index === completion.index"
                                                     @mousedown.prevent @click="pickCompletion(block, index, $event)">
                                                     <span class="completion-glyph" aria-hidden="true" x-text="item.glyph"></span>
-                                                    <span x-text="'/' + item.name"></span>
+                                                    <span x-text="item.label"></span>
                                                 </li>
                                             </template>
                                         </ul>

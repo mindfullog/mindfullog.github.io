@@ -63,6 +63,7 @@ test('slice 05: a #tag is a link to the same page as [[tag]], and a title with s
     await page.goto('/');
     await expect(page.locator('textarea')).toBeFocused();
     await page.keyboard.type('try #idea');
+    await page.keyboard.press('Escape');
     await page.keyboard.press('Enter');
     await page.keyboard.type('and #[[big idea]] with [[Idea]]');
     await page.keyboard.press('Enter');
