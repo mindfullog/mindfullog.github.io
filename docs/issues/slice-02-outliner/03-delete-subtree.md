@@ -1,7 +1,7 @@
 # 03 — Delete a subtree
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -15,9 +15,9 @@ Collecting the descendants is a pure function in `outline.js` with unit tests.
 
 ## Acceptance criteria
 
-- [ ] Unit tests for collecting descendants at several depths.
-- [ ] By hand: deleting a parent removes its children, and they stay gone after a reload.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit tests for collecting descendants at several depths.
+- [x] By hand: deleting a parent removes its children, and they stay gone after a reload. (Verified by e2e, not by hand.)
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 

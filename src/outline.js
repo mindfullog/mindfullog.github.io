@@ -112,3 +112,17 @@ export function visibleOrder(blocks) {
     walk(buildTree(blocks), 0);
     return out;
 }
+
+export function descendantIds(blocks, id) {
+    const found = locate(buildTree(blocks), id);
+    if (!found) return [];
+    const out = [];
+    const walk = nodes => {
+        for (const node of nodes) {
+            out.push(node.block.id);
+            walk(node.children);
+        }
+    };
+    walk(found.siblings[found.index].children);
+    return out;
+}

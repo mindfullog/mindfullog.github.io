@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTree, visibleOrder, indent, outdent, placeAfter, moveUp, moveDown } from '../src/outline.js';
+import { buildTree, visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds } from '../src/outline.js';
 import { orderBetween } from '../src/records.js';
 
 let tick = 0;
@@ -213,4 +213,31 @@ test('moving a block with children changes only its own order, so the subtree co
     const to = moveDown(blocks, 'a');
     const moved = blocks.map(item => (item.id === 'a' ? { ...item, data: { ...item.data, ...to } } : item));
     assert.deepEqual(shape(buildTree(moved)), ['b', ['a', ['k']]]);
+});
+
+test('descendantIds lists every descendant at all depths, and not the block itself or its siblings', () => {
+    const blocks = [
+        block('a', null, 'b'),
+        block('a1', 'a', 'b'),
+        block('a1x', 'a1', 'b'),
+        block('a1x1', 'a1x', 'b'),
+        block('a2', 'a', 'c'),
+        block('b', null, 'c'),
+        block('b1', 'b', 'b'),
+    ];
+    assert.deepEqual(descendantIds(blocks, 'a').sort(), ['a1', 'a1x', 'a1x1', 'a2']);
+    assert.deepEqual(descendantIds(blocks, 'a1'), ['a1x', 'a1x1']);
+    assert.deepEqual(descendantIds(blocks, 'b'), ['b1']);
+});
+
+test('descendantIds is empty for a leaf and for an unknown block', () => {
+    const blocks = [block('a', null, 'b'), block('a1', 'a', 'b')];
+    assert.deepEqual(descendantIds(blocks, 'a1'), []);
+    assert.deepEqual(descendantIds(blocks, 'nope'), []);
+});
+
+test('descendantIds follows the repaired tree: a child of a missing parent is not under anything', () => {
+    const blocks = [block('a', null, 'b'), block('x', 'gone', 'b'), block('y', 'x', 'b')];
+    assert.deepEqual(descendantIds(blocks, 'a'), []);
+    assert.deepEqual(descendantIds(blocks, 'x'), ['y']);
 });
