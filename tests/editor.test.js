@@ -100,3 +100,17 @@ test('gutterTime is empty for a missing or unparseable timestamp', () => {
     assert.equal(gutterTime(undefined), '');
     assert.equal(gutterTime('x'), '');
 });
+
+test('keyAction maps Cmd-Z and Ctrl-Z to undo, and Shift with either to redo', () => {
+    assert.equal(keyAction({ key: 'z', metaKey: true }, 'x'), 'undo');
+    assert.equal(keyAction({ key: 'z', ctrlKey: true }, 'x'), 'undo');
+    assert.equal(keyAction({ key: 'Z', metaKey: true, shiftKey: true }, 'x'), 'redo');
+    assert.equal(keyAction({ key: 'Z', ctrlKey: true, shiftKey: true }, ''), 'redo');
+});
+
+test('keyAction leaves Z alone without Cmd or Ctrl, with Alt, or during IME composition', () => {
+    assert.equal(keyAction({ key: 'z' }, 'x'), null);
+    assert.equal(keyAction({ key: 'Z', shiftKey: true }, 'x'), null);
+    assert.equal(keyAction({ key: 'z', metaKey: true, altKey: true }, 'x'), null);
+    assert.equal(keyAction({ key: 'z', metaKey: true, isComposing: true }, 'x'), null);
+});
