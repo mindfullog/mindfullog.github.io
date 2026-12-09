@@ -1,7 +1,7 @@
 # 05 — Undo and redo
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -20,9 +20,9 @@ The stack logic (push, group, undo, redo, which records to write) is a pure modu
 
 ## Acceptance criteria
 
-- [ ] Unit tests for grouping, undo, redo, redo cleared by a new step, and undo of a subtree delete.
-- [ ] By hand: delete a parent, undo (children are back), redo (gone again); undo an indent and a move.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit tests for grouping, undo, redo, redo cleared by a new step, and undo of a subtree delete.
+- [x] By hand: delete a parent, undo (children are back), redo (gone again); undo an indent and a move. (Verified by e2e, not by hand.)
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
