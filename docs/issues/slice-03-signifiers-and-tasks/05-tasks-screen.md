@@ -1,7 +1,7 @@
 # 05 — Tasks screen
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -19,10 +19,10 @@ A second screen listing every open task from every page.
 
 ## Acceptance criteria
 
-- [ ] `views.js` unit tests: includes `.` only (not notes, `x`, `>`, `~`), includes nested sub-tasks, excludes deleted blocks and blocks on deleted pages, ordering.
-- [ ] Open tasks typed today and yesterday (fixed system date) both appear; a done one does not.
-- [ ] Switching Journal ↔ Tasks keeps Journal edits; reload on the Tasks route opens Tasks; works offline.
-- [ ] `npm test` and `npm run e2e` pass, desktop and 390px.
+- [x] `views.js` unit tests: includes `.` only (not notes, `x`, `>`, `~`), includes nested sub-tasks, excludes deleted blocks and blocks on deleted pages, ordering.
+- [x] Open tasks typed today and yesterday (fixed system date) both appear; a done one does not.
+- [x] Switching Journal ↔ Tasks keeps Journal edits; reload on the Tasks route opens Tasks; works offline.
+- [x] `npm test` and `npm run e2e` pass, desktop and 390px.
 
 ## Blocked by
 

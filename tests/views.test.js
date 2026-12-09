@@ -1,0 +1,83 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openTasks } from '../src/views.js';
+
+let tick = 0;
+const hlc = () => `${String(1000 + ++tick).padStart(13, '0')}-0000-dev`;
+const page = (title, kind = 'journal', deleted = false) => ({ id: `page:${title.toLowerCase()}`, type: 'page', hlc: hlc(), deleted, data: deleted ? {} : { title, kind, createdAt: '2026-06-15T09:00:00.000Z' } });
+const block = (id, pageTitle, text, order = 'b', parentId = null, deleted = false) => ({
+    id,
+    type: 'block',
+    hlc: hlc(),
+    deleted,
+    data: deleted ? {} : { pageId: `page:${pageTitle.toLowerCase()}`, parentId, order, text, createdAt: '2026-06-15T09:00:00.000Z' },
+});
+const ids = items => items.map(item => item.block.id);
+
+test('openTasks includes blocks whose signifier is "." and no other', () => {
+    const blocks = [
+        block('task', '2026-06-15', '. buy milk', 'b'),
+        block('note', '2026-06-15', 'a thought', 'c'),
+        block('forced', '2026-06-15', '- . not a task', 'd'),
+        block('done', '2026-06-15', 'x buy bread', 'e'),
+        block('moved', '2026-06-15', '> later', 'f'),
+        block('cancelled', '2026-06-15', '~ nope', 'g'),
+        block('event', '2026-06-15', 'o party', 'h'),
+        block('idea', '2026-06-15', '! idea', 'i'),
+        block('star', '2026-06-15', '* . call bank', 'j'),
+    ];
+    assert.deepEqual(ids(openTasks(blocks, [page('2026-06-15')])), ['task', 'star']);
+});
+
+test('openTasks pairs each task with the page it lives on', () => {
+    const journal = page('2026-06-15');
+    const [item] = openTasks([block('t', '2026-06-15', '. a')], [journal]);
+    assert.equal(item.block.id, 't');
+    assert.equal(item.page, journal);
+});
+
+test('openTasks includes sub-tasks under any parent, in outline order', () => {
+    const blocks = [
+        block('after', '2026-06-15', '. last', 'd'),
+        block('child', '2026-06-15', '. child', 'b', 'parent'),
+        block('note-child', '2026-06-15', 'plain', 'c', 'parent'),
+        block('grandchild', '2026-06-15', '. grandchild', 'b', 'child'),
+        block('parent', '2026-06-15', 'project', 'b'),
+        block('sibling-task', '2026-06-15', '. sibling', 'c'),
+        block('under-note', '2026-06-15', '. under note', 'b', 'note-child'),
+    ];
+    assert.deepEqual(ids(openTasks(blocks, [page('2026-06-15')])), ['child', 'grandchild', 'under-note', 'sibling-task', 'after']);
+});
+
+test('openTasks leaves out deleted blocks and blocks on deleted or unknown pages', () => {
+    const blocks = [
+        block('live', '2026-06-15', '. live'),
+        block('gone', '2026-06-15', '. gone', 'c', null, true),
+        block('on-dead', '2026-06-14', '. on dead page'),
+        block('orphan', '2026-06-13', '. no page record'),
+    ];
+    const pages = [page('2026-06-15'), page('2026-06-14', 'journal', true)];
+    assert.deepEqual(ids(openTasks(blocks, pages)), ['live']);
+});
+
+test('openTasks lists journal days newest first, then the other pages by title', () => {
+    const blocks = [
+        block('older', '2026-06-10', '. older'),
+        block('zeta', 'Zeta', '. zeta'),
+        block('newer', '2026-06-15', '. newer'),
+        block('alpha', 'alpha', '. alpha'),
+        block('month', '2026-06', '. month'),
+    ];
+    const pages = [page('2026-06-10'), page('Zeta', 'named'), page('2026-06-15'), page('alpha', 'named'), page('2026-06', 'month')];
+    assert.deepEqual(ids(openTasks(blocks, pages)), ['newer', 'older', 'month', 'alpha', 'zeta']);
+});
+
+test('openTasks keeps outline order within each page', () => {
+    const blocks = [
+        block('b2', '2026-06-15', '. two', 'c'),
+        block('a1', '2026-06-14', '. one', 'b'),
+        block('b1', '2026-06-15', '. one', 'b'),
+        block('a2', '2026-06-14', '. two', 'c'),
+    ];
+    assert.deepEqual(ids(openTasks(blocks, [page('2026-06-14'), page('2026-06-15')])), ['b1', 'b2', 'a1', 'a2']);
+});

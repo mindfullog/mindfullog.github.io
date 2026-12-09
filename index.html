@@ -11,12 +11,12 @@
     <script type="module" src="src/main.js"></script>
 </head>
 <body>
-    <div class="desk:pl-56" x-data="journalFeed">
+    <div class="desk:pl-56" x-data="shell">
         <nav class="app-nav" aria-label="Main">
             <span class="app-name">Mindfullog</span>
             <ul class="app-nav-list">
-                <li><a class="nav-item nav-item-current" href="./" aria-current="page">Journal</a></li>
-                <li><span class="nav-item nav-item-off" aria-disabled="true">Tasks</span></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'journal' }" href="#/" :aria-current="screen === 'journal' ? 'page' : null">Journal</a></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'tasks' }" href="#/tasks" :aria-current="screen === 'tasks' ? 'page' : null">Tasks</a></li>
                 <li><span class="nav-item nav-item-off" aria-disabled="true">Calendar</span></li>
                 <li><span class="nav-item nav-item-off" aria-disabled="true">Future</span></li>
                 <li class="desk:hidden"><span class="nav-item nav-item-off" aria-disabled="true">More</span></li>
@@ -24,64 +24,90 @@
                 <li class="hidden desk:block"><span class="nav-item nav-item-off" aria-disabled="true">Settings</span></li>
             </ul>
         </nav>
-        <main class="app-main" @page-ready="start()">
-            <template x-for="day in days" :key="day.title">
-                <section data-testid="day" :data-title="day.title" class="mb-8" x-data="journalApp(day)">
-                    <header class="mb-4">
-                        <template x-if="isToday">
-                            <h1 class="text-2xl font-bold" x-text="heading.title"></h1>
-                        </template>
-                        <template x-if="!isToday">
-                            <h2 class="text-2xl font-bold" x-text="heading.title"></h2>
-                        </template>
-                        <p class="text-muted" data-testid="weekday" x-text="heading.weekday"></p>
-                        <template x-if="saveError">
-                            <p class="mt-2 inline-block rounded-ctl bg-danger-soft px-2 py-1 text-sm text-danger" role="alert" data-testid="save-error">Not saved</p>
-                        </template>
-                    </header>
-                    <ul>
-                        <template x-for="block in blocks" :key="block.key">
-                            <li class="block-row" data-testid="block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time" :data-sig="signifier(block.text)">
-                                <span class="outline-lead" aria-hidden="true">
-                                    <template x-for="level in block.depth" :key="level">
-                                        <span class="outline-guide"></span>
-                                    </template>
-                                    <span class="drag-handle" data-drag-handle data-testid="drag-handle">
+        <div x-data="journalFeed" x-show="screen === 'journal'">
+            <main class="app-main" @page-ready="start()">
+                <template x-for="day in days" :key="day.title">
+                    <section data-testid="day" :data-title="day.title" class="mb-8" x-data="journalApp(day)">
+                        <header class="mb-4">
+                            <template x-if="isToday">
+                                <h1 class="text-2xl font-bold" x-text="heading.title"></h1>
+                            </template>
+                            <template x-if="!isToday">
+                                <h2 class="text-2xl font-bold" x-text="heading.title"></h2>
+                            </template>
+                            <p class="text-muted" data-testid="weekday" x-text="heading.weekday"></p>
+                            <template x-if="saveError">
+                                <p class="mt-2 inline-block rounded-ctl bg-danger-soft px-2 py-1 text-sm text-danger" role="alert" data-testid="save-error">Not saved</p>
+                            </template>
+                        </header>
+                        <ul>
+                            <template x-for="block in blocks" :key="block.key">
+                                <li class="block-row" data-testid="block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time" :data-sig="signifier(block.text)">
+                                    <span class="outline-lead" aria-hidden="true">
+                                        <template x-for="level in block.depth" :key="level">
+                                            <span class="outline-guide"></span>
+                                        </template>
+                                        <span class="drag-handle" data-drag-handle data-testid="drag-handle">
+                                            <template x-if="focusedKey === block.key">
+                                                <span class="outline-bullet"></span>
+                                            </template>
+                                            <template x-if="focusedKey !== block.key">
+                                                <span class="glyph" data-testid="glyph" :data-glyph="glyph(block.text)"></span>
+                                            </template>
+                                        </span>
+                                    </span>
+                                    <div class="relative min-w-0 flex-1">
                                         <template x-if="focusedKey === block.key">
-                                            <span class="outline-bullet"></span>
+                                            <textarea class="block-text" rows="1" aria-label="Block" :value="block.text" x-init="editorReady($el)"
+                                                @input="onInput(block, $event)" @blur="flush(block.key); closeCompletion()" @keydown="onKeydown(block, $event)"
+                                                @keyup="syncCompletion($event.target)" @click="syncCompletion($event.target)"></textarea>
+                                        </template>
+                                        <template x-if="completion && focusedKey === block.key">
+                                            <ul class="completion" role="listbox" aria-label="Suggestions" data-completion data-testid="completion" :style="completion.style">
+                                                <template x-for="(item, index) in completion.items" :key="item.name">
+                                                    <li class="completion-item" :class="{ 'completion-item-active': index === completion.index }" role="option" :aria-selected="index === completion.index"
+                                                        @mousedown.prevent @click="pickCompletion(block, index, $event)">
+                                                        <span class="completion-glyph" aria-hidden="true" x-text="item.glyph"></span>
+                                                        <span x-text="'/' + item.name"></span>
+                                                    </li>
+                                                </template>
+                                            </ul>
                                         </template>
                                         <template x-if="focusedKey !== block.key">
-                                            <span class="glyph" data-testid="glyph" :data-glyph="glyph(block.text)"></span>
+                                            <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block.text)"></div>
                                         </template>
-                                    </span>
-                                </span>
-                                <div class="relative min-w-0 flex-1">
-                                    <template x-if="focusedKey === block.key">
-                                        <textarea class="block-text" rows="1" aria-label="Block" :value="block.text" x-init="editorReady($el)"
-                                            @input="onInput(block, $event)" @blur="flush(block.key); closeCompletion()" @keydown="onKeydown(block, $event)"
-                                            @keyup="syncCompletion($event.target)" @click="syncCompletion($event.target)"></textarea>
-                                    </template>
-                                    <template x-if="completion && focusedKey === block.key">
-                                        <ul class="completion" role="listbox" aria-label="Suggestions" data-completion data-testid="completion" :style="completion.style">
-                                            <template x-for="(item, index) in completion.items" :key="item.name">
-                                                <li class="completion-item" :class="{ 'completion-item-active': index === completion.index }" role="option" :aria-selected="index === completion.index"
-                                                    @mousedown.prevent @click="pickCompletion(block, index, $event)">
-                                                    <span class="completion-glyph" aria-hidden="true" x-text="item.glyph"></span>
-                                                    <span x-text="'/' + item.name"></span>
-                                                </li>
-                                            </template>
-                                        </ul>
-                                    </template>
-                                    <template x-if="focusedKey !== block.key">
-                                        <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block.text)"></div>
-                                    </template>
-                                </div>
-                            </li>
-                        </template>
-                    </ul>
-                </section>
-            </template>
-            <div x-show="!exhausted" x-init="watch($el)" aria-hidden="true"></div>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </section>
+                </template>
+                <div x-show="!exhausted" x-init="watch($el)" aria-hidden="true"></div>
+            </main>
+        </div>
+        <main class="app-main" x-data="tasksScreen" x-show="screen === 'tasks'" data-testid="tasks-screen">
+            <header class="mb-4">
+                <h1 class="text-2xl font-bold">Tasks</h1>
+            </header>
+            <p class="text-muted" data-testid="tasks-empty" x-show="loaded && items.length === 0">No open tasks.</p>
+            <ul>
+                <template x-for="item in items" :key="item.id">
+                    <li class="task-row" data-testid="task" :data-key="item.id">
+                        <span class="outline-lead" aria-hidden="true">
+                            <span class="glyph" data-testid="glyph" :data-glyph="item.glyph"></span>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <div class="block-text block-view" x-html="item.html"></div>
+                            <template x-if="item.href">
+                                <a class="task-page underline" data-testid="task-page" :href="item.href" x-text="item.title"></a>
+                            </template>
+                            <template x-if="!item.href">
+                                <span class="task-page" data-testid="task-page" x-text="item.title"></span>
+                            </template>
+                        </div>
+                    </li>
+                </template>
+            </ul>
         </main>
     </div>
 </body>
