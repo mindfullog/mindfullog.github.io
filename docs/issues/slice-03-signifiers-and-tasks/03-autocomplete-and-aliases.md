@@ -1,7 +1,7 @@
 # 03 — Autocomplete and `/` aliases
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -22,11 +22,11 @@ The single autocomplete mechanism from SPEC §8.3, wired to its first trigger: `
 
 ## Acceptance criteria
 
-- [ ] Unit tests: trigger detection (start of line, after space, not inside a word), query extraction, alias rewrite of each signifier including priority.
-- [ ] Type `/`, choose "task" with ↑/↓ + Enter: the line becomes `. ` and no new block is created. Same with Tab and with a typed query `/ta`.
-- [ ] Esc closes the popup; `a/b` does not open it; Cmd-Z after accepting restores `/ta` text, not an empty block.
-- [ ] Popup is visible and usable at 390px.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit tests: trigger detection (start of line, after space, not inside a word), query extraction, alias rewrite of each signifier including priority.
+- [x] Type `/`, choose "task" with ↑/↓ + Enter: the line becomes `. ` and no new block is created. Same with Tab and with a typed query `/ta`.
+- [x] Esc closes the popup; `a/b` does not open it; Cmd-Z after accepting restores `/ta` text, not an empty block.
+- [x] Popup is visible and usable at 390px.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 

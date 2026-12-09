@@ -28,12 +28,14 @@ export function remember(record) {
     latest.set(record.id, record);
 }
 
-// sameBlock: the block that is taking focus already had it on `handle`. Moving focus ends the run of typing in the undo stack.
+// sameBlock: the block that is taking focus already had it on `handle`. Moving focus ends the run of typing in the undo
+// stack. Returns whether focus moved.
 export function takeFocus(handle, sameBlock) {
     const moved = active !== handle || !sameBlock;
     if (active && active !== handle) active.release();
     active = handle;
     if (moved) history.seal();
+    return moved;
 }
 
 // Returns save(record): it writes in the background, because the editor does not await writes, and reports whether

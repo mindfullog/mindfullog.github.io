@@ -1,7 +1,7 @@
 # 04 — Complete a parent with open sub-tasks
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -20,11 +20,11 @@ Completing a parent task that has open descendant tasks goes ahead, then offers 
 
 ## Acceptance criteria
 
-- [ ] Unit test: open-descendant count ignores notes, done tasks and deleted blocks; counts nested levels.
-- [ ] Parent with 2 open sub-tasks: Cmd-Enter → parent `×`, toast reads "2 open sub-tasks"; "Complete them too" → both `×`; Cmd-Z reopens both sub-tasks only.
-- [ ] "Undo" on the toast reopens the parent.
-- [ ] Parent with no open sub-tasks shows no toast.
-- [ ] `npm test` and `npm run e2e` pass, desktop and 390px.
+- [x] Unit test: open-descendant count ignores notes, done tasks and deleted blocks; counts nested levels.
+- [x] Parent with 2 open sub-tasks: Cmd-Enter → parent `×`, toast reads "2 open sub-tasks"; "Complete them too" → both `×`; Cmd-Z reopens both sub-tasks only.
+- [x] "Undo" on the toast reopens the parent.
+- [x] Parent with no open sub-tasks shows no toast.
+- [x] `npm test` and `npm run e2e` pass, desktop and 390px.
 
 ## Blocked by
 

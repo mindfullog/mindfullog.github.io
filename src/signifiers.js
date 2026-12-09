@@ -1,3 +1,5 @@
+import { descendantIds } from './outline.js';
+
 const SIGNIFIERS = '-.x>~o!';
 
 // What a block shows in its bullet position when it has no focus. A cancelled block keeps the task bullet and is struck through by its style.
@@ -28,12 +30,23 @@ export function withSignifier(text, signifier) {
     return bare.priority === priority && bare.signifier === '-' && bare.rest === rest ? `${prefix}${rest}` : `${prefix}- ${rest}`;
 }
 
+// Adds or removes the leading star and leaves everything else as it is.
+export function togglePriority(text) {
+    return parse(text).priority ? text.slice(2) : `* ${text}`;
+}
+
 // Open and done tasks swap places; every other kind of block has nothing to toggle and gives null.
 export function toggleTask(text) {
     const { signifier } = parse(text);
     if (signifier === '.') return withSignifier(text, 'x');
     if (signifier === 'x') return withSignifier(text, '.');
     return null;
+}
+
+// Ids of the open tasks (`.`) anywhere below block `id`, in outline order. `blocks` are records with the text in `data`.
+export function openSubtasks(blocks, id) {
+    const text = new Map(blocks.map(block => [block.id, block.data.text]));
+    return descendantIds(blocks, id).filter(below => parse(text.get(below)).signifier === '.');
 }
 
 // A block with a signifier and nothing else, such as `. ` or `* . `: Enter on it ends a run of tasks.

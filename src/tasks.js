@@ -134,6 +134,7 @@ export function tasksScreen() {
 
         // Every edit is a new version of the block record, put on the undo stack and shown on the other screens.
         commit(changes, group = null) {
+            this.$dispatch('toast-dismiss');
             session.commit(record => persist(record), changes, group);
             const written = changes.map(([, after]) => after);
             written.forEach(record => blocks.set(record.id, record));
@@ -161,7 +162,12 @@ export function tasksScreen() {
             event.preventDefault();
             if (action === 'toggleTask') this.rewrite(item, event.target, toggleTask(event.target.value));
             else if (action === 'deleteBlock') this.remove(item);
-            else if (action === 'undo' || action === 'redo') session.travel(action, clock, record => persist(record));
+            else if (action === 'undo' || action === 'redo') this.travel(action);
+        },
+
+        travel(direction) {
+            this.$dispatch('toast-dismiss');
+            session.travel(direction, clock, record => persist(record));
         },
 
         rewrite(item, textarea, text) {

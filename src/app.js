@@ -2,8 +2,8 @@ import { compare } from './hlc.js';
 import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './records.js';
 import { getRecord, blocksOfPage } from './store.js';
 import { renderMarkdown } from './markdown.js';
-import { parse, withSignifier, toggleTask, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
-import { orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
+import { parse, withSignifier, toggleTask, openSubtasks, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
+import { orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret, detectTrigger, suggest, accept, completionKey, moveSelection, caretPlacement } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
 import * as session from './session.js';
@@ -17,6 +17,8 @@ export function journalApp(day) {
     let lastKey = 0;
     let handle;
     let persist;
+    // Where the trigger was when Escape closed the popup: it stays closed until that trigger is gone.
+    let dismissed = null;
 
     function addRow({ order, parentId }, record = null) {
         const key = `k${++lastKey}`;
@@ -28,12 +30,19 @@ export function journalApp(day) {
         return [...rows.values()].map(row => ({ id: row.id, hlc: row.record ? row.record.hlc : '', deleted: false, data: { parentId: row.parentId, order: row.order } }));
     }
 
+    // The outline with the text on screen, which for the focused block is ahead of its record.
+    function textedOutline(blocks) {
+        const textOf = new Map(blocks.map(block => [block.key, block.text]));
+        return [...rows].map(([key, row]) => ({ id: row.id, hlc: row.record ? row.record.hlc : '', deleted: false, data: { parentId: row.parentId, order: row.order, text: textOf.get(key) ?? '' } }));
+    }
+
     return {
         heading: { title: day.title, weekday: day.weekday },
         isToday: Boolean(day.today),
         blocks: [],
         focusedKey: null,
         saveError: false,
+        completion: null,
 
         async init() {
             persist = session.writer(failing => { this.saveError = failing; });
@@ -109,8 +118,9 @@ export function journalApp(day) {
         },
 
         setFocus(key, caret = 'end', { tidy = true } = {}) {
-            session.takeFocus(handle, this.focusedKey === key);
+            const moved = session.takeFocus(handle, this.focusedKey === key);
             const previous = this.focusedKey;
+            if (moved) this.completion = null;
             wantedCaret = caret;
             this.focusedKey = key;
             if (tidy && previous !== null && previous !== key) this.leave(previous);
@@ -118,15 +128,22 @@ export function journalApp(day) {
 
         // Every edit to a block record goes through here: it is saved and put on the undo stack as one step.
         commit(changes, group = null) {
+            if (changes.length === 0) return;
+            this.$dispatch('toast-dismiss');
             session.commit(record => this.save(record), changes, group);
         },
 
         undo() {
-            session.travel('undo', clock, record => this.save(record));
+            this.travel('undo');
         },
 
         redo() {
-            session.travel('redo', clock, record => this.save(record));
+            this.travel('redo');
+        },
+
+        travel(direction) {
+            this.$dispatch('toast-dismiss');
+            session.travel(direction, clock, record => this.save(record));
         },
 
         // Shows the records of an undo or redo that belong to this page: rows are removed, updated or brought back.
@@ -222,9 +239,54 @@ export function journalApp(day) {
             block.text = event.target.value;
             autosize(event.target);
             this.flush(block.key);
+            this.syncCompletion(event.target);
+        },
+
+        // Opens, updates or closes the popup from the text before the caret. Runs on input and whenever the caret may have moved.
+        syncCompletion(textarea) {
+            const caret = textarea.selectionStart;
+            const trigger = textarea.selectionEnd === caret ? detectTrigger(textarea.value.slice(0, caret)) : null;
+            if (!trigger) dismissed = null;
+            const items = trigger && trigger.start !== dismissed ? suggest(trigger.mode, trigger.query) : [];
+            if (items.length === 0) {
+                this.completion = null;
+                return;
+            }
+            const same = this.completion?.start === trigger.start && this.completion.query === trigger.query;
+            this.completion = { ...trigger, items, index: same ? this.completion.index : 0, style: caretPlacement(textarea, caret, items.length) };
+        },
+
+        closeCompletion({ dismiss = false } = {}) {
+            if (dismiss) dismissed = this.completion.start;
+            this.completion = null;
+        },
+
+        onCompletionKey(block, key, textarea) {
+            if (key === 'accept') return this.acceptCompletion(block, textarea);
+            if (key === 'close') return this.closeCompletion({ dismiss: true });
+            this.completion.index = moveSelection(this.completion.index, this.completion.items.length, key === 'next' ? 1 : -1);
+            this.$nextTick(() => this.$root.querySelector('[data-completion] [aria-selected=true]')?.scrollIntoView({ block: 'nearest' }));
+        },
+
+        acceptCompletion(block, textarea, index = this.completion.index) {
+            const { items, ...trigger } = this.completion;
+            const result = accept(textarea.value, trigger, textarea.selectionStart, items[index]);
+            this.completion = null;
+            this.rewrite(block, textarea, result.text);
+            textarea.setSelectionRange(result.caret, result.caret);
+        },
+
+        pickCompletion(block, index, event) {
+            this.acceptCompletion(block, event.target.closest('[data-key]').querySelector('textarea'), index);
         },
 
         onKeydown(block, event) {
+            const completing = this.completion ? completionKey(event) : null;
+            if (completing) {
+                event.preventDefault();
+                this.onCompletionKey(block, completing, event.target);
+                return;
+            }
             const action = keyAction(event, event.target.value);
             if (action === 'newBlock') {
                 event.preventDefault();
@@ -234,7 +296,9 @@ export function journalApp(day) {
                 this.insertBelow(block, withSignifier('', '.'));
             } else if (action === 'toggleTask') {
                 event.preventDefault();
-                this.rewrite(block, event.target, toggleTask(event.target.value), { stateAt: new Date().toISOString() });
+                const text = toggleTask(event.target.value);
+                this.rewrite(block, event.target, text, { stateAt: new Date().toISOString() });
+                if (parse(text).signifier === 'x') this.offerSubtasks(block);
             } else if (action === 'clearSignifier') {
                 event.preventDefault();
                 this.rewrite(block, event.target, '');
@@ -273,6 +337,36 @@ export function journalApp(day) {
             autosize(textarea);
             row.record = editRecord(before, { text, ...fields }, clock.tick());
             this.commit([[before, row.record]]);
+        },
+
+        // A parent was just completed: when tasks below it are still open, a toast offers to complete them too.
+        offerSubtasks(block) {
+            const ids = openSubtasks(textedOutline(this.blocks), rows.get(block.key).id);
+            if (ids.length === 0) return;
+            this.$dispatch('toast', {
+                message: `${ids.length} open sub-task${ids.length === 1 ? '' : 's'}`,
+                actions: [
+                    { label: 'Complete them too', run: () => this.completeAll(ids, block.key) },
+                    { label: 'Undo', run: () => this.undo() },
+                ],
+            });
+        },
+
+        // Every task in `ids` becomes done as one undo step; focus goes back to the parent so Cmd-Z works at once.
+        completeAll(ids, parentKey) {
+            const stateAt = new Date().toISOString();
+            const changes = [];
+            for (const [key, row] of rows) {
+                if (!ids.includes(row.id) || !row.record) continue;
+                const before = row.record;
+                const text = toggleTask(before.data.text);
+                if (text === null) continue;
+                row.record = editRecord(before, { text, stateAt }, clock.tick());
+                this.blocks.find(block => block.key === key).text = text;
+                changes.push([before, row.record]);
+            }
+            this.commit(changes);
+            this.focusOn(parentKey);
         },
 
         move(block, to, textarea) {

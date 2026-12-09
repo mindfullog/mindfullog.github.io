@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, withSignifier, toggleTask, holdsOnlySignifier } from '../src/signifiers.js';
+import { parse, withSignifier, togglePriority, toggleTask, holdsOnlySignifier, openSubtasks } from '../src/signifiers.js';
 
 test('toggleTask flips an open task to done and back, keeping priority, rest and later lines', () => {
     assert.equal(toggleTask('. buy milk'), 'x buy milk');
@@ -96,6 +96,46 @@ test('withSignifier to a note drops the signifier, and keeps "- " only where the
     assert.equal(withSignifier('- o well', '-'), '- o well');
 });
 
+const block = (id, parentId, text, order = id, deleted = false) => ({ id, hlc: id, deleted, data: { parentId, order, text } });
+
+test('openSubtasks lists open tasks at every depth below a block, in outline order', () => {
+    const blocks = [
+        block('a', null, '. parent'),
+        block('b', 'a', '. child'),
+        block('c', 'b', '* . grandchild'),
+        block('d', 'a', '. second child'),
+    ];
+    assert.deepEqual(openSubtasks(blocks, 'a'), ['b', 'c', 'd']);
+    assert.deepEqual(openSubtasks(blocks, 'b'), ['c']);
+    assert.deepEqual(openSubtasks(blocks, 'c'), []);
+});
+
+test('openSubtasks ignores notes, done, cancelled, migrated and event blocks, but looks through them', () => {
+    const blocks = [
+        block('a', null, '. parent'),
+        block('b', 'a', 'a note'),
+        block('c', 'a', 'x done'),
+        block('d', 'a', '~ dropped'),
+        block('e', 'a', '> moved'),
+        block('f', 'a', 'o event'),
+        block('g', 'b', '. under a note'),
+        block('h', 'c', '. under a done task'),
+    ];
+    assert.deepEqual(openSubtasks(blocks, 'a'), ['g', 'h']);
+});
+
+test('openSubtasks ignores deleted blocks and everything under them, and blocks outside the subtree', () => {
+    const blocks = [
+        block('a', null, '. parent'),
+        block('b', 'a', '. gone', 'b', true),
+        block('c', 'b', '. under gone'),
+        block('d', null, '. sibling'),
+        block('e', 'd', '. sibling child'),
+    ];
+    assert.deepEqual(openSubtasks(blocks, 'a'), []);
+    assert.deepEqual(openSubtasks(blocks, 'zzz'), []);
+});
+
 test('withSignifier output parses back to the requested signifier with the same priority and rest', () => {
     const texts = ['', 'plain', '. buy milk', '* . call bank', '- o well', '* - o well', 'x done\nsecond line', '* ', '~ gone', '. * star'];
     for (const text of texts) {
@@ -103,5 +143,22 @@ test('withSignifier output parses back to the requested signifier with the same 
             const before = parse(text);
             assert.deepEqual(parse(withSignifier(text, sig)), { signifier: sig, priority: before.priority, rest: before.rest }, `${JSON.stringify(text)} -> ${sig}`);
         }
+    }
+});
+
+test('togglePriority adds the star to any block and removes it again', () => {
+    assert.equal(togglePriority('. call bank'), '* . call bank');
+    assert.equal(togglePriority('* . call bank'), '. call bank');
+    assert.equal(togglePriority('plain'), '* plain');
+    assert.equal(togglePriority('* plain'), 'plain');
+    assert.equal(togglePriority('* - o well'), '- o well');
+    assert.equal(togglePriority(''), '* ');
+    assert.equal(togglePriority('* '), '');
+});
+
+test('togglePriority changes only the priority', () => {
+    for (const text of ['', 'plain', '. buy milk', '* . call bank', '- o well', 'x done\nsecond line', '* ']) {
+        const before = parse(text);
+        assert.deepEqual(parse(togglePriority(text)), { ...before, priority: !before.priority }, JSON.stringify(text));
     }
 });
