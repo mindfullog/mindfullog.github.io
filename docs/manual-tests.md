@@ -30,3 +30,25 @@ On the phone, also:
 On desktop Chrome, also:
 
 - [ ] After a new deploy, reopen the site. The "New version available" banner appears, and Reload switches to the new version with the lines intact.
+
+## Slice 02 — Outliner
+
+Run on each of: desktop Chrome, desktop Safari, and a phone (iOS Safari or Android Chrome). Use a fresh browser profile (or clear site data) before each run.
+
+For each browser:
+
+- [ ] Build a 3-level outline: type a few blocks and use Tab and Shift-Tab (on a phone with a hardware keyboard) or the indent controls to reach three levels.
+- [ ] Indent, outdent and move blocks with Tab, Shift-Tab and Alt-Up / Alt-Down. A moved block takes its children with it.
+- [ ] Drag a block by its handle onto another parent and drop it to the right of that block's text. It becomes that block's child. Dropping in the upper or lower half of a row puts it before or after that row.
+- [ ] Delete a parent by emptying it and pressing Backspace. Its children are gone.
+- [ ] Undo (Cmd/Ctrl-Z). The parent and its children are back. Redo (Cmd/Ctrl-Shift-Z). They are gone again. Undo once more.
+- [ ] Write a block with `**bold**`, press Shift-Enter and write a second line. Leave the block. It shows bold text and the second line on its own line.
+- [ ] Reload. The structure, order and text are the same.
+- [ ] Narrow the desktop window to 390px wide. A 5-level outline stays readable, with no horizontal scrolling.
+- [ ] Earlier days: set the device date to yesterday, write a block, then set it back to today. Scroll down from today's page. Yesterday's page shows below with its block, newest day first.
+
+On the phone, also:
+
+- [ ] Drag by touch: touch and hold the drag handle, move a block under another parent, release. The drop indicator shows where it will land, the page does not scroll while dragging, and the structure survives a reload.
+- [ ] Scrolling the page by touching a block's text (not the handle) still scrolls and does not start a drag.
+- [ ] Focusing a block does not zoom the page on iOS Safari.
