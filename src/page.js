@@ -1,7 +1,7 @@
 import { allRecords, getRecord } from './store.js';
 import { pageId } from './records.js';
 import { parse, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
-import { linkedReferences } from './views.js';
+import { linkedReferences, namespaceChildren } from './views.js';
 import { renderMarkdown } from './markdown.js';
 import { parseRoute, journalHref, pageHref } from './route.js';
 import { onRoute } from './shell.js';
@@ -19,6 +19,7 @@ export function pageScreen() {
         // { title, weekday, n } for journalApp; null until the first page has loaded.
         current: null,
         references: [],
+        children: [],
         renaming: false,
         renameDraft: '',
         renameError: '',
@@ -33,6 +34,7 @@ export function pageScreen() {
             if (screen !== 'page') return;
             const mine = ++loads;
             this.current = null;
+            this.children = [];
             this.renaming = false;
             const id = pageId(title);
             const [record, blocks, pages] = await Promise.all([getRecord(id), allRecords('block'), allRecords('page')]);
@@ -42,6 +44,11 @@ export function pageScreen() {
                 title: page.data.title,
                 href: page.data.kind === 'journal' ? journalHref(page.data.title) : pageHref(page.data.title),
                 blocks: linking.map(block => ({ key: block.id, text: block.data.text })),
+            }));
+            this.children = namespaceChildren(pages, title).map(child => ({
+                key: child.id,
+                name: child.data.title.split('/').pop(),
+                href: pageHref(child.data.title),
             }));
             const live = record && !record.deleted;
             this.current = { title: live ? record.data.title : title, weekday: '', renamable: live && record.data.kind === 'named', n: ++opens };

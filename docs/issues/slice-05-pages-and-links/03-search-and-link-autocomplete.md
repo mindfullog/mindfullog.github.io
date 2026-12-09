@@ -1,7 +1,7 @@
 # 03 — Search index and link autocomplete
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -15,9 +15,9 @@ Slice 05 README. Reference: SPEC §4.2 (`search.js`), §8.3 (autocomplete), §8.
 
 ## Acceptance criteria
 
-- [ ] Unit tests: trigger detection for `[[` and `#`, completion text for both forms, search index add/update/remove.
-- [ ] Typing `Dune [[read` offers existing `reading/books`; choosing "Create page" creates the page and the link.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit tests: trigger detection for `[[` and `#`, completion text for both forms, search index add/update/remove.
+- [x] Typing `Dune [[read` offers existing `reading/books`; choosing "Create page" creates the page and the link.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 

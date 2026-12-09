@@ -18,9 +18,9 @@ test('slice 05: renaming a page moves its blocks, rewrites links everywhere, and
     page.on('pageerror', err => problems.push(err.message));
     await page.goto('/');
     await expect(page.locator('textarea')).toBeFocused();
-    await page.keyboard.type('Dune [[reading/books]] #reading/books');
+    await page.keyboard.insertText('Dune [[reading/books]] and #reading/books ok');
     await page.keyboard.press('Enter');
-    await page.keyboard.type('see #idea');
+    await page.keyboard.insertText('see #idea ok');
     await page.keyboard.press('Enter');
     await expect.poll(() => stored(page, 'page:reading/books')).toMatchObject({ deleted: false });
     await expect.poll(() => stored(page, 'page:idea')).toMatchObject({ deleted: false });
@@ -51,18 +51,18 @@ test('slice 05: renaming a page moves its blocks, rewrites links everywhere, and
     await expect(pageBlocks(page)).toHaveCount(1);
     await expect(pageBlocks(page).first().locator('.block-view')).toHaveText('chapter one');
     await expect(page.getByTestId('reference')).toHaveCount(1);
-    await expect(page.getByTestId('reference').locator('.block-view')).toHaveText('Dune [[reading/novels]] #reading/novels');
+    await expect(page.getByTestId('reference').locator('.block-view')).toHaveText('Dune [[reading/novels]] and #reading/novels ok');
 
     // Today's block shows the new link, without a reload.
     await goTo(page, '#/');
     const first = page.getByTestId('block').first();
     await expect(first.getByRole('link', { name: '[[reading/novels]]' })).toHaveAttribute('href', '#/page/reading/novels');
     await expect(first.getByRole('link', { name: '#reading/novels' })).toBeVisible();
-    await expect(page.getByTestId('block').nth(1)).toContainText('see #idea');
+    await expect(page.getByTestId('block').nth(1)).toContainText('see #idea ok');
 
     // It all survives a reload; the old page is a tombstone.
     await expect.poll(() => stored(page, 'page:reading/books')).toMatchObject({ deleted: true });
-    await expect.poll(() => storedTexts(page, `page:${today().title}`)).toContain('Dune [[reading/novels]] #reading/novels');
+    await expect.poll(() => storedTexts(page, `page:${today().title}`)).toContain('Dune [[reading/novels]] and #reading/novels ok');
     await page.reload();
     await expect(page.getByTestId('block').first().getByRole('link', { name: '[[reading/novels]]' })).toBeVisible();
     await goTo(page, '#/page/reading/novels');

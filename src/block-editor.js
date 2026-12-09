@@ -2,8 +2,9 @@ import { editRecord, deleteRecord } from './records.js';
 import { parse, linkedTitles, toggleTask, openSubtasks, changesSignifier, completes, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
 import { renderMarkdown } from './markdown.js';
 import { linkMarkers } from './markers.js';
-import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, completionKey, moveSelection, caretPlacement } from './editor.js';
+import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, bracketEdit, completionKey, moveSelection, caretPlacement } from './editor.js';
 import { descendantIds } from './outline.js';
+import { searchIndex } from './search.js';
 import * as session from './session.js';
 
 // What every screen that edits blocks shares: saving, undo, focus, the `/` popup and the keys that edit one block.
@@ -156,6 +157,11 @@ export function blockEditor() {
         // Saved on every input rather than debounced: IndexedDB writes started during unload are lost, so a
         // debounce would drop the last keystrokes of a reload straight after typing. Blur and pagehide flush as well.
         onInput(entry, event) {
+            const edit = bracketEdit(event.target.value, event.target.selectionStart, event.data);
+            if (edit) {
+                event.target.value = edit.text;
+                event.target.setSelectionRange(edit.caret, edit.caret);
+            }
             entry.text = event.target.value;
             autosize(event.target);
             this.flush(entry.key, { typing: true });
@@ -165,7 +171,8 @@ export function blockEditor() {
         // Replaces the text of the focused block as one undo step of its own, saved at once, with the caret where it was.
         rewrite(entry, textarea, text) {
             const { selectionStart, selectionEnd } = textarea;
-            this.flush(entry.key, { force: true });
+            // `typing`: the text being replaced may hold half a link, which must not create a page.
+            this.flush(entry.key, { force: true, typing: true });
             const before = this.recordOf(entry.key);
             entry.text = text;
             textarea.value = text;
@@ -244,7 +251,7 @@ export function blockEditor() {
             const caret = textarea.selectionStart;
             const trigger = textarea.selectionEnd === caret ? detectTrigger(textarea.value.slice(0, caret)) : null;
             if (!trigger) dismissed = null;
-            const items = trigger && trigger.start !== dismissed ? suggest(trigger.mode, trigger.query) : [];
+            const items = trigger && trigger.start !== dismissed ? suggest(trigger.mode, trigger.query, { pages: query => searchIndex.pages(query) }) : [];
             if (items.length === 0) {
                 this.completion = null;
                 return;

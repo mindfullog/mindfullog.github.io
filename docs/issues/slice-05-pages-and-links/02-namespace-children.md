@@ -1,7 +1,7 @@
 # 02 — Namespace children
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ A namespace page lists its direct child pages as links. Opening `reading` when `
 
 ## Acceptance criteria
 
-- [ ] Unit test: direct children of a namespace (not grandchildren, not tombstones).
-- [ ] `reading` lists `books`; clicking it opens `reading/books`.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit test: direct children of a namespace (not grandchildren, not tombstones).
+- [x] `reading` lists `books`; clicking it opens `reading/books`.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
