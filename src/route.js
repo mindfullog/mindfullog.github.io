@@ -5,6 +5,7 @@ export function parseRoute(hash) {
     if (hash === '#/tasks') return { screen: 'tasks', day: null };
     const marker = filterOf(hash);
     if (marker) return { screen: 'tasks', day: null, marker };
+    if (hash === '#/calendar') return { screen: 'calendar', day: null };
     if (hash === '#/settings') return { screen: 'settings', day: null };
     const day = /^#\/journal\/(\d{4}-\d{2}-\d{2})$/.exec(hash)?.[1];
     if (day) return { screen: 'journal', day };

@@ -8,6 +8,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#0a62d6">
     <link rel="stylesheet" href="vendor/tailwind.css">
+    <script defer src="vendor/fullcalendar.global.min.js"></script>
     <script type="module" src="src/main.js"></script>
 </head>
 <body>
@@ -17,7 +18,7 @@
             <ul class="app-nav-list">
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'journal' }" href="#/" :aria-current="screen === 'journal' ? 'page' : null">Journal</a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'tasks' }" href="#/tasks" :aria-current="screen === 'tasks' ? 'page' : null">Tasks</a></li>
-                <li><span class="nav-item nav-item-off" aria-disabled="true">Calendar</span></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'calendar' }" href="#/calendar" :aria-current="screen === 'calendar' ? 'page' : null">Calendar</a></li>
                 <li><span class="nav-item nav-item-off" aria-disabled="true">Future</span></li>
                 <li class="hidden desk:block"><span class="nav-item nav-item-off" aria-disabled="true">Habits</span></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'settings' }" href="#/settings" :aria-current="screen === 'settings' ? 'page' : null">Settings</a></li>
@@ -233,6 +234,10 @@
                     </div>
                 </template>
             </section>
+        </main>
+        <main class="app-main max-w-5xl" x-data="calendarScreen" x-show="screen === 'calendar'" data-testid="calendar-screen">
+            <h1 class="mb-4 text-2xl font-bold">Calendar</h1>
+            <div class="calendar" x-ref="grid"></div>
         </main>
         <main class="app-main" x-data="settingsScreen" x-show="screen === 'settings'" data-testid="settings-screen">
             <h1 class="mb-4 text-2xl font-bold">Settings</h1>
