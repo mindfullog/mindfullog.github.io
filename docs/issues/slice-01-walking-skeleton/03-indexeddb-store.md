@@ -1,7 +1,7 @@
 # 03 — IndexedDB store (unencrypted)
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -20,9 +20,9 @@ Tests: the store touches IndexedDB, so it is covered by the Playwright demo (iss
 
 ## Acceptance criteria
 
-- [ ] Records written survive a reload (checked by issue 06).
-- [ ] DevTools shows the `records` and `meta` stores with the plaintext envelope.
-- [ ] Deleted records are stored as tombstones, not removed.
+- [x] Records written survive a reload (checked by issue 06).
+- [x] DevTools shows the `records` and `meta` stores with the plaintext envelope.
+- [x] Deleted records are stored as tombstones, not removed.
 
 ## Blocked by
 
