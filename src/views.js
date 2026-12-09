@@ -30,12 +30,19 @@ export function linkedReferences(blocks, pages, targetId) {
         });
 }
 
-// The live pages one level below the namespace `title` (`reading` -> `reading/books`, not `reading/books/fiction`), by title.
+// The names one level below the namespace `title` as { id, title }, by id: a page `reading/books/fiction` gives the child
+// `reading/books` even when no page of that name exists. A live page of the name gives its own title.
 export function namespaceChildren(pages, title) {
     const prefix = pageId(title) + '/';
-    return pages
-        .filter(page => !page.deleted && page.id.startsWith(prefix) && !page.id.includes('/', prefix.length))
-        .sort((a, b) => compare(a.id, b.id));
+    const depth = prefix.split('/').length - 1;
+    const children = new Map();
+    for (const page of pages) {
+        if (page.deleted || !page.id.startsWith(prefix)) continue;
+        const id = page.id.split('/').slice(0, depth + 1).join('/');
+        const own = id === page.id;
+        if (own || !children.has(id)) children.set(id, page.data.title.split('/').slice(0, depth + 1).join('/'));
+    }
+    return [...children].map(([id, name]) => ({ id, title: name })).sort((a, b) => compare(a.id, b.id));
 }
 
 // Every live task block (signifier `.`) on a live page, as { block, page }, ordered by page and then by outline order.

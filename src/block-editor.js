@@ -1,7 +1,6 @@
 import { editRecord, deleteRecord, pageId } from './records.js';
-import { parse, linkedTitles, toggleTask, openSubtasks, changesSignifier, completes, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
-import { renderMarkdown } from './markdown.js';
-import { linkMarkers } from './markers.js';
+import { parse, linkedTitles, toggleTask, openSubtasks, changesSignifier, completes, glyphOf } from './signifiers.js';
+import { renderBlock } from './markdown.js';
 import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, bracketEdit, completionKey, moveSelection, caretPlacement } from './editor.js';
 import { descendantIds, moveToPage } from './outline.js';
 import { searchIndex } from './search.js';
@@ -69,18 +68,13 @@ export function blockEditor() {
             writer(record);
         },
 
-        render(text) {
-            return linkMarkers(renderMarkdown(parse(text).rest));
-        },
+        render: renderBlock,
 
         signifier(text) {
             return parse(text).signifier;
         },
 
-        glyph(text) {
-            const { signifier, priority } = parse(text);
-            return `${priority ? PRIORITY_GLYPH : ''}${GLYPHS[signifier]}`;
-        },
+        glyph: glyphOf,
 
         entry(key) {
             return this.entries().find(entry => entry.key === key);
@@ -118,10 +112,10 @@ export function blockEditor() {
         },
 
         // Every edit to a block record goes through here: it is saved and put on the undo stack as one step.
-        commit(changes, group = null) {
+        commit(changes, group = null, options = {}) {
             if (changes.length === 0) return;
             this.$dispatch('toast-dismiss');
-            session.commit(record => this.persist(record), changes, group);
+            session.commit(record => this.persist(record), changes, group, options);
             this.stored(changes.map(([, after]) => after));
         },
 
@@ -293,7 +287,8 @@ export function blockEditor() {
             this.syncCompletion(textarea);
         },
 
-        // `/move <page>`: the block, with the `/move` text removed, and everything under it go to the end of the page as one undo step.
+        // `/move <page>`: the block, with the `/move` text removed, and everything under it go to the end of the page as one undo
+        // step, which also takes back the typing of `/move`: undoing it restores the text as it was before.
         async moveBlock(entry, textarea, { text, move: title }) {
             const { key } = entry;
             this.flush(key, { force: true, typing: true });
@@ -306,10 +301,11 @@ export function blockEditor() {
             // A child that was never saved (still empty) has no record to move.
             const changes = plan.filter(({ id }) => this.recordOf(id)).map(({ id, ...place }) => {
                 const record = this.recordOf(id);
-                return [record, editRecord(record, id === key ? { ...place, text } : place, this.tick())];
+                const after = editRecord(record, id === key ? { ...place, text } : place, this.tick());
+                return [id === key ? { ...record, data: { ...record.data, text } } : record, after];
             });
             session.ensurePage(title, clock, record => this.persist(record));
-            this.commit(changes);
+            this.commit(changes, `text:${key}`, { fold: true });
             const moved = changes.map(([, after]) => after);
             this.syncOthers(moved);
             const { fallback } = this.show(moved);

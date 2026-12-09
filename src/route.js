@@ -1,3 +1,5 @@
+import { pageKind } from './records.js';
+
 // The screen is kept in the URL hash, so Back and Forward work and a reload opens the same screen.
 export function parseRoute(hash) {
     if (hash === '#/tasks') return { screen: 'tasks', day: null };
@@ -12,7 +14,7 @@ export function parseRoute(hash) {
             const title = decodeURIComponent(encoded).trim();
             if (title) return { screen: 'page', day: null, title };
         } catch {
-            // A malformed escape is not a page.
+            // Falls through to the Journal.
         }
     }
     return { screen: 'journal', day: null };
@@ -22,6 +24,9 @@ export const journalHref = title => `#/journal/${title}`;
 
 // `/` stays readable in the URL. The characters that encodeURIComponent leaves alone but that would end a markdown link destination are escaped too.
 export const pageHref = title => `#/page/${title.split('/').map(part => encodeURIComponent(part).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)).join('/')}`;
+
+// Where a link to the page called `title` goes: a journal day opens as a day, any other page as a page.
+export const titleHref = title => (pageKind(title) === 'journal' ? journalHref(title) : pageHref(title));
 
 // The Tasks screen filtered by a marker such as `@home`, which is part of the hash so a reload keeps it.
 export const tasksHref = marker => `#/tasks/${encodeURIComponent(marker)}`;

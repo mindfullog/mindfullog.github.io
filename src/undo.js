@@ -51,14 +51,19 @@ export function createHistory({ pause = 1000 } = {}) {
     }
 
     return {
-        // `group` names a run that may merge into the previous step (typing in one block) as long as it keeps going.
-        push(changes, { group = null, now = Date.now() } = {}) {
+        // `group` names a run that may merge into the previous step (typing in one block) as long as it keeps going. `fold`
+        // takes over the previous step of the group whatever the pause: it then runs from the `before` of these changes,
+        // for an edit that replaces what the typing began (`/move` text that is removed again).
+        push(changes, { group = null, fold = false, now = Date.now() } = {}) {
             undone.length = 0;
             const top = done[done.length - 1];
-            if (top && !sealed && group !== null && top.group === group && now - top.at < pause) {
+            if (top && !sealed && group !== null && top.group === group && (fold || now - top.at < pause)) {
                 for (const item of changes) {
                     const earlier = top.changes.find(other => other.id === item.id);
-                    if (earlier) earlier.after = item.after;
+                    if (earlier) {
+                        earlier.after = item.after;
+                        if (fold) earlier.before = item.before;
+                    }
                     else top.changes.push(item);
                 }
                 top.at = now;

@@ -1,15 +1,23 @@
-import { parse } from './signifiers.js';
+import { parse, findLinks, CODE_SPAN } from './signifiers.js';
 import { tasksHref } from './route.js';
 
-// `@context` and `+project`: a sigil at the start of the text or after whitespace, then a name. `+3d` and `+2w` are
-// dates (SPEC §8.2), not projects.
+// `@context` and `+project`: a sigil at the start of the text or after whitespace, then a name. `@3d` and `@2w` are
+// dates (SPEC §8.2) and `+3d`, `+2w`, `+2` or `+3m` are counts or offsets, not projects.
 const NAME = String.raw`[\p{L}\p{N}_]+(?:-[\p{L}\p{N}_]+)*`;
-const MARKER = String.raw`([@+])(?!\d+[dw](?![\p{L}\p{N}_]))${NAME}`;
+const MARKER = String.raw`(@(?!\d+[dw](?![\p{L}\p{N}_]))|\+(?!\d+\p{L}?(?![\p{L}\p{N}_])))${NAME}`;
 const AFTER_SPACE = String.raw`(?<![^\s])`;
 
-// The markers in a block's text, in the order they are written. The signifier is not text.
+// The text the markers are read from: no signifier, and no code spans or link text, which render without markers.
+function markerText(text) {
+    const { rest } = parse(text);
+    const chars = [...rest.replace(CODE_SPAN, span => '\0'.repeat(span.length))];
+    for (const { start, end } of findLinks(rest)) chars.fill('\0', start, end);
+    return chars.join('');
+}
+
+// The markers in a block's text, in the order they are written.
 export function markersOf(text) {
-    return [...parse(text).rest.matchAll(new RegExp(AFTER_SPACE + MARKER, 'gu'))].map(([marker]) => marker);
+    return [...markerText(text).matchAll(new RegExp(AFTER_SPACE + MARKER, 'gu'))].map(([marker]) => marker);
 }
 
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();

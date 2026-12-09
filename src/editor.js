@@ -93,7 +93,6 @@ function tagFor(title) {
 }
 
 // Autocomplete modes. `pattern` runs on the line before the caret: group 1 is what must precede the trigger, group 2 the query.
-// A new trigger is a new entry here with its own `suggest` and `accept`; the rest of the mechanism does not change.
 // The first mode that matches wins, so `/move ` and `[[` are checked before the `#` inside an unclosed link.
 const MODES = {
     // `/move ` followed by a page title, which may hold spaces. Accepting removes all of it and names the page to move the block to.

@@ -1,6 +1,7 @@
 import { Marked } from '../vendor/marked.esm.js';
 import DOMPurify from '../vendor/purify.esm.js';
-import { linkMarkdown } from './signifiers.js';
+import { linkMarkdown, parse } from './signifiers.js';
+import { linkMarkers } from './markers.js';
 
 const marked = new Marked({ breaks: true, gfm: true });
 
@@ -30,4 +31,12 @@ const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&
 export function renderMarkdown(text) {
     if (!DOMPurify.isSupported) return text.replace(/[&<>"']/g, char => ESCAPES[char]);
     return DOMPurify.sanitize(markdownToHtml(text), { ALLOW_DATA_ATTR: false });
+}
+
+// A block's text as it is shown: the signifier dropped, markdown rendered and markers linked. The markers are linked in
+// sanitised HTML, so that result is sanitised again before it reaches the page.
+export function renderBlock(text) {
+    const html = renderMarkdown(parse(text).rest);
+    if (!DOMPurify.isSupported) return html;
+    return DOMPurify.sanitize(linkMarkers(html), { ALLOW_DATA_ATTR: false });
 }

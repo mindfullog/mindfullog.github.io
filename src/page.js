@@ -1,8 +1,8 @@
 import { allRecords, getRecord } from './store.js';
 import { pageId } from './records.js';
-import { parse, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
+import { glyphOf } from './signifiers.js';
 import { linkedReferences, namespaceChildren } from './views.js';
-import { renderMarkdown } from './markdown.js';
+import { renderBlock } from './markdown.js';
 import { parseRoute, journalHref, pageHref } from './route.js';
 import { onRoute } from './shell.js';
 import { planRename } from './rename.js';
@@ -27,6 +27,17 @@ export function pageScreen() {
         init() {
             onRoute(route => this.open(route));
             this.open(parseRoute(location.hash));
+            session.register({ release() {}, focusOn() {}, show: records => this.follow(records) });
+        },
+
+        // Undo or redo of a rename deletes the page on screen and revives another: the route follows to it.
+        follow(records) {
+            if (parseRoute(location.hash).screen === 'page' && this.current) {
+                const shown = pageId(this.current.title);
+                const revived = records.find(record => record.type === 'page' && !record.deleted);
+                if (revived && records.some(record => record.id === shown && record.deleted)) location.hash = pageHref(revived.data.title);
+            }
+            return { target: null, fallback: null };
         },
 
         // Read from IndexedDB each time the screen opens: writes made on the Journal are queued ahead of this read.
@@ -47,8 +58,8 @@ export function pageScreen() {
             }));
             this.children = namespaceChildren(pages, title).map(child => ({
                 key: child.id,
-                name: child.data.title.split('/').pop(),
-                href: pageHref(child.data.title),
+                name: child.title.split('/').pop(),
+                href: pageHref(child.title),
             }));
             const live = record && !record.deleted;
             this.current = { title: live ? record.data.title : title, weekday: '', renamable: live && record.data.kind === 'named', n: ++opens };
@@ -75,13 +86,7 @@ export function pageScreen() {
             location.hash = pageHref(plan.changes[0][1].data.title);
         },
 
-        render(text) {
-            return renderMarkdown(parse(text).rest);
-        },
-
-        glyph(text) {
-            const { signifier, priority } = parse(text);
-            return `${priority ? PRIORITY_GLYPH : ''}${GLYPHS[signifier]}`;
-        },
+        render: renderBlock,
+        glyph: glyphOf,
     };
 }

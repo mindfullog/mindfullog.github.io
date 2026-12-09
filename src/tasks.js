@@ -49,9 +49,8 @@ export function tasksScreen() {
             return this.items;
         },
 
-        filterHref(marker) {
-            return tasksHref(marker);
-        },
+        tasksHref,
+
 
         isFilter(marker) {
             return this.marker?.toLowerCase() === marker.toLowerCase();

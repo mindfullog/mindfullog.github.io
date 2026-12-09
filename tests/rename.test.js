@@ -106,3 +106,20 @@ test('a rename is one undo step that restores every record, and redo applies it 
     assert.equal(current.get('A').data.pageId, 'page:novels');
     assert.equal(current.get('B').data.text, '[[novels]]');
 });
+
+test('planRename may change only the case of a title: the page keeps its id, and links are rewritten in place', () => {
+    const result = plan(
+        [page('reading/books')],
+        [block('A', 'page:reading/books', 'chapter [[reading/books]]'), block('B', 'page:2026-06-01', 'Dune #reading/books')],
+        'Reading/Books',
+    );
+    assert.equal(result.error, undefined);
+    assert.deepEqual(result.changes.map(([, record]) => record.id).sort(), ['A', 'B', 'page:reading/books']);
+    const renamed = after(result, 'page:reading/books');
+    assert.equal(renamed.deleted, false);
+    assert.equal(renamed.data.title, 'Reading/Books');
+    assert.equal(renamed.base, 'h1');
+    assert.equal(after(result, 'A').data.pageId, 'page:reading/books');
+    assert.equal(after(result, 'A').data.text, 'chapter [[Reading/Books]]');
+    assert.equal(after(result, 'B').data.text, 'Dune #Reading/Books');
+});

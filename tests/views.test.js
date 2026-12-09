@@ -123,10 +123,22 @@ test('namespaceChildren lists the direct child pages of a namespace, not grandch
         page('reading', 'named'),
         page('2026-06-15'),
     ];
-    const titles = children => children.map(child => child.data.title);
+    const titles = children => children.map(child => child.title);
     assert.deepEqual(titles(namespaceChildren(pages, 'READING')), ['reading/articles', 'Reading/Books']);
     assert.deepEqual(titles(namespaceChildren(pages, 'reading/books')), ['reading/books/fiction']);
     assert.deepEqual(namespaceChildren(pages, 'idea'), []);
+});
+
+test('namespaceChildren lists the segment of a deeper page whose own parent page does not exist', () => {
+    const pages = [page('reading/books/fiction', 'named'), page('Reading/Books/Poetry', 'named'), page('reading/zines/old', 'named', true)];
+    assert.deepEqual(namespaceChildren(pages, 'reading'), [{ id: 'page:reading/books', title: 'reading/books' }]);
+    assert.deepEqual(namespaceChildren(pages, 'reading/books').map(child => child.title), ['reading/books/fiction', 'Reading/Books/Poetry']);
+});
+
+test('namespaceChildren names an implicit child by the case its pages write, and prefers the page itself when it exists', () => {
+    const pages = [page('Reading/Books/Fiction', 'named'), page('reading/books', 'named')];
+    assert.deepEqual(namespaceChildren(pages, 'reading'), [{ id: 'page:reading/books', title: 'reading/books' }]);
+    assert.deepEqual(namespaceChildren([pages[0]], 'reading'), [{ id: 'page:reading/books', title: 'Reading/Books' }]);
 });
 
 test('linkedReferences ignores deleted blocks and blocks on deleted pages, and finds tags by their page id', () => {
