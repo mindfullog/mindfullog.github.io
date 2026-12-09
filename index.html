@@ -41,12 +41,19 @@
                     </header>
                     <ul>
                         <template x-for="block in blocks" :key="block.key">
-                            <li class="block-row" data-testid="block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time">
+                            <li class="block-row" data-testid="block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time" :data-sig="signifier(block.text)">
                                 <span class="outline-lead" aria-hidden="true">
                                     <template x-for="level in block.depth" :key="level">
                                         <span class="outline-guide"></span>
                                     </template>
-                                    <span class="drag-handle" data-drag-handle data-testid="drag-handle"><span class="outline-bullet"></span></span>
+                                    <span class="drag-handle" data-drag-handle data-testid="drag-handle">
+                                        <template x-if="focusedKey === block.key">
+                                            <span class="outline-bullet"></span>
+                                        </template>
+                                        <template x-if="focusedKey !== block.key">
+                                            <span class="glyph" data-testid="glyph" :data-glyph="glyph(block.text)"></span>
+                                        </template>
+                                    </span>
                                 </span>
                                 <div class="min-w-0 flex-1">
                                     <template x-if="focusedKey === block.key">

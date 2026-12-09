@@ -91,6 +91,10 @@
     .drag-source { @apply opacity-40; }
     .is-dragging { @apply cursor-grabbing select-none; }
     .outline-bullet { @apply mx-[5px] mt-[13px] h-1.5 w-1.5 shrink-0 rounded-full bg-muted; }
+    .glyph { @apply block min-w-[1rem] select-none whitespace-nowrap py-1 text-center text-base leading-6; }
+    .glyph::before { content: attr(data-glyph); }
+    .block-row[data-sig='x'] :is(.glyph, .block-view), .block-row[data-sig='~'] :is(.glyph, .block-view) { @apply text-muted; }
+    .block-row[data-sig='~'] :is(.glyph, .block-view) { @apply line-through; }
     .block-view { @apply whitespace-normal; }
     .block-view p + p, .block-view ul, .block-view ol, .block-view pre { @apply mt-2; }
     .block-view ul { @apply list-disc pl-6; }

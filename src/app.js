@@ -2,6 +2,7 @@ import { createClock, compare } from './hlc.js';
 import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './records.js';
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
 import { renderMarkdown } from './markdown.js';
+import { parse, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
 import { orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
@@ -99,7 +100,16 @@ export function journalApp(day) {
         },
 
         render(text) {
-            return renderMarkdown(text);
+            return renderMarkdown(parse(text).rest);
+        },
+
+        signifier(text) {
+            return parse(text).signifier;
+        },
+
+        glyph(text) {
+            const { signifier, priority } = parse(text);
+            return `${priority ? PRIORITY_GLYPH : ''}${GLYPHS[signifier]}`;
         },
 
         onViewClick(block, event) {
