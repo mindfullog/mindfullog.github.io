@@ -1,5 +1,6 @@
 import { createClock, compare } from './hlc.js';
-import { putRecord, getDeviceId } from './store.js';
+import { putRecord, getRecord, getDeviceId } from './store.js';
+import { pageId, pageKind, newPage } from './records.js';
 import { createHistory, change } from './undo.js';
 
 // What every screen with the block editor shares. The Journal pages and the Tasks screen edit the same records,
@@ -30,8 +31,33 @@ export function register(handle) {
     pages.add(handle);
 }
 
+// A screen that is taken down stops receiving records and focus.
+export function unregister(handle) {
+    pages.delete(handle);
+    if (active === handle) active = null;
+}
+
 export function remember(record) {
     latest.set(record.id, record);
+}
+
+// Pages known to exist, or being created: a page is created once per session, the first time a block links it.
+const linked = new Set();
+
+// SPEC §7.2: writing a block that links a page creates the page record if it is missing. It is not an undo step.
+export async function ensurePage(title, clock, save) {
+    const id = pageId(title);
+    if (linked.has(id)) return;
+    linked.add(id);
+    try {
+        if (await getRecord(id)) return;
+    } catch {
+        linked.delete(id);
+        return;
+    }
+    const record = newPage({ title, kind: pageKind(title), createdAt: new Date().toISOString() }, clock.tick());
+    remember(record);
+    save(record);
 }
 
 // sameBlock: the block that is taking focus already had it on `handle`. Moving focus ends the run of typing in the undo

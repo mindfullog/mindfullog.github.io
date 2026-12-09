@@ -20,6 +20,18 @@ export function pageId(title) {
     return 'page:' + normaliseTitle(title);
 }
 
+// SPEC §7.2: the kind of a page follows from its title.
+export function pageKind(title) {
+    const normal = normaliseTitle(title);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(normal)) {
+        const [year, month, day] = normal.split('-').map(Number);
+        return journalTitle(new Date(year, month - 1, day)) === normal ? 'journal' : 'named';
+    }
+    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(normal)) return 'month';
+    if (/^future\/\d{4}$/.test(normal)) return 'future';
+    return 'named';
+}
+
 export function newPage({ title, kind, createdAt }, hlc) {
     return { id: pageId(title), type: 'page', hlc, base: null, deleted: false, data: { title, kind, createdAt } };
 }

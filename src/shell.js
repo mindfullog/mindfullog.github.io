@@ -22,7 +22,8 @@ export function shell() {
         init() {
             onRoute(({ screen }) => {
                 // A focused block flushes on blur; a hidden textarea may not report one.
-                if (screen !== this.screen) document.activeElement?.blur();
+                // Opening another page keeps the Page screen showing, but its focused block still has to flush.
+                if (screen !== this.screen || screen === 'page') document.activeElement?.blur();
                 this.screen = screen;
             });
         },

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoute, journalHref, tasksHref } from '../src/route.js';
+import { parseRoute, journalHref, tasksHref, pageHref } from '../src/route.js';
 
 test('an empty hash or "#/" is the Journal', () => {
     assert.deepEqual(parseRoute(''), { screen: 'journal', day: null });
@@ -39,6 +39,27 @@ test('a Tasks filter that is not a marker falls back to the Journal', () => {
     for (const hash of ['#/tasks/', '#/tasks/home', '#/tasks/%40', '#/tasks/%40a%20b', '#/tasks/%40home/x','#/tasks/%E0%A4%A']) {
         assert.deepEqual(parseRoute(hash), { screen: 'journal', day: null }, hash);
     }
+});
+
+test('"#/page/<title>" is the Page screen, with the title decoded', () => {
+    assert.deepEqual(parseRoute('#/page/reading/books'), { screen: 'page', day: null, title: 'reading/books' });
+    assert.deepEqual(parseRoute('#/page/big%20idea'), { screen: 'page', day: null, title: 'big idea' });
+    assert.deepEqual(parseRoute('#/page/a%2Fb'), { screen: 'page', day: null, title: 'a/b' });
+});
+
+test('a page route with no title or a broken escape falls back to the Journal', () => {
+    for (const hash of ['#/page/', '#/page', '#/page/%20', '#/page/%E0%A4%A']) {
+        assert.deepEqual(parseRoute(hash), { screen: 'journal', day: null }, hash);
+    }
+});
+
+test('pageHref keeps "/" readable, escapes the rest and parseRoute reads any title back', () => {
+    assert.equal(pageHref('reading/books'), '#/page/reading/books');
+    assert.equal(pageHref('big idea'), '#/page/big%20idea');
+    for (const title of ['reading/books', 'big idea', 'a (b) *c* 50% #d?', 'café/日本']) {
+        assert.deepEqual(parseRoute(pageHref(title)), { screen: 'page', day: null, title }, title);
+    }
+    assert.doesNotMatch(pageHref("it's (a) *b*!"), /[()*'!]/);
 });
 
 test('journalHref points at a day and parseRoute reads it back', () => {

@@ -1,5 +1,6 @@
 import { visibleOrder } from './outline.js';
-import { parse } from './signifiers.js';
+import { parse, linkedTitles } from './signifiers.js';
+import { pageId } from './records.js';
 import { compare } from './hlc.js';
 
 // Journal days come first, newest first; every other page follows by title.
@@ -7,6 +8,26 @@ function comparePages(a, b) {
     const aJournal = a.data.kind === 'journal';
     if (aJournal !== (b.data.kind === 'journal')) return aJournal ? -1 : 1;
     return aJournal ? compare(b.data.title, a.data.title) : compare(a.id, b.id);
+}
+
+// Blocks that link the page `targetId`, grouped by the page they are on, as { page, blocks }. Journal days come first, newest
+// first; blocks keep their outline order. The page's own blocks are not references to it.
+export function linkedReferences(blocks, pages, targetId) {
+    const byPage = new Map();
+    for (const block of blocks) {
+        if (block.deleted || block.data.pageId === targetId) continue;
+        if (!linkedTitles(block.data.text).some(title => pageId(title) === targetId)) continue;
+        if (!byPage.has(block.data.pageId)) byPage.set(block.data.pageId, []);
+        byPage.get(block.data.pageId).push(block);
+    }
+    return pages
+        .filter(page => !page.deleted && byPage.has(page.id))
+        .sort(comparePages)
+        .map(page => {
+            const own = byPage.get(page.id);
+            const byId = new Map(own.map(block => [block.id, block]));
+            return { page, blocks: visibleOrder(own).map(({ id }) => byId.get(id)) };
+        });
 }
 
 // Every live task block (signifier `.`) on a live page, as { block, page }, ordered by page and then by outline order.

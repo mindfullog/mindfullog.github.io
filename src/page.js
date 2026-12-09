@@ -1,0 +1,51 @@
+import { allRecords, getRecord } from './store.js';
+import { pageId } from './records.js';
+import { parse, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
+import { linkedReferences } from './views.js';
+import { renderMarkdown } from './markdown.js';
+import { parseRoute, journalHref, pageHref } from './route.js';
+import { onRoute } from './shell.js';
+
+// Any named page: its blocks, edited with the Journal's outliner, then the blocks on other pages that link to it.
+// The outliner is a `journalApp` component made fresh each time the screen opens, so it always reads the page anew.
+export function pageScreen() {
+    let opens = 0;
+    let loads = 0;
+
+    return {
+        // { title, weekday, n } for journalApp; null until the first page has loaded.
+        current: null,
+        references: [],
+
+        init() {
+            onRoute(route => this.open(route));
+            this.open(parseRoute(location.hash));
+        },
+
+        // Read from IndexedDB each time the screen opens: writes made on the Journal are queued ahead of this read.
+        async open({ screen, title }) {
+            if (screen !== 'page') return;
+            const mine = ++loads;
+            this.current = null;
+            const id = pageId(title);
+            const [record, blocks, pages] = await Promise.all([getRecord(id), allRecords('block'), allRecords('page')]);
+            if (mine !== loads) return;
+            this.references = linkedReferences(blocks, pages, id).map(({ page, blocks: linking }) => ({
+                key: page.id,
+                title: page.data.title,
+                href: page.data.kind === 'journal' ? journalHref(page.data.title) : pageHref(page.data.title),
+                blocks: linking.map(block => ({ key: block.id, text: block.data.text })),
+            }));
+            this.current = { title: record && !record.deleted ? record.data.title : title, weekday: '', n: ++opens };
+        },
+
+        render(text) {
+            return renderMarkdown(parse(text).rest);
+        },
+
+        glyph(text) {
+            const { signifier, priority } = parse(text);
+            return `${priority ? PRIORITY_GLYPH : ''}${GLYPHS[signifier]}`;
+        },
+    };
+}

@@ -1,5 +1,5 @@
 import { editRecord, deleteRecord } from './records.js';
-import { parse, toggleTask, openSubtasks, changesSignifier, completes, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
+import { parse, linkedTitles, toggleTask, openSubtasks, changesSignifier, completes, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
 import { renderMarkdown } from './markdown.js';
 import { linkMarkers } from './markers.js';
 import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, completionKey, moveSelection, caretPlacement } from './editor.js';
@@ -136,7 +136,8 @@ export function blockEditor() {
             session.travel(direction, clock, record => this.persist(record));
         },
 
-        flush(key, { force = false } = {}) {
+        // `typing` is a save in the middle of a word: a half-typed link must not create a page, so pages wait for the next flush.
+        flush(key, { force = false, typing = false } = {}) {
             const entry = this.entry(key);
             const before = this.recordOf(key);
             if (!entry || before?.deleted) return;
@@ -144,6 +145,12 @@ export function blockEditor() {
                 ? (before.data.text === entry.text ? null : editRecord(before, { text: entry.text }, clock.tick()))
                 : this.draft?.(key, force) ?? null;
             if (after) this.commit([[before, after]], `text:${key}`);
+            if (!typing) this.linkPages(entry.text);
+        },
+
+        // Writing a block that links a page creates the page if it does not exist.
+        linkPages(text) {
+            for (const title of linkedTitles(text)) session.ensurePage(title, clock, record => this.persist(record));
         },
 
         // Saved on every input rather than debounced: IndexedDB writes started during unload are lost, so a
@@ -151,7 +158,7 @@ export function blockEditor() {
         onInput(entry, event) {
             entry.text = event.target.value;
             autosize(event.target);
-            this.flush(entry.key);
+            this.flush(entry.key, { typing: true });
             this.syncCompletion(event.target);
         },
 
@@ -167,6 +174,7 @@ export function blockEditor() {
             const fields = changesSignifier(before.data.text, text) ? { stateAt: new Date().toISOString() } : {};
             this.commit([[before, editRecord(before, { text, ...fields }, clock.tick())]]);
             if (completes(before.data.text, text)) this.offerSubtasks(entry.key);
+            this.linkPages(text);
         },
 
         // A block was just completed: when tasks below it are still open, a toast offers to complete them too.

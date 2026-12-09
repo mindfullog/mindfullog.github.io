@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, withSignifier, togglePriority, toggleTask, holdsOnlySignifier, openSubtasks, changesSignifier, completes } from '../src/signifiers.js';
+import { parse, withSignifier, togglePriority, toggleTask, holdsOnlySignifier, openSubtasks, changesSignifier, completes, findLinks, linkedTitles, linkMarkdown } from '../src/signifiers.js';
 
 test('toggleTask flips an open task to done and back, keeping priority, rest and later lines', () => {
     assert.equal(toggleTask('. buy milk'), 'x buy milk');
@@ -177,4 +177,40 @@ test('completes is true only when a block that was not done now is', () => {
     assert.equal(completes('x buy', 'x buy more'), false);
     assert.equal(completes('x buy', '. buy'), false);
     assert.equal(completes('. buy', '> buy'), false);
+});
+
+test('findLinks reads [[page]], #tag and #[[title with spaces]] with their positions', () => {
+    assert.deepEqual(findLinks('Dune [[reading/books]] and #idea and #[[big idea]]'), [
+        { title: 'reading/books', start: 5, end: 22 },
+        { title: 'idea', start: 27, end: 32 },
+        { title: 'big idea', start: 37, end: 50 },
+    ]);
+});
+
+test('a # starts a tag only at the line start or after whitespace', () => {
+    assert.deepEqual(findLinks('#a b#c (#d) x#e\n#f').map(link => link.title), ['a', 'f']);
+    assert.deepEqual(findLinks('# heading, #, a # b'), []);
+});
+
+test('a tag stops before punctuation and keeps namespaces', () => {
+    assert.deepEqual(findLinks('see #idea. then #reading/books, #a-b_c!').map(link => link.title), ['idea', 'reading/books', 'a-b_c']);
+});
+
+test('links work inside markdown but not inside code spans', () => {
+    assert.deepEqual(findLinks('**[[bold]]** and _#em_ and `[[code]] #tag` and *#star*').map(link => link.title), ['bold']);
+    assert.deepEqual(findLinks('**bold** #tag [[ spaced ]]').map(link => link.title), ['tag', 'spaced']);
+});
+
+test('empty or unclosed brackets are not links', () => {
+    assert.deepEqual(findLinks('[[]] [[ ]] [[open #[[ ]]'), []);
+});
+
+test('linkedTitles lists each page once, as first written, however it is spelled', () => {
+    assert.deepEqual(linkedTitles('[[Reading/Books]] #reading/books [[reading/ books]] #idea'), ['Reading/Books', 'reading/ books', 'idea']);
+});
+
+test('linkMarkdown turns links into markdown links to the page route and leaves the rest', () => {
+    assert.equal(linkMarkdown('Dune [[reading/books]] #idea'), 'Dune [\\[\\[reading/books\\]\\]](#/page/reading/books) [#idea](#/page/idea)');
+    assert.equal(linkMarkdown('no links here'), 'no links here');
+    assert.equal(linkMarkdown('`[[code]]`'), '`[[code]]`');
 });
