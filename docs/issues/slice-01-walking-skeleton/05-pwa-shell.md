@@ -1,7 +1,7 @@
 # 05 — PWA shell
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -20,10 +20,10 @@ Slice 01 README. Reference: SPEC §10.
 
 ## Acceptance criteria
 
-- [ ] With the server stopped (or offline in DevTools), a reload shows the app.
-- [ ] Changing `VERSION` and reloading shows the banner; Reload switches to the new version.
-- [ ] `npm test` includes the precache-list check.
-- [ ] DevTools Application > Manifest shows no errors.
+- [x] With the server stopped (or offline in DevTools), a reload shows the app.
+- [x] Changing `VERSION` and reloading shows the banner; Reload switches to the new version.
+- [x] `npm test` includes the precache-list check.
+- [x] DevTools Application > Manifest shows no errors.
 
 ## Blocked by
 
