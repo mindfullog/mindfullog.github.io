@@ -1,7 +1,7 @@
 # 05 — `/move <page>`
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ A `/move` action in `/` autocomplete. After choosing it, page search (as in issu
 
 ## Acceptance criteria
 
-- [ ] Unit test: the move computes the new `pageId`/`parentId`/`order` for the block and keeps children under it.
-- [ ] `/move reading/novels` on a nested block moves it with its children; it shows on that page after reload and no longer on today's.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit test: the move computes the new `pageId`/`parentId`/`order` for the block and keeps children under it.
+- [x] `/move reading/novels` on a nested block moves it with its children; it shows on that page after reload and no longer on today's.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
