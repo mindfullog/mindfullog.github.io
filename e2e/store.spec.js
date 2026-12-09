@@ -98,6 +98,24 @@ test('deviceId is 16 random bytes as hex, kept in meta, and stable across reload
     expect(second).toBe(first.id);
 });
 
+test('journalTitlesBefore returns journal pages before the date that have a live block', async ({ page }) => {
+    const journal = (title, n) => ({ ...pageRec(title, n), data: { title, kind: 'journal', createdAt: '2026-12-09' } });
+    const titles = await page.evaluate(async (records) => {
+        const store = await import('/src/store.js');
+        for (const r of records) await store.putRecord(r);
+        return (await store.journalTitlesBefore('2026-06-15')).sort();
+    }, [
+        journal('2026-06-14', 1), blockRec('B1', 'page:2026-06-14', 'b', 2),
+        journal('2026-06-13', 3), blockRec('B2', 'page:2026-06-13', 'b', 4), { id: 'B2', type: 'block', hlc: HLC(5), base: HLC(4), deleted: true, data: {} },
+        journal('2026-06-12', 6),
+        journal('2026-06-15', 7), blockRec('B3', 'page:2026-06-15', 'b', 8),
+        journal('2026-06-16', 9), blockRec('B4', 'page:2026-06-16', 'b', 10),
+        pageRec('2026-06-11', 11), blockRec('B5', 'page:2026-06-11', 'b', 12),
+        journal('2026-06-10', 13), blockRec('B6', 'page:2026-06-10', 'b', 14),
+    ]);
+    expect(titles).toEqual(['2026-06-10', '2026-06-14']);
+});
+
 test('each node gets a different deviceId', async ({ page, browser }) => {
     const mine = await page.evaluate(async () => (await import('/src/store.js')).getDeviceId());
     const other = await browser.newContext();

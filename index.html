@@ -11,7 +11,7 @@
     <script type="module" src="src/main.js"></script>
 </head>
 <body>
-    <div class="desk:pl-56" x-data="journalApp">
+    <div class="desk:pl-56" x-data="journalFeed">
         <nav class="app-nav" aria-label="Main">
             <span class="app-name">Mindfullog</span>
             <ul class="app-nav-list">
@@ -24,35 +24,45 @@
                 <li class="hidden desk:block"><span class="nav-item nav-item-off" aria-disabled="true">Settings</span></li>
             </ul>
         </nav>
-        <main class="app-main">
-            <header class="mb-4">
-                <h1 class="text-2xl font-bold" x-text="heading.title"></h1>
-                <p class="text-muted" data-testid="weekday" x-text="heading.weekday"></p>
-                <template x-if="saveError">
-                    <p class="mt-2 inline-block rounded-ctl bg-danger-soft px-2 py-1 text-sm text-danger" role="alert" data-testid="save-error">Not saved</p>
-                </template>
-            </header>
-            <ul>
-                <template x-for="block in blocks" :key="block.key">
-                    <li class="block-row" data-testid="block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time">
-                        <span class="outline-lead" aria-hidden="true">
-                            <template x-for="level in block.depth" :key="level">
-                                <span class="outline-guide"></span>
-                            </template>
-                            <span class="outline-bullet"></span>
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <template x-if="focusedKey === block.key">
-                                <textarea class="block-text" rows="1" aria-label="Block" :value="block.text" x-init="editorReady($el)"
-                                    @input="onInput(block, $event)" @blur="flush(block.key)" @keydown="onKeydown(block, $event)"></textarea>
-                            </template>
-                            <template x-if="focusedKey !== block.key">
-                                <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block.text)"></div>
-                            </template>
-                        </div>
-                    </li>
-                </template>
-            </ul>
+        <main class="app-main" @page-ready="start()">
+            <template x-for="day in days" :key="day.title">
+                <section data-testid="day" :data-title="day.title" class="mb-8" x-data="journalApp(day)">
+                    <header class="mb-4">
+                        <template x-if="isToday">
+                            <h1 class="text-2xl font-bold" x-text="heading.title"></h1>
+                        </template>
+                        <template x-if="!isToday">
+                            <h2 class="text-2xl font-bold" x-text="heading.title"></h2>
+                        </template>
+                        <p class="text-muted" data-testid="weekday" x-text="heading.weekday"></p>
+                        <template x-if="saveError">
+                            <p class="mt-2 inline-block rounded-ctl bg-danger-soft px-2 py-1 text-sm text-danger" role="alert" data-testid="save-error">Not saved</p>
+                        </template>
+                    </header>
+                    <ul>
+                        <template x-for="block in blocks" :key="block.key">
+                            <li class="block-row" data-testid="block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time">
+                                <span class="outline-lead" aria-hidden="true">
+                                    <template x-for="level in block.depth" :key="level">
+                                        <span class="outline-guide"></span>
+                                    </template>
+                                    <span class="outline-bullet"></span>
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <template x-if="focusedKey === block.key">
+                                        <textarea class="block-text" rows="1" aria-label="Block" :value="block.text" x-init="editorReady($el)"
+                                            @input="onInput(block, $event)" @blur="flush(block.key)" @keydown="onKeydown(block, $event)"></textarea>
+                                    </template>
+                                    <template x-if="focusedKey !== block.key">
+                                        <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block.text)"></div>
+                                    </template>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                </section>
+            </template>
+            <div x-show="!exhausted" x-init="watch($el)" aria-hidden="true"></div>
         </main>
     </div>
 </body>
