@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markdownToHtml } from '../src/markdown.js';
+import { markdownToHtml, renderMarkdown } from '../src/markdown.js';
 
 test('markdownToHtml renders emphasis without a wrapping paragraph for a single line', () => {
     assert.equal(markdownToHtml('**bold** and *soft*'), '<strong>bold</strong> and <em>soft</em>');
@@ -11,9 +11,17 @@ test('markdownToHtml keeps single newlines as line breaks', () => {
     assert.equal(markdownToHtml('**bold**\nsecond line'), '<strong>bold</strong><br>second line');
 });
 
-test('markdownToHtml keeps paragraphs and block syntax as blocks', () => {
-    assert.equal(markdownToHtml('one\n\ntwo'), '<p>one</p>\n<p>two</p>');
-    assert.equal(markdownToHtml('- a\n- b'), '<ul>\n<li>a</li>\n<li>b</li>\n</ul>');
+test('markdownToHtml never produces block-level markup, so a line that starts like a list or heading stays plain text', () => {
+    assert.equal(markdownToHtml('- a'), '- a');
+    assert.equal(markdownToHtml('1. a'), '1. a');
+    assert.equal(markdownToHtml('# a'), '# a');
+    assert.equal(markdownToHtml('> a'), '&gt; a');
+    assert.equal(markdownToHtml('- a\n- b'), '- a<br>- b');
+    assert.equal(markdownToHtml('one\n\ntwo'), 'one<br><br>two');
+});
+
+test('markdownToHtml keeps inline code and emphasis on a line that starts like a list item', () => {
+    assert.equal(markdownToHtml('- **a** `b`'), '- <strong>a</strong> <code>b</code>');
 });
 
 test('markdownToHtml renders links and escapes angle brackets in code', () => {
@@ -23,4 +31,9 @@ test('markdownToHtml renders links and escapes angle brackets in code', () => {
 
 test('markdownToHtml returns an empty string for empty text', () => {
     assert.equal(markdownToHtml(''), '');
+});
+
+test('renderMarkdown returns escaped plain text when the sanitizer is not supported, never raw HTML', () => {
+    assert.equal(renderMarkdown('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;');
+    assert.equal(renderMarkdown('a & **b**'), 'a &amp; **b**');
 });

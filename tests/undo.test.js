@@ -200,3 +200,12 @@ test('a block already deleted elsewhere is not deleted again, and an unknown rec
     const w = world(rec('N', 'h5', null, 'h1'));
     assert.equal(history.undo(w.lookup, w.tick), null);
 });
+
+test('undo and redo of an edit do not bring back a block that was deleted after it', () => {
+    const history = createHistory();
+    history.push([change(rec('A', 'h1', data('one')), rec('A', 'h2', data('two')))]);
+    const w = world(gone(rec('A', 'h2', data('two'))));
+    assert.equal(history.undo(w.lookup, w.tick), null);
+    assert.equal(history.redo(w.lookup, w.tick), null);
+    assert.equal(w.current.get('A').deleted, true);
+});

@@ -3,12 +3,9 @@ import DOMPurify from '../vendor/purify.esm.js';
 
 const marked = new Marked({ breaks: true, gfm: true });
 
-const SINGLE_PARAGRAPH = /^<p>((?:(?!<\/?p>)[\s\S])*)<\/p>\n?$/;
-
-// A one-paragraph block is returned without its <p>, so it lays out like plain text in the outline.
+// Inline only: a block is one outline line, so a line that starts like a list item or heading must stay plain text.
 export function markdownToHtml(text) {
-    const html = marked.parse(text).trim();
-    return html.match(SINGLE_PARAGRAPH)?.[1] ?? html;
+    return marked.parseInline(text);
 }
 
 // Alpine would run x-*, @* and :* attributes on injected markup (SPEC §4.2), so they are dropped on top of the defaults.
@@ -26,6 +23,9 @@ if (DOMPurify.isSupported) {
     });
 }
 
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
 export function renderMarkdown(text) {
+    if (!DOMPurify.isSupported) return text.replace(/[&<>"']/g, char => ESCAPES[char]);
     return DOMPurify.sanitize(markdownToHtml(text), { ALLOW_DATA_ATTR: false });
 }

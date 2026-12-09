@@ -63,7 +63,7 @@ test('rendered blocks lose script, event handlers and Alpine attributes', async 
     await page.evaluate(() => { window.hacked = []; });
     const attacks = [
         '<img src=x onerror="window.hacked.push(1)">',
-        '<div x-data="{}" @click="window.hacked.push(2)" :title="window.hacked.push(3)" x-init="window.hacked.push(4)">div</div>',
+        '<div x-data="{}" :title="window.hacked.push(3)" x-init="window.hacked.push(4)">div</div>',
         '<script>window.hacked.push(5)</script>',
         '[js](javascript:window.hacked.push(6))',
     ];

@@ -2,7 +2,7 @@ import { createClock, compare } from './hlc.js';
 import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './records.js';
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
 import { renderMarkdown } from './markdown.js';
-import { pageHeading, orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
+import { orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
 import { createHistory, change } from './undo.js';
@@ -27,7 +27,7 @@ function applyHistory(records) {
     if (pick) pick.handle.focusOn(pick.target ?? pick.fallback);
 }
 
-export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
+export function journalApp(day) {
     // Records live outside the reactive state: IndexedDB cannot clone Alpine proxies.
     const rows = new Map();
     let clock;
@@ -57,11 +57,10 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
         async init() {
             sharedClock ??= getDeviceId().then(createClock);
             clock = await sharedClock;
-            const self = this;
             handle = {
-                release() { self.release(); },
-                show(records) { return self.show(records); },
-                focusOn(key) { self.focusOn(key); },
+                release: () => this.release(),
+                show: records => this.show(records),
+                focusOn: key => this.focusOn(key),
             };
             const id = pageId(this.heading.title);
             page = await getRecord(id);
@@ -103,7 +102,6 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
             return renderMarkdown(text);
         },
 
-        // A click on a link inside a rendered block follows it; anywhere else starts editing.
         onViewClick(block, event) {
             if (!event.target.closest('a')) this.setFocus(block.key);
         },
@@ -208,7 +206,7 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
             const index = this.blocks.findIndex(block => block.key === key);
             const hasChildren = this.blocks[index + 1]?.depth > this.blocks[index].depth;
             if (this.blocks.length > 1 && !hasChildren && this.blocks[index].text === '') {
-                if (row.record) this.save(deleteRecord(row.record, clock.tick()));
+                if (row.record) this.commit([[row.record, deleteRecord(row.record, clock.tick())]]);
                 this.discard(key);
             } else {
                 this.flush(key);
@@ -291,9 +289,9 @@ export function journalApp(day = { ...pageHeading(new Date()), today: true }) {
             const to = this.dropPlan(fromKey, toKey, position);
             if (!to) return;
             this.relocate(fromKey, to);
+            this.focusOn(fromKey);
         },
 
-        // Indent, outdent, key moves and drag all land here.
         relocate(key, to) {
             const row = rows.get(key);
             row.parentId = to.parentId;

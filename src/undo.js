@@ -18,7 +18,11 @@ function patch(from, to) {
 function restore(current, from, to, tick) {
     if (!current) return null;
     if (to === null) return current.deleted ? null : deleteRecord(current, tick());
-    if (current.deleted) return { ...current, hlc: tick(), base: current.hlc, deleted: false, data: to };
+    if (current.deleted) {
+        // Only a step that itself takes the block from "not there" to "there" may bring it back; an edit made while it
+        // existed must not resurrect a block that something recorded after it deleted.
+        return from === null ? { ...current, hlc: tick(), base: current.hlc, deleted: false, data: to } : null;
+    }
     const fields = patch(from ?? {}, to);
     if (Object.keys(fields).length === 0 && from !== null) return null;
     return { ...current, hlc: tick(), base: current.hlc, data: { ...current.data, ...fields } };
@@ -31,7 +35,6 @@ function apply(step, direction, lookup, tick) {
         .filter(Boolean);
 }
 
-// An in-memory undo/redo stack. It only decides which records to write; the caller saves them and shows the result.
 export function createHistory({ pause = 1000 } = {}) {
     const undone = [];
     const done = [];
@@ -65,7 +68,6 @@ export function createHistory({ pause = 1000 } = {}) {
             sealed = false;
         },
 
-        // Ends the current run of typing, e.g. on focus change.
         seal() {
             sealed = true;
         },

@@ -4,7 +4,6 @@ import { nextDays, dayHeading } from './days.js';
 
 const BATCH = 7;
 
-// The Journal screen: today's page, then earlier days loaded in batches as the sentinel nears the viewport.
 export function journalFeed() {
     let observer;
     let sentinel;
