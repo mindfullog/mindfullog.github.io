@@ -17,7 +17,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 | # | Slice | Needs | Status |
 |---|---|---|---|
-| 01 | Walking skeleton | – | ready |
+| 01 | Walking skeleton | – | in progress |
 | 02 | Outliner | 01 | planned |
 | 03 | Signifiers and tasks | 02 | planned |
 | 04 | Export, import and CLI | 03 | planned |
@@ -40,7 +40,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 01 — Walking skeleton
 
-- **Status**: ready ([issues](issues/slice-01-walking-skeleton/))
+- **Status**: in progress ([issues](issues/slice-01-walking-skeleton/))
 - **Goal**: Open the site, type lines on today's page, reload, and they are still there.
 - **Scope**:
   - New repo layout copied from tacit: vendored and pinned Alpine; Tailwind build; `node --test`; Playwright set up as a dev dependency (§4.1).
