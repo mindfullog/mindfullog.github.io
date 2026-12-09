@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pageHeading, sortBlocks, orderAfter, focusAfterDelete, keyAction, gutterTime } from '../src/editor.js';
+import { pageHeading, sortBlocks, orderAfter, focusAfterDelete, keyAction, gutterTime, detectTrigger, suggest, accept, completionKey, moveSelection, placePopup } from '../src/editor.js';
 
 test('pageHeading gives the YYYY-MM-DD title and the weekday of a local date', () => {
     assert.deepEqual(pageHeading(new Date(2026, 11, 9, 23, 59)), { title: '2026-12-09', weekday: 'Wednesday' });
@@ -148,4 +148,133 @@ test('keyAction leaves Z alone without Cmd or Ctrl, with Alt, or during IME comp
     assert.equal(keyAction({ key: 'Z', shiftKey: true }, 'x'), null);
     assert.equal(keyAction({ key: 'z', metaKey: true, altKey: true }, 'x'), null);
     assert.equal(keyAction({ key: 'z', metaKey: true, isComposing: true }, 'x'), null);
+});
+
+test('detectTrigger opens the action mode for a slash at the start of the line or after a space', () => {
+    assert.deepEqual(detectTrigger('/'), { mode: 'actions', start: 0, query: '' });
+    assert.deepEqual(detectTrigger('/ta'), { mode: 'actions', start: 0, query: 'ta' });
+    assert.deepEqual(detectTrigger('buy milk /ta'), { mode: 'actions', start: 9, query: 'ta' });
+    assert.deepEqual(detectTrigger('first line\n/pri'), { mode: 'actions', start: 11, query: 'pri' });
+});
+
+test('detectTrigger ignores a slash inside a word, a path or a URL', () => {
+    for (const text of ['a/b', 'a/', 'http://x', '. and/or', 'x//ta']) {
+        assert.equal(detectTrigger(text), null, text);
+    }
+});
+
+test('detectTrigger closes once the query holds a space or a line break, or no slash is left', () => {
+    assert.equal(detectTrigger('/task '), null);
+    assert.equal(detectTrigger('/task buy'), null);
+    assert.equal(detectTrigger('/task\n'), null);
+    assert.equal(detectTrigger('plain text'), null);
+    assert.equal(detectTrigger(''), null);
+});
+
+test('detectTrigger reads the slash nearest the caret', () => {
+    assert.deepEqual(detectTrigger('/task and /do'), { mode: 'actions', start: 10, query: 'do' });
+});
+
+test('suggest lists every alias for an empty query, in the documented order', () => {
+    assert.deepEqual(suggest('actions', '').map(item => item.name), ['note', 'task', 'done', 'migrate', 'cancel', 'event', 'idea', 'priority']);
+});
+
+test('suggest matches the alias name case-insensitively, prefix matches before substring matches', () => {
+    assert.deepEqual(suggest('actions', 'ta').map(item => item.name), ['task']);
+    assert.deepEqual(suggest('actions', 'TA').map(item => item.name), ['task']);
+    assert.deepEqual(suggest('actions', 'e').map(item => item.name), ['event', 'note', 'done', 'migrate', 'cancel', 'idea']);
+});
+
+test('suggest returns nothing when no alias matches', () => {
+    assert.deepEqual(suggest('actions', 'zzz'), []);
+    assert.deepEqual(suggest('actions', 'schedule'), []);
+});
+
+const alias = name => suggest('actions', name).find(item => item.name === name);
+const run = (text, name) => {
+    const caret = text.length;
+    const trigger = detectTrigger(text);
+    return accept(text, trigger, caret, alias(name));
+};
+
+test('accept removes the slash query and writes the alias signifier as the block prefix', () => {
+    assert.deepEqual(run('/ta', 'task'), { text: '. ', caret: 2 });
+    assert.deepEqual(run('/', 'done'), { text: 'x ', caret: 2 });
+    assert.deepEqual(run('/mi', 'migrate'), { text: '> ', caret: 2 });
+    assert.deepEqual(run('/ca', 'cancel'), { text: '~ ', caret: 2 });
+    assert.deepEqual(run('/ev', 'event'), { text: 'o ', caret: 2 });
+    assert.deepEqual(run('/id', 'idea'), { text: '! ', caret: 2 });
+});
+
+test('accept /note drops the signifier of the block and keeps what was typed', () => {
+    assert.deepEqual(run('/no', 'note'), { text: '', caret: 0 });
+    assert.deepEqual(run('. buy milk /no', 'note'), { text: 'buy milk ', caret: 9 });
+});
+
+test('accept rewrites an existing signifier and keeps the priority and the rest', () => {
+    assert.deepEqual(run('. buy milk /do', 'done'), { text: 'x buy milk ', caret: 11 });
+    assert.deepEqual(run('* . call bank /ca', 'cancel'), { text: '* ~ call bank ', caret: 14 });
+});
+
+test('accept /priority toggles the star, whatever the signifier', () => {
+    assert.deepEqual(run('/pri', 'priority'), { text: '* ', caret: 2 });
+    assert.deepEqual(run('. call bank /pri', 'priority'), { text: '* . call bank ', caret: 14 });
+    assert.deepEqual(run('* . call bank /pri', 'priority'), { text: '. call bank ', caret: 12 });
+});
+
+test('accept keeps the caret where the slash was, after the changed prefix', () => {
+    const text = 'x done\nnext /ta';
+    const result = accept(text, detectTrigger(text), text.length, alias('task'));
+    assert.equal(result.text, '. done\nnext ');
+    assert.equal(result.caret, result.text.length);
+});
+
+test('completionKey maps the popup keys: arrows select, Enter and Tab accept, Escape closes', () => {
+    assert.equal(completionKey({ key: 'ArrowDown' }), 'next');
+    assert.equal(completionKey({ key: 'ArrowUp' }), 'prev');
+    assert.equal(completionKey({ key: 'Enter' }), 'accept');
+    assert.equal(completionKey({ key: 'Tab' }), 'accept');
+    assert.equal(completionKey({ key: 'Escape' }), 'close');
+});
+
+test('completionKey leaves other keys, modified keys and IME composition to the editor', () => {
+    assert.equal(completionKey({ key: 'a' }), null);
+    assert.equal(completionKey({ key: 'Backspace' }), null);
+    for (const mod of ['shiftKey', 'altKey', 'ctrlKey', 'metaKey', 'isComposing']) {
+        for (const key of ['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape']) {
+            assert.equal(completionKey({ key, [mod]: true }), null, `${mod} ${key}`);
+        }
+    }
+});
+
+test('moveSelection wraps around the list in both directions', () => {
+    assert.equal(moveSelection(0, 3, 1), 1);
+    assert.equal(moveSelection(2, 3, 1), 0);
+    assert.equal(moveSelection(0, 3, -1), 2);
+    assert.equal(moveSelection(1, 3, -1), 0);
+});
+
+test('placePopup puts the popup under the caret when there is room', () => {
+    const place = placePopup({ caret: { top: 24, left: 40, height: 24 }, boxWidth: 600, boxHeight: 56, room: 500, above: 100, count: 8 });
+    assert.deepEqual(place, { left: 40, top: 48, width: 224 });
+});
+
+test('placePopup keeps the popup inside the box width, shrinking it in a narrow box', () => {
+    const near = placePopup({ caret: { top: 0, left: 250, height: 24 }, boxWidth: 290, boxHeight: 32, room: 500, above: 0, count: 2 });
+    assert.deepEqual([near.left, near.width], [66, 224]);
+    const narrow = placePopup({ caret: { top: 0, left: 100, height: 24 }, boxWidth: 180, boxHeight: 32, room: 500, above: 0, count: 2 });
+    assert.deepEqual([narrow.left, narrow.width], [0, 180]);
+});
+
+test('placePopup flips above the caret when the room below is short and the room above is larger', () => {
+    const flipped = placePopup({ caret: { top: 48, left: 0, height: 24 }, boxWidth: 290, boxHeight: 80, room: 60, above: 400, count: 8 });
+    assert.deepEqual(flipped, { left: 0, bottom: 36, width: 224 });
+    const stays = placePopup({ caret: { top: 0, left: 0, height: 24 }, boxWidth: 290, boxHeight: 32, room: 60, above: 10, count: 8 });
+    assert.equal(stays.top, 24);
+});
+
+test('placePopup fits a short list below the caret in less room than a long one', () => {
+    const args = { caret: { top: 0, left: 0, height: 24 }, boxWidth: 290, boxHeight: 32, room: 80, above: 400 };
+    assert.equal(placePopup({ ...args, count: 1 }).top, 24);
+    assert.equal(placePopup({ ...args, count: 8 }).bottom, 36);
 });

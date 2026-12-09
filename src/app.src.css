@@ -84,6 +84,8 @@
     .block-row::before { @apply w-9 shrink-0 py-1 text-xs leading-6 tabular-nums text-muted; content: attr(data-time); }
     .block-row > .block-text { @apply min-w-0 flex-1; }
     .block-text { @apply block min-h-[2rem] w-full whitespace-pre-wrap break-words py-1 text-base leading-6; }
+    .task-row { @apply flex items-start gap-2; }
+    .task-page { @apply block pb-1 text-xs text-muted; }
     .outline-lead { @apply flex shrink-0 self-stretch; }
     .outline-guide { @apply ml-[7px] mr-2 shrink-0 border-l; }
     .drag-handle { @apply -mx-2 flex shrink-0 cursor-grab touch-none select-none self-stretch px-2; }
@@ -105,5 +107,9 @@
     .block-view pre code { @apply bg-transparent p-0; }
     .toast { @apply fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 mx-auto flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-ctl border bg-surface px-3 py-2 text-sm text-ink shadow-lg desk:bottom-6 desk:left-60 desk:right-4; }
     .toast-action { @apply rounded-ctl px-2 py-1 font-semibold text-accent; }
+    .completion { @apply absolute z-20 max-h-[12.5rem] overflow-y-auto rounded-ctl border bg-surface p-1 shadow-lg; }
+    .completion-item { @apply flex h-8 cursor-pointer items-center gap-2 rounded-ctl px-2 text-sm; }
+    .completion-item-active { @apply bg-accent-soft text-accent; }
+    .completion-glyph { @apply w-4 text-center; }
     textarea.block-text { @apply resize-none overflow-hidden bg-transparent text-ink; }
 }

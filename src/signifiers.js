@@ -30,6 +30,11 @@ export function withSignifier(text, signifier) {
     return bare.priority === priority && bare.signifier === '-' && bare.rest === rest ? `${prefix}${rest}` : `${prefix}- ${rest}`;
 }
 
+// Adds or removes the leading star and leaves everything else as it is.
+export function togglePriority(text) {
+    return parse(text).priority ? text.slice(2) : `* ${text}`;
+}
+
 // Open and done tasks swap places; every other kind of block has nothing to toggle and gives null.
 export function toggleTask(text) {
     const { signifier } = parse(text);

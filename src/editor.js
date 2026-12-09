@@ -1,5 +1,6 @@
 import { journalTitle, orderBetween } from './records.js';
-import { toggleTask, holdsOnlySignifier } from './signifiers.js';
+import getCaretCoordinates from '../vendor/textarea-caret.esm.js';
+import { GLYPHS, PRIORITY_GLYPH, withSignifier, togglePriority, toggleTask, holdsOnlySignifier } from './signifiers.js';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -63,4 +64,93 @@ export function focusEditor(textarea, caret = 'end') {
     const at = caret === 'end' ? textarea.value.length : 0;
     textarea.setSelectionRange(at, at);
     autosize(textarea);
+}
+
+// The alias list is the order the popup shows; `/schedule` joins it with the `<` signifier.
+const ALIASES = [
+    { name: 'note', signifier: '-' },
+    { name: 'task', signifier: '.' },
+    { name: 'done', signifier: 'x' },
+    { name: 'migrate', signifier: '>' },
+    { name: 'cancel', signifier: '~' },
+    { name: 'event', signifier: 'o' },
+    { name: 'idea', signifier: '!' },
+    { name: 'priority', priority: true },
+].map(alias => ({ ...alias, glyph: alias.priority ? PRIORITY_GLYPH : GLYPHS[alias.signifier] }));
+
+// Autocomplete modes. `pattern` runs on the line before the caret: group 1 is what must precede the trigger, group 2 the query.
+// A new trigger is a new entry here with its own `suggest` and `accept`; the rest of the mechanism does not change.
+const MODES = {
+    actions: {
+        pattern: /(^| )\/(\S*)$/,
+        suggest(query) {
+            const needle = query.toLowerCase();
+            const rank = alias => (alias.name.startsWith(needle) ? 0 : alias.name.includes(needle) ? 1 : 2);
+            return ALIASES.filter(alias => rank(alias) < 2).sort((a, b) => rank(a) - rank(b));
+        },
+        // Removes `/query` and rewrites the prefix of the block; the prefix sits before the trigger, so the caret shifts by the change in length.
+        accept(text, start, caret, alias) {
+            const without = text.slice(0, start) + text.slice(caret);
+            const result = alias.priority ? togglePriority(without) : withSignifier(without, alias.signifier);
+            return { text: result, caret: start + result.length - without.length };
+        },
+    },
+};
+
+export function detectTrigger(before) {
+    const lineStart = before.lastIndexOf('\n') + 1;
+    const line = before.slice(lineStart);
+    for (const [mode, { pattern }] of Object.entries(MODES)) {
+        const match = pattern.exec(line);
+        if (match) return { mode, start: lineStart + match.index + match[1].length, query: match[2] };
+    }
+    return null;
+}
+
+export function suggest(mode, query) {
+    return MODES[mode].suggest(query);
+}
+
+export function accept(text, trigger, caret, item) {
+    return MODES[trigger.mode].accept(text, trigger.start, caret, item);
+}
+
+// Keys the popup takes over while it is open. Shift is left to the editor, so Shift-Tab still outdents.
+export function completionKey(event) {
+    if (event.isComposing || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return null;
+    return { ArrowDown: 'next', ArrowUp: 'prev', Enter: 'accept', Tab: 'accept', Escape: 'close' }[event.key] ?? null;
+}
+
+export function moveSelection(index, count, delta) {
+    return (index + delta + count) % count;
+}
+
+const POPUP_WIDTH = 224;
+const POPUP_ROW = 32;
+const POPUP_ROWS = 6;
+const POPUP_PADDING = 8;
+// The glyph box of the caret sits lower than the top of its line; this keeps a popup above the caret off the text.
+const POPUP_GAP = 4;
+
+// A style for a popup positioned inside a box with the textarea's size. The caret is relative to the textarea; `room` and `above`
+// are the free pixels below and above the caret line on screen. The popup goes above only when that is the roomier side.
+export function placePopup({ caret, boxWidth, boxHeight, room, above, count }) {
+    const width = Math.min(POPUP_WIDTH, boxWidth);
+    const left = Math.max(0, Math.min(caret.left, boxWidth - width));
+    const height = Math.min(count, POPUP_ROWS) * POPUP_ROW + POPUP_PADDING;
+    if (room >= height || room >= above) return { left, top: caret.top + caret.height, width };
+    return { left, bottom: boxHeight - caret.top + POPUP_GAP, width };
+}
+
+// Space the fixed bottom navigation takes from the visible area on a phone.
+const NAV_RESERVE = 64;
+
+export function caretPlacement(textarea, caret, count) {
+    const at = getCaretCoordinates(textarea, caret);
+    const box = textarea.getBoundingClientRect();
+    const view = window.visualViewport ?? { offsetTop: 0, height: window.innerHeight };
+    const room = view.offsetTop + view.height - NAV_RESERVE - (box.top + at.top + at.height);
+    const above = box.top + at.top - view.offsetTop;
+    const place = placePopup({ caret: at, boxWidth: textarea.clientWidth, boxHeight: textarea.offsetHeight, room, above, count });
+    return Object.fromEntries(Object.entries(place).map(([side, pixels]) => [side, `${pixels}px`]));
 }
