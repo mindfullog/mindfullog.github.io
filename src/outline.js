@@ -1,0 +1,98 @@
+import { orderBetween } from './records.js';
+
+const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+function effectiveParents(live) {
+    const parentOf = new Map();
+    for (const block of live.values()) {
+        parentOf.set(block.id, live.has(block.data.parentId) ? block.data.parentId : null);
+    }
+    const settled = new Set();
+    for (const start of parentOf.keys()) {
+        const walk = [];
+        let id = start;
+        while (id !== null && !settled.has(id) && !walk.includes(id)) {
+            walk.push(id);
+            id = parentOf.get(id);
+        }
+        if (id !== null && walk.includes(id)) {
+            const cycle = walk.slice(walk.indexOf(id));
+            const lowest = cycle.reduce((a, b) => (compare(live.get(a).hlc, live.get(b).hlc) <= 0 ? a : b));
+            parentOf.set(lowest, null);
+        }
+        walk.forEach(member => settled.add(member));
+    }
+    return parentOf;
+}
+
+export function buildTree(blocks) {
+    const live = new Map(blocks.filter(block => !block.deleted).map(block => [block.id, block]));
+    const parentOf = effectiveParents(live);
+    const nodes = new Map([...live].map(([id, block]) => [id, { block, children: [] }]));
+    const roots = [];
+    for (const [id, node] of nodes) {
+        const parent = nodes.get(parentOf.get(id));
+        (parent ? parent.children : roots).push(node);
+    }
+    const sort = list => {
+        list.sort((a, b) => compare(a.block.data.order, b.block.data.order) || compare(a.block.id, b.block.id));
+        list.forEach(node => sort(node.children));
+        return list;
+    };
+    return sort(roots);
+}
+
+function locate(roots, id, parent = null) {
+    const index = roots.findIndex(node => node.block.id === id);
+    if (index >= 0) return { parent, siblings: roots, index };
+    for (const node of roots) {
+        const found = locate(node.children, id, node);
+        if (found) return found;
+    }
+    return null;
+}
+
+const orderOf = node => node.block.data.order;
+
+export function indent(blocks, id) {
+    const found = locate(buildTree(blocks), id);
+    if (!found || found.index === 0) return null;
+    const previous = found.siblings[found.index - 1];
+    const last = previous.children[previous.children.length - 1];
+    return { parentId: previous.block.id, order: orderBetween(last ? orderOf(last) : null, null) };
+}
+
+// Siblings that share an order key with the anchor are skipped, so the new key is always strictly greater.
+function orderAfterNode(siblings, index) {
+    const anchor = orderOf(siblings[index]);
+    const next = siblings.slice(index + 1).find(node => orderOf(node) > anchor);
+    return orderBetween(anchor, next ? orderOf(next) : null);
+}
+
+export function outdent(blocks, id) {
+    const roots = buildTree(blocks);
+    const found = locate(roots, id);
+    if (!found || !found.parent) return null;
+    const { parent, siblings, index } = locate(roots, found.parent.block.id);
+    return { parentId: parent ? parent.block.id : null, order: orderAfterNode(siblings, index) };
+}
+
+export function placeAfter(blocks, id) {
+    const found = locate(buildTree(blocks), id);
+    if (!found) return null;
+    const node = found.siblings[found.index];
+    if (node.children.length > 0) return { parentId: id, order: orderBetween(null, orderOf(node.children[0])) };
+    return { parentId: found.parent ? found.parent.block.id : null, order: orderAfterNode(found.siblings, found.index) };
+}
+
+export function visibleOrder(blocks) {
+    const out = [];
+    const walk = (nodes, depth) => {
+        for (const node of nodes) {
+            out.push({ id: node.block.id, depth });
+            walk(node.children, depth + 1);
+        }
+    };
+    walk(buildTree(blocks), 0);
+    return out;
+}

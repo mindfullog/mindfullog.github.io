@@ -22,7 +22,9 @@ export function focusAfterDelete(keys, key) {
 }
 
 export function keyAction(event, text) {
-    if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return null;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return null;
+    if (event.key === 'Tab') return event.shiftKey ? 'outdent' : 'indent';
+    if (event.shiftKey) return null;
     if (event.key === 'Enter') return 'newBlock';
     if (event.key === 'Backspace' && text === '') return 'deleteBlock';
     return null;
@@ -37,6 +39,12 @@ export function gutterTime(createdAt) {
 export function autosize(textarea) {
     textarea.style.height = 'auto';
     textarea.style.height = `${textarea.scrollHeight}px`;
+}
+
+export function restoreCaret(textarea, start, end) {
+    if (!textarea || document.activeElement === textarea) return;
+    textarea.focus();
+    textarea.setSelectionRange(start, end);
 }
 
 export function focusEditor(textarea, caret = 'end') {

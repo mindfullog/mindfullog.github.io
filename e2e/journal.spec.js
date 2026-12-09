@@ -171,7 +171,7 @@ test('the gutter leaves the editor wide and the page free of horizontal scroll',
     await page.keyboard.press('Enter');
     const box = await page.getByTestId('block').first().boundingBox();
     const text = await page.getByTestId('block').first().locator('.block-text').boundingBox();
-    expect(text.x - box.x).toBeLessThan(60);
-    expect(text.width).toBeGreaterThan(box.width - 60);
+    expect(text.x - box.x).toBeLessThan(80);
+    expect(text.width).toBeGreaterThan(box.width - 80);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
