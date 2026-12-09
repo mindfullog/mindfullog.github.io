@@ -1,7 +1,7 @@
 # 07 — Deploy and verify
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Merge to `main`, bump the service worker version, let GitHub Pages deploy, and r
 
 ## Acceptance criteria
 
-- [ ] The deployed site serves the new version.
-- [ ] Demo steps 1–4 pass on the deployed site.
-- [ ] slices.md marks slice 09 done.
+- [x] The deployed site serves the new version.
+- [x] Demo steps 1–4 pass on the deployed site.
+- [x] slices.md marks slice 09 done.
 
 ## Blocked by
 
