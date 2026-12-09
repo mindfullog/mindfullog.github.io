@@ -67,6 +67,58 @@ test('a block is plain text, never HTML', async ({ page }) => {
     await expect(page.locator('main b')).toHaveCount(0);
 });
 
+test('clearing a saved block and moving on deletes it, except when it is the only block', async ({ page }) => {
+    await page.keyboard.type('one');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('two');
+    await page.getByTestId('block').filter({ hasText: 'one' }).click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('Backspace');
+    await expect(page.locator('textarea')).toHaveValue('');
+    await page.getByTestId('block').filter({ hasText: 'two' }).click();
+    expect(await texts(page)).toEqual(['two']);
+
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('Backspace');
+    await page.getByRole('heading', { level: 1 }).click();
+    await reload(page);
+    const blocks = await page.evaluate(async () => (await import('/src/store.js')).allRecords('block'));
+    expect(blocks.map(block => block.deleted).sort()).toEqual([false, true]);
+    expect(await texts(page)).toEqual(['']);
+});
+
+test('a new page is stamped after the newest record it finds', async ({ page }) => {
+    const { title } = today();
+    const future = `${String(Date.now() + 86400000).padStart(13, '0')}-0000-other`;
+    await page.evaluate(async ([pageId, future]) => {
+        const store = await import('/src/store.js');
+        await new Promise(resolve => { indexedDB.deleteDatabase('mindfullog').onsuccess = resolve; });
+        await store.putRecord({ id: 'B1', type: 'block', hlc: future, base: null, deleted: false, data: { pageId, parentId: null, order: 'b', text: 'x', createdAt: 'x' } });
+    }, [`page:${title}`, future]);
+    await page.reload();
+    await expect(page.getByTestId('block')).toHaveCount(1);
+    const created = await page.evaluate(async id => (await import('/src/store.js')).getRecord(id), `page:${title}`);
+    expect(created.hlc > future).toBe(true);
+});
+
+test('a write that fails shows "Not saved" until a later write succeeds', async ({ page }) => {
+    await expect(page.getByTestId('save-error')).toHaveCount(0);
+    await page.evaluate(() => {
+        window.__put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (...args) {
+            this.transaction.abort();
+            return window.__put.apply(this, args);
+        };
+    });
+    await page.keyboard.type('a');
+    await expect(page.getByTestId('save-error')).toHaveText('Not saved');
+    await page.evaluate(() => { IDBObjectStore.prototype.put = window.__put; });
+    await page.keyboard.type('b');
+    await expect(page.getByTestId('save-error')).toHaveCount(0);
+    await reload(page);
+    expect(await texts(page)).toEqual(['ab']);
+});
+
 test('the editor font is at least 16px so iOS does not zoom', async ({ page }) => {
     const size = await page.locator('textarea').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
     expect(size).toBeGreaterThanOrEqual(16);
@@ -78,6 +130,10 @@ test('the shell shows the navigation for this width with only Journal enabled', 
     await expect(nav.getByRole('link', { name: 'Journal' })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByRole('link')).toHaveCount(1);
     await expect(nav.getByText('Tasks')).toHaveAttribute('aria-disabled', 'true');
+    const labels = await nav.locator('li:visible').allInnerTexts();
+    expect(labels).toEqual(testInfo.project.name === 'phone'
+        ? ['Journal', 'Tasks', 'Calendar', 'Future', 'More']
+        : ['Journal', 'Tasks', 'Calendar', 'Future', 'Habits', 'Settings']);
 
     const box = await nav.boundingBox();
     const viewport = page.viewportSize();

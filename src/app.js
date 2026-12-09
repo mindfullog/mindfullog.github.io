@@ -1,4 +1,4 @@
-import { createClock } from './hlc.js';
+import { createClock, compare } from './hlc.js';
 import { newPage, newBlock, editRecord, deleteRecord, pageId } from './records.js';
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
 import { pageHeading, orderAfter, sortBlocks, focusAfterDelete, keyAction, autosize, focusEditor } from './editor.js';
@@ -10,6 +10,7 @@ export function journalApp() {
     let page;
     let wantedCaret = 'end';
     let lastKey = 0;
+    const failed = new Set();
 
     function addRow(order, record = null) {
         const key = `k${++lastKey}`;
@@ -21,18 +22,23 @@ export function journalApp() {
         heading: pageHeading(new Date()),
         blocks: [],
         focusedKey: null,
+        saveError: false,
 
         async init() {
             clock = createClock(await getDeviceId());
             const id = pageId(this.heading.title);
             page = await getRecord(id);
-            const firstOpenOfDay = !page;
-            if (firstOpenOfDay) {
+            const records = sortBlocks(await blocksOfPage(id));
+            const known = [page, ...records].filter(Boolean).map(record => record.hlc);
+            if (known.length > 0) clock.receive(known.reduce((a, b) => (compare(a, b) >= 0 ? a : b)));
+            if (!page) {
                 page = newPage({ title: this.heading.title, kind: 'journal', createdAt: new Date().toISOString() }, clock.tick());
-                await putRecord(page);
+                this.save(page);
             }
-            const records = sortBlocks(await blocksOfPage(page.id));
-            for (const record of records) clock.receive(record.hlc);
+            window.addEventListener('pagehide', () => this.flushFocused());
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) this.flushFocused();
+            });
             this.blocks = records.map(record => addRow(record.data.order, record));
             if (this.blocks.length === 0) {
                 const block = addRow(orderAfter([], -1));
@@ -41,11 +47,18 @@ export function journalApp() {
             }
         },
 
-        setFocus(key, caret = 'end') {
+        // Writes in flight are not awaited by the editor, so a failure is shown instead of thrown.
+        save(record) {
+            putRecord(record)
+                .then(() => failed.delete(record.id), () => failed.add(record.id))
+                .then(() => { this.saveError = failed.size > 0; });
+        },
+
+        setFocus(key, caret = 'end', { tidy = true } = {}) {
             const previous = this.focusedKey;
             wantedCaret = caret;
             this.focusedKey = key;
-            if (previous !== null && previous !== key) this.leave(previous);
+            if (tidy && previous !== null && previous !== key) this.leave(previous);
         },
 
         // Runs when a block's textarea is inserted, in the same render pass, so keystrokes right after Enter are not lost.
@@ -53,11 +66,20 @@ export function journalApp() {
             focusEditor(textarea, wantedCaret);
         },
 
-        // An empty block that was never saved is dropped when focus moves on, unless it is the only one.
+        // An empty block is dropped when focus moves on, unless it is the only one. A saved one is deleted too.
         leave(key) {
-            this.flush(key);
             const row = rows.get(key);
-            if (row && !row.record && this.blocks.length > 1) this.discard(key);
+            if (!row) return;
+            if (this.blocks.length > 1 && this.blocks.find(block => block.key === key).text === '') {
+                if (row.record) this.save(deleteRecord(row.record, clock.tick()));
+                this.discard(key);
+            } else {
+                this.flush(key);
+            }
+        },
+
+        flushFocused() {
+            if (this.focusedKey !== null) this.flush(this.focusedKey);
         },
 
         discard(key) {
@@ -73,15 +95,15 @@ export function journalApp() {
                 if (text === '' && !force) return;
                 row.record = newBlock({ pageId: page.id, parentId: null, order: row.order, text, createdAt: new Date().toISOString() }, clock.tick());
             } else if (row.record.data.text !== text) {
-                row.record = editRecord(row.record, { text }, clock.receive(row.record.hlc));
+                row.record = editRecord(row.record, { text }, clock.tick());
             } else {
                 return;
             }
-            putRecord(row.record);
+            this.save(row.record);
         },
 
         // Saved on every input rather than debounced: IndexedDB writes started during unload are lost, so a
-        // debounce would drop the last keystrokes of a reload straight after typing.
+        // debounce would drop the last keystrokes of a reload straight after typing. Blur and pagehide flush as well.
         onInput(block, event) {
             block.text = event.target.value;
             autosize(event.target);
@@ -105,7 +127,7 @@ export function journalApp() {
             const orders = this.blocks.map(other => rows.get(other.key).order);
             const created = addRow(orderAfter(orders, index));
             this.blocks.splice(index + 1, 0, created);
-            this.setFocus(created.key);
+            this.setFocus(created.key, 'end', { tidy: false });
         },
 
         remove(block) {
@@ -114,7 +136,7 @@ export function journalApp() {
             const index = this.blocks.findIndex(other => other.key === key);
             const next = focusAfterDelete(this.blocks.map(other => other.key), key);
             if (next === null && !row.record) return;
-            if (row.record) putRecord(deleteRecord(row.record, clock.receive(row.record.hlc)));
+            if (row.record) this.save(deleteRecord(row.record, clock.tick()));
             this.discard(key);
             if (next === null) {
                 const created = addRow(orderAfter([], -1));

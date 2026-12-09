@@ -12,10 +12,18 @@ export const texts = page => page.getByTestId('block').evaluateAll(
     blocks => blocks.map(block => block.querySelector('textarea')?.value ?? block.textContent.trim()),
 );
 
-// Playwright types and reloads within milliseconds, faster than IndexedDB commits a write. A person cannot, so
-// give the write 100ms, far below the time between a keystroke and Cmd-R.
+// Playwright reloads within milliseconds of the last keystroke, and a reload cancels an IndexedDB transaction that
+// has not committed yet: no code can prevent that, so wait until what is on screen is readable from IndexedDB.
+// The app writes on every input, blur and pagehide; a person needs far longer than a commit takes to reach Cmd-R.
 export async function reload(page) {
-    await page.waitForTimeout(100);
+    await expect.poll(() => page.evaluate(async () => {
+        const { blocksOfPage } = await import('/src/store.js');
+        const { pageId, journalTitle } = await import('/src/records.js');
+        const stored = (await blocksOfPage(pageId(journalTitle(new Date())))).map(block => block.data.text);
+        const shown = [...document.querySelectorAll('[data-testid=block]')].map(block => block.querySelector('textarea')?.value ?? block.textContent.trim());
+        const comparable = list => list.filter(text => text !== '').sort().join('\n');
+        return comparable(stored) === comparable(shown);
+    })).toBe(true);
     await page.reload();
 }
 
