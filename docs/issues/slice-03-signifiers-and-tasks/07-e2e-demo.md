@@ -1,7 +1,7 @@
 # 07 — E2E demo
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -16,8 +16,8 @@ The slice 03 demo as one Playwright spec, plus the manual checklist.
 
 ## Acceptance criteria
 
-- [ ] `npm run e2e` passes with the new spec on both projects.
-- [ ] `docs/manual-tests.md` has a slice 03 section.
+- [x] `npm run e2e` passes with the new spec on both projects.
+- [x] `docs/manual-tests.md` has a slice 03 section.
 
 ## Blocked by
 
