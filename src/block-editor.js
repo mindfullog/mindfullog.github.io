@@ -103,7 +103,8 @@ export function blockEditor() {
         // A block with no date phrase gets the date written into its text after the signifier: an override needs a phrase to correct.
         setDate(entry, date) {
             if (!isDateValue(date)) return;
-            if (this.editedDate(entry)) return this.overrideDate(entry, date);
+            // A phrase whose date was removed is still there to correct.
+            if (effectiveDate({ data: { text: entry.text, createdAt: entry.createdAt } })) return this.overrideDate(entry, date);
             this.dateEditKey = null;
             const before = this.recordOf(entry.key);
             if (!before || before.deleted) return;

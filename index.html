@@ -207,7 +207,7 @@
         </main>
         <main class="app-main" x-data="pageScreen" x-show="screen === 'page'" data-testid="page-screen">
             <template x-for="shown in (current?.year ? [current] : [])" :key="shown.n">
-                <section data-testid="future-log" x-data="scheduledHere(shown.title, { year: shown.year })">
+                <section data-testid="future-log" x-data="scheduledHere(shown.title, { year: shown.year })" @focusout.window.debounce.100ms="if (focusedKey === null) load()">
                     <header class="mb-4 flex flex-wrap items-baseline gap-3">
                         <h1 class="text-2xl font-bold" data-testid="future-title" x-text="`Future Log ${shown.year}`"></h1>
                         <a class="text-sm underline" data-testid="future-prev" :href="futureHref(shown.year - 1)" x-text="`‹ ${shown.year - 1}`"></a>

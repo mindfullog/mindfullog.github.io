@@ -67,3 +67,33 @@ test('slice 07 demo: < into the Future Log, typing under no month, /goal, month 
 
     expect(problems).toEqual([]);
 });
+
+test('a month-dated block typed on a new future page shows under its month once focus leaves it', async ({ page }) => {
+    await page.goto('/#/future/2030');
+    await page.getByTestId('page-block').first().locator('.block-view, textarea').click();
+    await page.keyboard.type('< 2030 Jun move house');
+    await page.getByTestId('future-title').click();
+    await expect(month(page, '2030-06').getByTestId('future-item')).toContainText('move house');
+});
+
+test('a removed date phrase is corrected by /schedule rather than doubled', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('textarea')).toBeFocused();
+    await page.keyboard.type('. 2027 Mar call');
+    await page.keyboard.press('Enter');
+    const chip = page.locator('.date-chip').first();
+    await chip.click();
+    await page.getByTestId('date-editor').filter({ visible: true }).getByRole('button', { name: 'Remove date' }).click();
+    const first = page.getByTestId('block').first();
+    await first.locator('.block-view').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' /sch');
+    await page.keyboard.press('Enter');
+    await page.getByTestId('date-editor').filter({ visible: true }).locator('input').fill('2027-05');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(async () => {
+        const { blocksOfPage } = await import('/src/store.js');
+        const { pageId, journalTitle } = await import('/src/records.js');
+        return (await blocksOfPage(pageId(journalTitle(new Date())))).filter(block => block.data.text.includes('call')).map(block => [block.data.text, block.data.dateOverride]);
+    })).toEqual([['< 2027 Mar call ', '2027-05']]);
+});
