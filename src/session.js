@@ -1,13 +1,19 @@
-import { createClock } from './hlc.js';
+import { createClock, compare } from './hlc.js';
 import { putRecord, getDeviceId } from './store.js';
 import { createHistory, change } from './undo.js';
 
 // What every screen with the block editor shares. The Journal pages and the Tasks screen edit the same records,
 // so they use one clock, one undo stack and one idea of which screen has focus.
 
-// One clock for every screen, so records written on different pages never reuse a timestamp.
+// One clock for every screen, so records written on different pages never reuse a timestamp. `known` are records the
+// caller has just read: the clock moves past the newest of them.
 let sharedClock;
-export const getClock = () => (sharedClock ??= getDeviceId().then(createClock));
+export async function getClock(known = []) {
+    sharedClock ??= getDeviceId().then(createClock);
+    const clock = await sharedClock;
+    if (known.length > 0) clock.receive(known.map(record => record.hlc).reduce((a, b) => (compare(a, b) >= 0 ? a : b)));
+    return clock;
+}
 
 // The screen that has the focused block: taking focus on another one releases it.
 let active = null;

@@ -184,3 +184,53 @@ test('the popup stays on screen and every alias can be reached, also deep in a l
     await expect(selected(page)).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
+
+const stored = page => page.evaluate(async () => {
+    const { blocksOfPage } = await import('/src/store.js');
+    const { pageId, journalTitle } = await import('/src/records.js');
+    return (await blocksOfPage(pageId(journalTitle(new Date())))).map(block => ({ text: block.data.text, stateAt: block.data.stateAt }));
+});
+
+async function parentWithChild(page) {
+    await page.keyboard.type('. parent');
+    await page.keyboard.press('Enter');
+    await page.locator('textarea').fill('. child');
+    await page.keyboard.press('Tab');
+    await page.getByTestId('block').filter({ hasText: 'parent' }).click();
+    await page.keyboard.press('End');
+}
+
+test('an alias that changes the signifier stamps stateAt, and /priority does not', async ({ page }) => {
+    const textarea = page.locator('textarea');
+    await page.keyboard.type('. buy milk /pri');
+    await page.keyboard.press('Enter');
+    await expect(textarea).toHaveValue('* . buy milk ');
+    await expect.poll(() => stored(page)).toEqual([{ text: '* . buy milk ', stateAt: undefined }]);
+
+    await page.keyboard.type('/done');
+    await page.keyboard.press('Enter');
+    await expect(textarea).toHaveValue('* x buy milk ');
+    await expect.poll(async () => (await stored(page))[0].stateAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+});
+
+test('/done on a parent with open sub-tasks offers to complete them, like Cmd-Enter', async ({ page }) => {
+    await parentWithChild(page);
+    await page.keyboard.type(' /done');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('textarea')).toHaveValue('x parent ');
+    await expect(page.getByRole('status')).toContainText('1 open sub-task');
+});
+
+test('Escape with the popup open closes only the popup and leaves the toast', async ({ page }) => {
+    await parentWithChild(page);
+    await page.keyboard.type(' /');
+    await expect(popup(page)).toBeVisible();
+    await page.keyboard.press('Control+Enter');
+    await expect(page.getByRole('status')).toContainText('1 open sub-task');
+    await expect(popup(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(popup(page)).toHaveCount(0);
+    await expect(page.getByRole('status')).toContainText('1 open sub-task');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('status')).toBeHidden();
+});

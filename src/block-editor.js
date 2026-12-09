@@ -1,0 +1,271 @@
+import { editRecord, deleteRecord } from './records.js';
+import { parse, toggleTask, openSubtasks, changesSignifier, completes, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
+import { renderMarkdown } from './markdown.js';
+import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, completionKey, moveSelection, caretPlacement } from './editor.js';
+import { descendantIds } from './outline.js';
+import * as session from './session.js';
+
+// What every screen that edits blocks shares: saving, undo, focus, the `/` popup and the keys that edit one block.
+// The Journal and the Tasks screen spread this into their Alpine data and supply what differs. A block is identified by
+// its id, which is also the `key` of its entry on screen: { key, text }.
+//
+// A screen must define:
+//   entries()          the reactive list of entries on screen, in order
+//   recordOf(key)      the newest record of a block, if it has one
+//   outlineOf(key)     records of the page the block is on, each with its text in `data`
+//   stored(records)    records were just committed: keep them as the newest versions
+//   leave(key)         focus moved away from a block
+//   refresh()          show the entries again after records changed
+//   removed(next, notFirst)  blocks were deleted; `next` is the key to focus, if any
+// and may define:
+//   draft(key, force)  a first record for an entry that has none, or null
+//   discard(key)       forget a block that was deleted
+//   onStructureKey(entry, action, event)  keys that change the outline
+export function blockEditor() {
+    let clock;
+    let writer;
+    let handle;
+    let wantedCaret = 'end';
+    // Where the trigger was when Escape closed the popup: it stays closed until that trigger is gone.
+    let dismissed = null;
+
+    return {
+        focusedKey: null,
+        saveError: false,
+        completion: null,
+
+        async adopt(records) {
+            clock = await session.getClock(records);
+        },
+
+        tick() {
+            return clock.tick();
+        },
+
+        // Starts showing records that other screens write, once the screen can display them.
+        attach() {
+            session.register(this.focusHandle());
+        },
+
+        focusHandle() {
+            handle ??= {
+                release: () => this.release(),
+                show: records => this.show(records),
+                focusOn: key => this.focusOn(key),
+            };
+            return handle;
+        },
+
+        syncOthers(records) {
+            session.sync(records, this.focusHandle());
+        },
+
+        // Writes in flight are not awaited by the editor, so a failure is shown instead of thrown.
+        persist(record) {
+            writer ??= session.writer(failing => { this.saveError = failing; });
+            writer(record);
+        },
+
+        render(text) {
+            return renderMarkdown(parse(text).rest);
+        },
+
+        signifier(text) {
+            return parse(text).signifier;
+        },
+
+        glyph(text) {
+            const { signifier, priority } = parse(text);
+            return `${priority ? PRIORITY_GLYPH : ''}${GLYPHS[signifier]}`;
+        },
+
+        entry(key) {
+            return this.entries().find(entry => entry.key === key);
+        },
+
+        setFocus(key, caret = 'end', { tidy = true } = {}) {
+            const moved = session.takeFocus(this.focusHandle(), this.focusedKey === key);
+            const previous = this.focusedKey;
+            if (moved) this.completion = null;
+            wantedCaret = caret;
+            this.focusedKey = key;
+            if (tidy && previous !== null && previous !== key) this.leave(previous);
+        },
+
+        release() {
+            const key = this.focusedKey;
+            this.focusedKey = null;
+            if (key !== null) this.leave(key);
+        },
+
+        focusOn(key) {
+            this.setFocus(key);
+            queueMicrotask(() => {
+                const textarea = this.$root.querySelector(`[data-key="${key}"] textarea`);
+                if (!textarea) return;
+                autosize(textarea);
+                // Moving a block in the DOM drops its focus.
+                restoreCaret(textarea, textarea.value.length, textarea.value.length);
+            });
+        },
+
+        // Runs when an entry's textarea is inserted, in the same render pass, so keystrokes right after Enter are not lost.
+        editorReady(textarea) {
+            focusEditor(textarea, wantedCaret);
+        },
+
+        // Every edit to a block record goes through here: it is saved and put on the undo stack as one step.
+        commit(changes, group = null) {
+            if (changes.length === 0) return;
+            this.$dispatch('toast-dismiss');
+            session.commit(record => this.persist(record), changes, group);
+            this.stored(changes.map(([, after]) => after));
+        },
+
+        undo() {
+            this.travel('undo');
+        },
+
+        redo() {
+            this.travel('redo');
+        },
+
+        travel(direction) {
+            this.$dispatch('toast-dismiss');
+            session.travel(direction, clock, record => this.persist(record));
+        },
+
+        flush(key, { force = false } = {}) {
+            const entry = this.entry(key);
+            const before = this.recordOf(key);
+            if (!entry || before?.deleted) return;
+            const after = before
+                ? (before.data.text === entry.text ? null : editRecord(before, { text: entry.text }, clock.tick()))
+                : this.draft?.(key, force) ?? null;
+            if (after) this.commit([[before, after]], `text:${key}`);
+        },
+
+        // Saved on every input rather than debounced: IndexedDB writes started during unload are lost, so a
+        // debounce would drop the last keystrokes of a reload straight after typing. Blur and pagehide flush as well.
+        onInput(entry, event) {
+            entry.text = event.target.value;
+            autosize(event.target);
+            this.flush(entry.key);
+            this.syncCompletion(event.target);
+        },
+
+        // Replaces the text of the focused block as one undo step of its own, saved at once, with the caret where it was.
+        rewrite(entry, textarea, text) {
+            const { selectionStart, selectionEnd } = textarea;
+            this.flush(entry.key, { force: true });
+            const before = this.recordOf(entry.key);
+            entry.text = text;
+            textarea.value = text;
+            textarea.setSelectionRange(selectionStart, selectionEnd);
+            autosize(textarea);
+            const fields = changesSignifier(before.data.text, text) ? { stateAt: new Date().toISOString() } : {};
+            this.commit([[before, editRecord(before, { text, ...fields }, clock.tick())]]);
+            if (completes(before.data.text, text)) this.offerSubtasks(entry.key);
+        },
+
+        // A block was just completed: when tasks below it are still open, a toast offers to complete them too.
+        offerSubtasks(key) {
+            const ids = openSubtasks(this.outlineOf(key), key);
+            if (ids.length === 0) return;
+            this.$dispatch('toast', {
+                message: `${ids.length} open sub-task${ids.length === 1 ? '' : 's'}`,
+                actions: [
+                    { label: 'Complete them too', run: () => this.completeAll(ids, key) },
+                    { label: 'Undo', run: () => this.undo() },
+                ],
+            });
+        },
+
+        // Every task in `ids` becomes done as one undo step; focus goes back to the parent so Cmd-Z works at once.
+        completeAll(ids, parentKey) {
+            const stateAt = new Date().toISOString();
+            const changes = [];
+            for (const id of ids) {
+                const before = this.recordOf(id);
+                const text = before && toggleTask(before.data.text);
+                if (text === null || text === undefined) continue;
+                const entry = this.entry(id);
+                if (entry) entry.text = text;
+                changes.push([before, editRecord(before, { text, stateAt }, clock.tick())]);
+            }
+            this.commit(changes);
+            this.focusOn(parentKey);
+            this.refresh();
+        },
+
+        // The block and everything under it go in one undo step.
+        remove(entry) {
+            const { key } = entry;
+            const keys = this.entries().map(other => other.key);
+            const doomed = [key, ...descendantIds(this.outlineOf(key), key)];
+            const next = focusAfterDelete(keys.filter(other => other === key || !doomed.includes(other)), key);
+            if (next === null && !this.recordOf(key)) return;
+            const removed = doomed.flatMap(id => {
+                const record = this.recordOf(id);
+                return record ? [[record, deleteRecord(record, clock.tick())]] : [];
+            });
+            this.commit(removed);
+            doomed.forEach(id => this.discard?.(id));
+            this.removed(next, keys.indexOf(key) > 0);
+        },
+
+        onKeydown(entry, event) {
+            const completing = this.completion ? completionKey(event) : null;
+            if (completing) {
+                event.preventDefault();
+                this.onCompletionKey(entry, completing, event.target);
+                return;
+            }
+            const action = keyAction(event, event.target.value);
+            if (action === null) return;
+            event.preventDefault();
+            if (action === 'toggleTask') this.rewrite(entry, event.target, toggleTask(event.target.value));
+            else if (action === 'deleteBlock') this.remove(entry);
+            else if (action === 'undo' || action === 'redo') this[action]();
+            else this.onStructureKey?.(entry, action, event);
+        },
+
+        // Opens, updates or closes the popup from the text before the caret. Runs on input and whenever the caret may have moved.
+        syncCompletion(textarea) {
+            const caret = textarea.selectionStart;
+            const trigger = textarea.selectionEnd === caret ? detectTrigger(textarea.value.slice(0, caret)) : null;
+            if (!trigger) dismissed = null;
+            const items = trigger && trigger.start !== dismissed ? suggest(trigger.mode, trigger.query) : [];
+            if (items.length === 0) {
+                this.completion = null;
+                return;
+            }
+            const same = this.completion?.start === trigger.start && this.completion.query === trigger.query;
+            this.completion = { ...trigger, items, index: same ? this.completion.index : 0, style: caretPlacement(textarea, caret, items.length) };
+        },
+
+        closeCompletion({ dismiss = false } = {}) {
+            if (dismiss) dismissed = this.completion.start;
+            this.completion = null;
+        },
+
+        onCompletionKey(entry, key, textarea) {
+            if (key === 'accept') return this.acceptCompletion(entry, textarea);
+            if (key === 'close') return this.closeCompletion({ dismiss: true });
+            this.completion.index = moveSelection(this.completion.index, this.completion.items.length, key === 'next' ? 1 : -1);
+            this.$nextTick(() => this.$root.querySelector('[data-completion] [aria-selected=true]')?.scrollIntoView({ block: 'nearest' }));
+        },
+
+        acceptCompletion(entry, textarea, index = this.completion.index) {
+            const { items, ...trigger } = this.completion;
+            const result = accept(textarea.value, trigger, textarea.selectionStart, items[index]);
+            this.completion = null;
+            this.rewrite(entry, textarea, result.text);
+            textarea.setSelectionRange(result.caret, result.caret);
+        },
+
+        pickCompletion(entry, index, event) {
+            this.acceptCompletion(entry, event.target.closest('[data-key]').querySelector('textarea'), index);
+        },
+    };
+}

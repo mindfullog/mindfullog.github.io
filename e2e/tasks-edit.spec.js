@@ -180,3 +180,62 @@ test('the Tasks screen shows a save error when a write fails', async ({ page }) 
     await page.keyboard.type('!');
     await expect(page.getByTestId('tasks-save-error')).toBeVisible();
 });
+
+async function seedParentWithChild(page) {
+    await page.evaluate(async () => {
+        const { putRecord } = await import('/src/store.js');
+        const hlc = n => `${String(1700000000000 + n).padStart(13, '0')}-0000-seed`;
+        const at = '2026-06-14T09:00:00.000Z';
+        await putRecord({ id: 'page:2026-06-14', type: 'page', hlc: hlc(0), base: null, deleted: false, data: { title: '2026-06-14', kind: 'journal', createdAt: at } });
+        const block = (id, n, parentId, order, text) => putRecord({ id, type: 'block', hlc: hlc(n), base: null, deleted: false, data: { pageId: 'page:2026-06-14', parentId, order, text, createdAt: at } });
+        await block('Bparent', 1, null, 'b', '. parent');
+        await block('Bchild', 2, 'Bparent', 'b', '. child');
+    });
+    await page.goto('/#/tasks');
+    await page.reload();
+    await expect(tasks(page)).toHaveCount(2);
+}
+
+test('Cmd-Enter on a parent with open sub-tasks offers to complete them, from the Tasks screen too', async ({ page }) => {
+    await start(page);
+    await seedParentWithChild(page);
+    await taskNamed(page, 'parent').locator('.block-view').click();
+    await page.keyboard.press('Control+Enter');
+    const toast = page.getByRole('status');
+    await expect(toast).toContainText('1 open sub-task');
+    await toast.getByRole('button', { name: 'Complete them too' }).click();
+    await expect.poll(() => storedTexts(page, '2026-06-14')).toEqual(['x child', 'x parent']);
+    await expect(editor(page)).toHaveValue('x parent');
+    await expect(editor(page)).toBeFocused();
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => storedTexts(page, '2026-06-14')).toEqual(['. child', 'x parent']);
+});
+
+test('"/" opens the aliases on the Tasks screen, and accepting one rewrites the task with stateAt', async ({ page }) => {
+    await start(page);
+    await seedAndOpenTasks(page, '2026-06-14', ['. call bank']);
+    await taskNamed(page, 'call bank').locator('.block-view').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' /do');
+    const popup = page.getByTestId('completion');
+    await expect(popup.getByRole('option')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+    await expect(editor(page)).toHaveValue('x call bank ');
+    await expect(tasks(page)).toHaveCount(1);
+    const stateAt = await page.evaluate(async () => (await (await import('/src/store.js')).allRecords('block'))[0].data.stateAt);
+    expect(stateAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+});
+
+test('Escape with the popup open on the Tasks screen closes only the popup', async ({ page }) => {
+    await start(page);
+    await seedParentWithChild(page);
+    await taskNamed(page, 'parent').locator('.block-view').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' /');
+    await expect(page.getByTestId('completion')).toBeVisible();
+    await page.keyboard.press('Control+Enter');
+    await expect(page.getByRole('status')).toContainText('1 open sub-task');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('completion')).toHaveCount(0);
+    await expect(page.getByRole('status')).toContainText('1 open sub-task');
+});

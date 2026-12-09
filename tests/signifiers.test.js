@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, withSignifier, togglePriority, toggleTask, holdsOnlySignifier, openSubtasks } from '../src/signifiers.js';
+import { parse, withSignifier, togglePriority, toggleTask, holdsOnlySignifier, openSubtasks, changesSignifier, completes } from '../src/signifiers.js';
 
 test('toggleTask flips an open task to done and back, keeping priority, rest and later lines', () => {
     assert.equal(toggleTask('. buy milk'), 'x buy milk');
@@ -161,4 +161,20 @@ test('togglePriority changes only the priority', () => {
         const before = parse(text);
         assert.deepEqual(parse(togglePriority(text)), { ...before, priority: !before.priority }, JSON.stringify(text));
     }
+});
+
+test('changesSignifier is true only when the signifier differs, whatever the priority and the rest', () => {
+    assert.equal(changesSignifier('. buy', 'x buy'), true);
+    assert.equal(changesSignifier('buy', '. buy'), true);
+    assert.equal(changesSignifier('- buy', 'buy'), false);
+    assert.equal(changesSignifier('. buy', '* . buy'), false);
+    assert.equal(changesSignifier('. buy', '. buy more'), false);
+});
+
+test('completes is true only when a block that was not done now is', () => {
+    assert.equal(completes('. buy', 'x buy'), true);
+    assert.equal(completes('note', 'x note'), true);
+    assert.equal(completes('x buy', 'x buy more'), false);
+    assert.equal(completes('x buy', '. buy'), false);
+    assert.equal(completes('. buy', '> buy'), false);
 });

@@ -49,6 +49,16 @@ export function openSubtasks(blocks, id) {
     return descendantIds(blocks, id).filter(below => parse(text.get(below)).signifier === '.');
 }
 
+// Whether rewriting a block from `before` to `after` changes its signifier, which is what `stateAt` records.
+export function changesSignifier(before, after) {
+    return parse(before).signifier !== parse(after).signifier;
+}
+
+// Whether the rewrite leaves a block done that was not done before.
+export function completes(before, after) {
+    return parse(after).signifier === 'x' && parse(before).signifier !== 'x';
+}
+
 // A block with a signifier and nothing else, such as `. ` or `* . `: Enter on it ends a run of tasks.
 export function holdsOnlySignifier(text) {
     const { signifier, rest } = parse(text);
