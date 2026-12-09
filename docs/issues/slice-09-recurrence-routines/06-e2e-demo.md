@@ -1,7 +1,7 @@
 # 06 — E2E demo
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,8 +13,8 @@ A Playwright test that runs the slice demo (README) with a fixed clock, on deskt
 
 ## Acceptance criteria
 
-- [ ] `npm run e2e` passes, including the earlier slices' tests.
-- [ ] No console errors during the demo.
+- [x] `npm run e2e` passes, including the earlier slices' tests.
+- [x] No console errors during the demo.
 
 ## Blocked by
 

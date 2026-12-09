@@ -4,7 +4,7 @@ const RULE = /^every[ \t]+(?:(\d+)([dw])|day[ \t]+(\d{1,2}):(\d{2})|month[ \t]+(
 
 const pad = n => String(n).padStart(2, '0');
 const toDate = day => new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
-const toDay = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+export const toDay = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 const lastDay = (year, month) => new Date(year, month, 0).getDate();
 // Day `date` of a month, or its last day when the month is shorter: `month 31` falls on 30 April and `year 02-29` on 28 February.
 const clamped = (year, month, date) => toDay(new Date(year, month - 1, Math.min(date, lastDay(year, month))));
@@ -43,7 +43,12 @@ export function occurrences(rule, anchor, from, to) {
     const out = [];
     const start = toDate(anchor);
     const before = toDay(new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1));
-    let day = rule.unit === 'd' || rule.unit === 'w' ? anchor : nextOccurrence(rule, before);
+    let day = nextOccurrence(rule, before);
+    if (rule.unit === 'd' || rule.unit === 'w') {
+        const step = rule.n * (rule.unit === 'w' ? 7 : 1);
+        const skipped = Math.max(0, Math.floor((toDate(from) - start) / 864e5 / step));
+        day = toDay(new Date(start.getFullYear(), start.getMonth(), start.getDate() + skipped * step));
+    }
     while (day <= to) {
         if (day >= from) out.push(day);
         day = nextOccurrence(rule, day);

@@ -133,6 +133,9 @@
                         <template x-if="isToday">
                             <section class="mb-4" aria-labelledby="routines-heading" data-testid="routines" x-data="routinesPanel(heading.title)" x-show="items.length > 0" @focusout.window.debounce.100ms="load()" @hashchange.window="load()">
                                 <h2 id="routines-heading" class="mb-2 text-lg font-bold">Routines</h2>
+                                <template x-if="saveError">
+                                    <p class="mb-2 inline-block rounded-ctl bg-danger-soft px-2 py-1 text-sm text-danger" role="alert">Not saved</p>
+                                </template>
                                 <ul>
                                     <template x-for="item in items" :key="item.id">
                                         <li data-testid="routine" :data-checked="item.checked">

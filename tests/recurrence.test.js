@@ -40,6 +40,7 @@ test('occurrences expands a rule over a range, from its anchor on', () => {
     assert.deepEqual(occurrences({ unit: 'month', day: 14 }, '2026-12-20', '2026-12-01', '2027-01-31'), ['2027-01-14']);
     assert.deepEqual(occurrences({ unit: 'day', time: '07:00' }, '2026-12-09', '2026-12-07', '2026-12-11'), ['2026-12-09', '2026-12-10', '2026-12-11']);
     assert.deepEqual(occurrences({ unit: 'w', n: 2 }, '2026-12-01', '2026-12-10', '2027-01-10'), ['2026-12-15', '2026-12-29']);
+    assert.deepEqual(occurrences({ unit: 'd', n: 3 }, '2010-01-01', '2026-12-09', '2026-12-15'), ['2026-12-09', '2026-12-12', '2026-12-15']);
     assert.deepEqual(occurrences({ unit: 'year', month: 3, day: 14 }, '2026-12-09', '2026-01-01', '2028-12-31'), ['2027-03-14', '2028-03-14']);
 });
 
@@ -53,6 +54,9 @@ test('the date of a recurring block is read after `every …`, which is never a 
     const found = effectiveDate(block('. every 1w 2026-12-18 review'), REF);
     assert.equal('. every 1w 2026-12-18 review'.slice(found.start, found.end), '2026-12-18');
     assert.equal(withDate('. every 1w review', '2026-12-16'), '. every 1w 2026-12-16 review');
+    assert.equal(withDate('. every 1w', '2026-12-16'), '. every 1w 2026-12-16 ');
+    assert.equal(withDate('o every day 07:00', '2026-12-16'), 'o every day 07:00 2026-12-16 ');
+    assert.equal(withDate('. ', '2026-12-16'), '. 2026-12-16 ');
 });
 
 test('recurrenceOf anchors on the block date, or the day it was written', () => {
@@ -88,4 +92,13 @@ test('recurPlan replaces the old date and keeps its time; a block that does not 
     assert.equal(recurPlan([dated], dated, { tick, now: REF })[0][1].data.text, '* . every month 14 2027-01-14 09:30 pay rent');
     const plain = block('x weekly review');
     assert.deepEqual(recurPlan([plain], plain, { tick, now: REF }), []);
+});
+
+test('recurPlan dates an undated task from the day it is completed, and copies keep a corrected date', () => {
+    const old = block('x every 1w review', { createdAt: '2026-11-01T10:00:00' });
+    const child = { id: 'c', data: { text: '. fri form', parentId: 'b', order: 'n', pageId: 'page:2026-12-09', dateOverride: '2026-12-11' } };
+    const made = recurPlan([old, child], old, { tick, now: REF }).map(([, after]) => after);
+    assert.equal(made[0].data.text, '. every 1w 2026-12-16 review');
+    assert.equal(made[1].data.dateOverride, '2026-12-11');
+    assert.equal('dateOverride' in made[0].data, false);
 });

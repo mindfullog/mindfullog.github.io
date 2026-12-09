@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { routinesOn, checkId } from '../src/routines.js';
+import { routinesOn, checkId } from '../src/views.js';
 import { validate } from '../src/records.js';
 
 const HLC = '0000000001000-0000-test';
@@ -31,4 +31,5 @@ test('a routine check is a valid record only with a block id and a day', () => {
     assert.ok(validate(check('walk', '2026-12-09')));
     assert.throws(() => validate({ ...check('walk', '2026-12-09'), data: { blockId: 'walk', date: '2026-12' } }));
     assert.throws(() => validate({ ...check('walk', '2026-12-09'), data: { date: '2026-12-09' } }));
+    assert.throws(() => validate({ ...check('walk', '2026-12-09'), data: { blockId: 'walk', date: '2026-13-45' } }));
 });

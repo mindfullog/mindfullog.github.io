@@ -240,7 +240,7 @@ export function blockEditor() {
             const fields = changesSignifier(before.data.text, text) ? { stateAt: now.toISOString() } : {};
             const after = editRecord(before, { text, ...fields }, clock.tick());
             // Completing a recurring task adds its next occurrence in the same undo step (SPEC §8.4).
-            const next = completes(before.data.text, text) ? recurPlan(this.outlineOf(entry.key), after, { tick: () => clock.tick(), now }) : [];
+            const next = completes(before.data.text, text) ? recurPlan(this.outlineOf(entry.key).map(block => ({ ...block, data: { ...this.recordOf(block.id)?.data, ...block.data } })), after, { tick: () => clock.tick(), now }) : [];
             this.commit([[before, after], ...next]);
             if (next.length) {
                 const made = next.map(([, record]) => record);

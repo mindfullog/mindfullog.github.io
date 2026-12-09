@@ -1,6 +1,6 @@
 import { parse as chrono } from '../vendor/chrono.esm.js';
 import { parse } from './signifiers.js';
-import { readRecurrence } from './recurrence.js';
+import { readRecurrence, toDay } from './recurrence.js';
 
 export const pad = n => String(n).padStart(2, '0');
 const MONTH = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
@@ -106,7 +106,7 @@ export function recurrenceOf(block, fallback = new Date()) {
     if (!recurrence) return null;
     const found = effectiveDate(block, fallback);
     const written = writtenAt(block, fallback);
-    const anchor = found?.precision === 'day' ? found.date : `${written.getFullYear()}-${pad(written.getMonth() + 1)}-${pad(written.getDate())}`;
+    const anchor = found?.precision === 'day' ? found.date : toDay(written);
     return { rule: recurrence.rule, anchor, time: recurrence.rule.time ?? found?.time ?? null };
 }
 

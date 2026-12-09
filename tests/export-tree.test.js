@@ -102,4 +102,7 @@ test('a malformed routine-check file fails the whole import', () => {
     assert.deepEqual(result.records, []);
     assert.match(result.errors[0], /^meta\/routine-checks\/2026-12\.json\[0\]: invalid record: routine-check\.blockId/);
     assert.match(importTree({ ...files, 'meta/routine-checks/2026-12.json': 'nope' }).errors[0], /not JSON/);
+    const moved = { ...routineCheck('walk', '2026-12-09'), id: 'routine-check:tea:2026-12-09' };
+    assert.match(importTree({ ...files, 'meta/routine-checks/2026-12.json': JSON.stringify([moved]) }).errors[0], /id does not match/);
+    assert.match(importTree({ ...files, 'meta/routine-checks/2026-11.json': files['meta/routine-checks/2026-12.json'] }).errors[0], /not in the month/);
 });

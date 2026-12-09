@@ -1,11 +1,10 @@
 import { allRecords } from './store.js';
 import { calendarEvents } from './views.js';
 import { parseRoute } from './route.js';
-import { pad } from './dates.js';
+import { toDay } from './recurrence.js';
 import { onRoute } from './shell.js';
 
 const PHONE = '(max-width: 599px)';
-const dayOf = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 // A read-only day, week and month view of the event blocks, drawn by FullCalendar (loaded by a script tag in index.html).
 // The events are read from IndexedDB each time the screen opens, so what was just typed on the Journal is there.
@@ -43,7 +42,7 @@ export function calendarScreen() {
                     try {
                         const [blocks, pages] = await Promise.all([allRecords('block'), allRecords('page')]);
                         const last = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
-                        success(calendarEvents(blocks, pages, new Date(), { from: dayOf(start), to: dayOf(last) }));
+                        success(calendarEvents(blocks, pages, new Date(), { from: toDay(start), to: toDay(last) }));
                     } catch (error) {
                         failure(error);
                     }

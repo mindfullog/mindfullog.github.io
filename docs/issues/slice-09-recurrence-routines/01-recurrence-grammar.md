@@ -1,7 +1,7 @@
 # 01 — Recurrence grammar and `recurrence.js`
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ Read `every <recur>` right after the signifier: `Nd`, `Nw`, `day HH:MM` (a routi
 
 ## Acceptance criteria
 
-- [ ] Unit tests: each rule form parses; bad forms (`every 0d`, `every month 32`, `every year 13-01`) are not recurrence.
-- [ ] Unit tests: next occurrence and range expansion for every form, including month-end and leap day.
-- [ ] A recurring block's date phrase after `every …` still gives its chip; `every` itself is never read as a date.
-- [ ] `npm test` passes.
+- [x] Unit tests: each rule form parses; bad forms (`every 0d`, `every month 32`, `every year 13-01`) are not recurrence.
+- [x] Unit tests: next occurrence and range expansion for every form, including month-end and leap day.
+- [x] A recurring block's date phrase after `every …` still gives its chip; `every` itself is never read as a date.
+- [x] `npm test` passes.
 
 ## Blocked by
 

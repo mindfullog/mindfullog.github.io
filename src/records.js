@@ -100,7 +100,7 @@ export function validate(record) {
         assert(isString(data.createdAt), 'block.createdAt');
     } else if (record.type === 'routine-check') {
         assert(isString(data.blockId), 'routine-check.blockId');
-        assert(/^\d{4}-\d{2}-\d{2}$/.test(data.date), 'routine-check.date');
+        assert(typeof data.date === 'string' && pageKind(data.date) === 'journal', 'routine-check.date');
     }
     return record;
 }

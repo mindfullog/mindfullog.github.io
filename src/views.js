@@ -98,10 +98,14 @@ export function openTasks(blocks, pages, keep = null) {
         });
 }
 
-// Every live event block (signifier `o`) on a live page as a plain FullCalendar event. An event takes its own date; one
-// with no date, or a time alone, is on the day of its journal page, and on any other page it has no day and is left out.
-// A date of a month or a year is left out too: the calendar has no day to show it on. A recurring event, routines included,
-// gives one event per occurrence between the days `from` and `to`. `href` is the page a click opens.
+// The first line of `rest` without its `every …` rule: what a recurring block is called.
+const afterRule = rest => rest.slice(readRecurrence(rest)?.end ?? 0).split('\n', 1)[0].trim();
+
+// Every live event block (signifier `o`) on a live page as a plain FullCalendar event. A recurring event, routines included,
+// gives one event per occurrence between the days `from` and `to`, and a click opens the page it is written on. Any other
+// event takes its own date; one with no date, or a time alone, is on the day of its journal page, and on any other page it
+// has no day and is left out. A date of a month or a year is left out too: the calendar has no day to show it on. `href`
+// is the page a click opens.
 export function calendarEvents(blocks, pages, ref, { from, to } = {}) {
     const live = new Map(pages.filter(page => !page.deleted).map(page => [page.id, page]));
     const events = [];
@@ -114,7 +118,7 @@ export function calendarEvents(blocks, pages, ref, { from, to } = {}) {
         const recurrence = recurrenceOf(block, ref);
         const offset = block.data.text.length - rest.length;
         const body = found ? rest.slice(0, found.start - offset) + rest.slice(found.end - offset) : rest;
-        const title = body.slice(readRecurrence(body)?.end ?? 0).split('\n', 1)[0].trim();
+        const title = afterRule(body);
         if (recurrence) {
             if (!from || !to) continue;
             const { time } = recurrence;
@@ -186,4 +190,22 @@ export function futureLog(blocks, pages, year, today, keep = null) {
         else noMonth.push(item);
     }
     return { months, noMonth };
+}
+
+export const checkId = (blockId, date) => `routine-check:${blockId}:${date}`;
+
+// The routines (`o every day HH:MM`, SPEC §8.4) of live pages that have started by the day `date`, by time, as
+// { id, time, title, checked }: `checked` when a live routine check exists for that day.
+export function routinesOn(blocks, pages, checks, date, ref = new Date()) {
+    const live = new Set(pages.filter(page => !page.deleted).map(page => page.id));
+    const ticked = new Set(checks.filter(check => !check.deleted).map(check => check.id));
+    return blocks
+        .filter(block => !block.deleted && live.has(block.data.pageId))
+        .flatMap(block => {
+            const { signifier, rest } = parse(block.data.text);
+            const recurrence = signifier === 'o' ? recurrenceOf(block, ref) : null;
+            if (recurrence?.rule.unit !== 'day' || recurrence.anchor > date) return [];
+            return [{ id: block.id, time: recurrence.time, title: afterRule(rest), checked: ticked.has(checkId(block.id, date)) }];
+        })
+        .sort((a, b) => compare(a.time, b.time) || compare(a.id, b.id));
 }

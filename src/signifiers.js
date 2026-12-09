@@ -38,7 +38,8 @@ export function withDate(text, date) {
     const parsed = parse(text);
     const rest = parsed.rest.slice(readRecurrence(parsed.rest)?.end ?? 0);
     const prefix = text.slice(0, text.length - rest.length);
-    return `${prefix}${date}${rest.trimStart() ? ` ${rest.trimStart()}` : ' '}`;
+    const gap = prefix === '' || /\s$/.test(prefix) ? '' : ' ';
+    return `${prefix}${gap}${date}${rest.trimStart() ? ` ${rest.trimStart()}` : ' '}`;
 }
 
 // Adds or removes the leading star and leaves everything else as it is.

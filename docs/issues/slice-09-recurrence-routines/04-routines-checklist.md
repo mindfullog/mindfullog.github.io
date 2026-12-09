@@ -1,7 +1,7 @@
 # 04 — Routines checklist in today's header
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ Today's header lists every live routine block (`o every day HH:MM`) by time, as 
 
 ## Acceptance criteria
 
-- [ ] Unit tests: listing routines in time order and their checked state for a date.
-- [ ] Tick survives a reload; on the next day (fixed clock) it is unticked.
-- [ ] Works at 390px.
-- [ ] `npm test` passes.
+- [x] Unit tests: listing routines in time order and their checked state for a date.
+- [x] Tick survives a reload; on the next day (fixed clock) it is unticked.
+- [x] Works at 390px.
+- [x] `npm test` passes.
 
 ## Blocked by
 

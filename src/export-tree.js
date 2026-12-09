@@ -173,6 +173,8 @@ function parseChecks(path, text, errors) {
         try {
             if (item?.type !== 'routine-check' || item.deleted !== false) throw new Error('not a live routine check');
             const { id, type, hlc, base, deleted, data } = validate(item);
+            if (id !== `routine-check:${data.blockId}:${data.date}`) throw new Error('id does not match blockId and date');
+            if (!path.endsWith(`/${data.date.slice(0, 7)}.json`)) throw new Error('date is not in the month of the file');
             checks.push({ id, type, hlc, base, deleted, data });
         } catch (error) {
             errors.push(`${path}[${index}]: ${error.message}`);

@@ -1,7 +1,7 @@
 # 05 — Export and import routine checks
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Export writes live routine checks to `meta/routine-checks/<YYYY-MM>.json`, one f
 
 ## Acceptance criteria
 
-- [ ] Unit test: export → import round trip keeps every routine check unchanged.
-- [ ] A malformed routine-check file fails the import with a message and writes nothing.
-- [ ] `npm test` passes.
+- [x] Unit test: export → import round trip keeps every routine check unchanged.
+- [x] A malformed routine-check file fails the import with a message and writes nothing.
+- [x] `npm test` passes.
 
 ## Blocked by
 
