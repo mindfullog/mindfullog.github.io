@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -35,3 +35,63 @@ export async function loadControlled(page) {
     await page.reload();
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 }
+
+export const undo = page => page.keyboard.press('Control+z');
+export const redo = page => page.keyboard.press('Control+Shift+z');
+
+// Types one block per [text, tabs] entry; positive tabs indent after typing it, negative tabs outdent.
+export async function build(page, lines) {
+    for (const [index, [text, tabs]] of lines.entries()) {
+        if (index > 0) await page.keyboard.press('Enter');
+        await page.keyboard.type(text);
+        for (let i = 0; i < tabs; i++) await page.keyboard.press('Tab');
+        for (let i = 0; i < -tabs; i++) await page.keyboard.press('Shift+Tab');
+    }
+}
+
+export const blockNamed = (page, name) => page.getByTestId('block').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) });
+
+export const day = (page, title) => page.locator(`[data-testid=day][data-title="${title}"]`);
+
+// Drags a block by its handle to a point inside the target block. Touch on a hasTouch project (CDP touch events
+// become pointerType "touch"), the mouse otherwise. `x` is an offset from the target's left edge, `y` a fraction of its height.
+export async function drag(page, handle, target, { x = 0, y = 0.75 } = {}) {
+    const from = await handle.boundingBox();
+    const box = await target.boundingBox();
+    const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+    const end = { x: box.x + x, y: box.y + box.height * y };
+    const steps = 6;
+    const at = step => ({ x: start.x + ((end.x - start.x) * step) / steps, y: start.y + ((end.y - start.y) * step) / steps });
+    if (test.info().project.use.hasTouch) {
+        const cdp = await page.context().newCDPSession(page);
+        const touch = (type, point) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] });
+        await touch('touchStart', start);
+        for (let step = 1; step <= steps; step++) await touch('touchMove', at(step));
+        await touch('touchEnd');
+        return;
+    }
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    for (let step = 1; step <= steps; step++) await page.mouse.move(at(step).x, at(step).y);
+    await page.mouse.up();
+}
+
+export const textStart = async row => (await row.locator('.block-text').boundingBox()).x - (await row.boundingBox()).x;
+
+// Plays one day's top-level blocks straight into IndexedDB, the way an earlier session would have left them.
+export async function seedDay(page, title, texts, hlcBase) {
+    await page.evaluate(async ([title, texts, hlcBase]) => {
+        const ORDERS = 'bcdefghijklmnopqrstuvwxyz';
+        const { putRecord } = await import('/src/store.js');
+        const hlc = n => `${String(hlcBase + n).padStart(13, '0')}-0000-seed`;
+        await putRecord({ id: `page:${title}`, type: 'page', hlc: hlc(0), base: null, deleted: false, data: { title, kind: 'journal', createdAt: `${title}T09:00:00.000Z` } });
+        for (const [i, text] of texts.entries()) {
+            await putRecord({ id: `B${title}-${i}`, type: 'block', hlc: hlc(i + 1), base: null, deleted: false, data: { pageId: `page:${title}`, parentId: null, order: ORDERS[Math.floor(i / 25)] + ORDERS[i % 25], text, createdAt: `${title}T09:00:00.000Z` } });
+        }
+    }, [title, texts, hlcBase]);
+}
+
+export const storedTexts = (page, title) => page.evaluate(async title => {
+    const { blocksOfPage } = await import('/src/store.js');
+    return (await blocksOfPage(`page:${title}`)).map(block => block.data.text).sort();
+}, title);
