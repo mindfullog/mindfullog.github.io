@@ -2,7 +2,9 @@ import { visibleOrder } from './outline.js';
 import { parse, linkedTitles } from './signifiers.js';
 import { pageId, pageKind, normaliseTitle } from './records.js';
 import { compare } from './hlc.js';
-import { effectiveDate, pad } from './dates.js';
+import { effectiveDate, recurrenceOf, pad } from './dates.js';
+import { occurrences, readRecurrence } from './recurrence.js';
+import { journalHref, titleHref } from './route.js';
 
 // Journal days come first, newest first; every other page follows by title.
 function comparePages(a, b) {
@@ -98,8 +100,9 @@ export function openTasks(blocks, pages, keep = null) {
 
 // Every live event block (signifier `o`) on a live page as a plain FullCalendar event. An event takes its own date; one
 // with no date, or a time alone, is on the day of its journal page, and on any other page it has no day and is left out.
-// A date of a month or a year is left out too: the calendar has no day to show it on. `day` is the page a click opens.
-export function calendarEvents(blocks, pages, ref) {
+// A date of a month or a year is left out too: the calendar has no day to show it on. A recurring event, routines included,
+// gives one event per occurrence between the days `from` and `to`. `href` is the page a click opens.
+export function calendarEvents(blocks, pages, ref, { from, to } = {}) {
     const live = new Map(pages.filter(page => !page.deleted).map(page => [page.id, page]));
     const events = [];
     for (const block of blocks) {
@@ -108,13 +111,24 @@ export function calendarEvents(blocks, pages, ref) {
         const { signifier, rest } = parse(block.data.text);
         if (signifier !== 'o') continue;
         const found = effectiveDate(block, ref);
+        const recurrence = recurrenceOf(block, ref);
+        const offset = block.data.text.length - rest.length;
+        const body = found ? rest.slice(0, found.start - offset) + rest.slice(found.end - offset) : rest;
+        const title = body.slice(readRecurrence(body)?.end ?? 0).split('\n', 1)[0].trim();
+        if (recurrence) {
+            if (!from || !to) continue;
+            const { time } = recurrence;
+            const href = titleHref(page.data.title);
+            for (const day of occurrences(recurrence.rule, recurrence.anchor, from, to)) {
+                events.push({ id: `${block.id}:${day}`, title, start: time ? `${day}T${time}` : day, allDay: !time, href });
+            }
+            continue;
+        }
         if (found?.date && found.precision !== 'day') continue;
         const day = found?.date ?? (page.data.kind === 'journal' ? page.data.title : null);
         if (!day) continue;
         const time = found?.time ?? null;
-        const offset = block.data.text.length - rest.length;
-        const line = found ? rest.slice(0, found.start - offset) + rest.slice(found.end - offset) : rest;
-        events.push({ id: block.id, title: line.split('\n', 1)[0].trim(), start: time ? `${day}T${time}` : day, allDay: !time, day });
+        events.push({ id: block.id, title, start: time ? `${day}T${time}` : day, allDay: !time, href: journalHref(day) });
     }
     return events;
 }

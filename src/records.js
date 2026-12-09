@@ -98,6 +98,9 @@ export function validate(record) {
         assert(isString(data.order), 'block.order');
         assert(typeof data.text === 'string', 'block.text');
         assert(isString(data.createdAt), 'block.createdAt');
+    } else if (record.type === 'routine-check') {
+        assert(isString(data.blockId), 'routine-check.blockId');
+        assert(/^\d{4}-\d{2}-\d{2}$/.test(data.date), 'routine-check.date');
     }
     return record;
 }

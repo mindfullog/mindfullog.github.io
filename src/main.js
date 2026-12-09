@@ -9,6 +9,7 @@ import { settingsScreen } from './export.js';
 import { pageScreen } from './page.js';
 import { scheduledHere } from './scheduled.js';
 import { earlierPanel } from './earlier.js';
+import { routinesPanel } from './routines.js';
 import { calendarScreen } from './calendar.js';
 import { palette } from './palette.js';
 import { allRecords } from './store.js';
@@ -23,6 +24,7 @@ Alpine.data('settingsScreen', settingsScreen);
 Alpine.data('pageScreen', pageScreen);
 Alpine.data('scheduledHere', scheduledHere);
 Alpine.data('earlierPanel', earlierPanel);
+Alpine.data('routinesPanel', routinesPanel);
 Alpine.data('calendarScreen', calendarScreen);
 Alpine.data('palette', palette);
 

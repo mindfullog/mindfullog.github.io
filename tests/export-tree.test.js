@@ -80,3 +80,26 @@ test('validation errors name the file and line, and nothing is returned', () => 
         assert.ok(errors.some(error => pattern.test(error)), `${name}: ${errors.join('; ')}`);
     }
 });
+
+const routineCheck = (blockId, date, deleted = false) => ({ id: `routine-check:${blockId}:${date}`, type: 'routine-check', hlc: '1765260000300-0000-dev1', base: null, deleted, data: deleted ? {} : { blockId, date } });
+
+test('routine checks are exported per month under meta/ and come back unchanged', () => {
+    const checks = [routineCheck('walk', '2026-12-09'), routineCheck('walk', '2026-11-30'), routineCheck('tea', '2026-12-09'), routineCheck('gone', '2026-12-08', true)];
+    const files = exportTree([...records, ...checks], meta);
+    assert.deepEqual(Object.keys(files).filter(path => path.startsWith('meta/')).sort(), ['meta/routine-checks/2026-11.json', 'meta/routine-checks/2026-12.json']);
+    assert.deepEqual(JSON.parse(files['meta/routine-checks/2026-12.json']).map(check => check.id), ['routine-check:tea:2026-12-09', 'routine-check:walk:2026-12-09']);
+    assert.equal(JSON.parse(files['manifest.json']).counts['routine-check'], 3);
+    const { records: back, errors } = importTree(files);
+    assert.deepEqual(errors, []);
+    const byId = new Map(back.map(record => [record.id, record]));
+    for (const check of checks.slice(0, 3)) assert.deepEqual(byId.get(check.id), check);
+});
+
+test('a malformed routine-check file fails the whole import', () => {
+    const files = exportTree([...records, routineCheck('walk', '2026-12-09')], meta);
+    const bad = { ...files, 'meta/routine-checks/2026-12.json': '[{"id":"x","type":"routine-check","hlc":"1765260000300-0000-dev1","base":null,"deleted":false,"data":{"date":"2026-12-09"}}]' };
+    const result = importTree(bad);
+    assert.deepEqual(result.records, []);
+    assert.match(result.errors[0], /^meta\/routine-checks\/2026-12\.json\[0\]: invalid record: routine-check\.blockId/);
+    assert.match(importTree({ ...files, 'meta/routine-checks/2026-12.json': 'nope' }).errors[0], /not JSON/);
+});

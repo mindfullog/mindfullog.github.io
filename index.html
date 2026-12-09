@@ -130,6 +130,22 @@
                                 </ul>
                             </section>
                         </template>
+                        <template x-if="isToday">
+                            <section class="mb-4" aria-labelledby="routines-heading" data-testid="routines" x-data="routinesPanel(heading.title)" x-show="items.length > 0" @focusout.window.debounce.100ms="load()" @hashchange.window="load()">
+                                <h2 id="routines-heading" class="mb-2 text-lg font-bold">Routines</h2>
+                                <ul>
+                                    <template x-for="item in items" :key="item.id">
+                                        <li data-testid="routine" :data-checked="item.checked">
+                                            <label class="flex min-h-11 items-center gap-3">
+                                                <input type="checkbox" class="h-5 w-5" :checked="item.checked" @change="toggle(item)">
+                                                <span class="tabular-nums text-muted" x-text="item.time"></span>
+                                                <span :class="item.checked && 'line-through text-muted'" x-text="item.title"></span>
+                                            </label>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </section>
+                        </template>
                         <ul>
                             <template x-for="block in blocks" :key="block.key">
                                 <li class="block-row" data-testid="block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time" :data-sig="signifier(block.text)">

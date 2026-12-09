@@ -5,6 +5,7 @@ import { effectiveDate, isDateValue } from './dates.js';
 import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, bracketEdit, completionKey, moveSelection, caretPlacement } from './editor.js';
 import { descendantIds, moveToPage } from './outline.js';
 import { searchIndex } from './search.js';
+import { recurPlan } from './migrate.js';
 import { blocksOfPage } from './store.js';
 import * as session from './session.js';
 
@@ -235,8 +236,17 @@ export function blockEditor() {
             textarea.value = text;
             textarea.setSelectionRange(selectionStart, selectionEnd);
             autosize(textarea);
-            const fields = changesSignifier(before.data.text, text) ? { stateAt: new Date().toISOString() } : {};
-            this.commit([[before, editRecord(before, { text, ...fields }, clock.tick())]]);
+            const now = new Date();
+            const fields = changesSignifier(before.data.text, text) ? { stateAt: now.toISOString() } : {};
+            const after = editRecord(before, { text, ...fields }, clock.tick());
+            // Completing a recurring task adds its next occurrence in the same undo step (SPEC §8.4).
+            const next = completes(before.data.text, text) ? recurPlan(this.outlineOf(entry.key), after, { tick: () => clock.tick(), now }) : [];
+            this.commit([[before, after], ...next]);
+            if (next.length) {
+                const made = next.map(([, record]) => record);
+                this.show(made);
+                this.syncOthers(made);
+            }
             if (completes(before.data.text, text)) this.offerSubtasks(entry.key);
             this.linkPages(text);
         },

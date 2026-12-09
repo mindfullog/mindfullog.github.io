@@ -70,6 +70,15 @@ export function exportTree(records, { device, exportedAt }) {
         counts.page += 1;
         counts.block += blocks.length;
     }
+    const checks = records.filter(record => record.type === 'routine-check' && !record.deleted).sort((a, b) => compare(a.id, b.id));
+    const byMonth = new Map();
+    for (const check of checks) {
+        const path = `meta/routine-checks/${check.data.date.slice(0, 7)}.json`;
+        if (!byMonth.has(path)) byMonth.set(path, []);
+        byMonth.get(path).push(check);
+    }
+    for (const [path, list] of byMonth) files[path] = sortedJson(list.map(({ id, type, hlc, base, deleted, data }) => ({ id, type, hlc, base, deleted, data })), 2) + '\n';
+    if (checks.length) counts['routine-check'] = checks.length;
     files['manifest.json'] = sortedJson({ format: FORMAT, exportedAt, device, counts }, 2) + '\n';
     return files;
 }
@@ -147,6 +156,31 @@ function parsePage(path, text, errors) {
     return records;
 }
 
+function parseChecks(path, text, errors) {
+    let list;
+    try {
+        list = JSON.parse(text);
+    } catch {
+        errors.push(`${path}: not JSON`);
+        return [];
+    }
+    if (!Array.isArray(list)) {
+        errors.push(`${path}: not a list`);
+        return [];
+    }
+    const checks = [];
+    for (const [index, item] of list.entries()) {
+        try {
+            if (item?.type !== 'routine-check' || item.deleted !== false) throw new Error('not a live routine check');
+            const { id, type, hlc, base, deleted, data } = validate(item);
+            checks.push({ id, type, hlc, base, deleted, data });
+        } catch (error) {
+            errors.push(`${path}[${index}]: ${error.message}`);
+        }
+    }
+    return checks;
+}
+
 // files: { path: text }. Returns { records, errors }; when errors is not empty, records must not be written.
 export function importTree(files) {
     const errors = [];
@@ -166,6 +200,14 @@ export function importTree(files) {
     for (const path of Object.keys(files).sort()) {
         if (!path.endsWith('.md')) continue;
         for (const record of parsePage(path, files[path], errors) ?? []) {
+            if (seen.has(record.id)) errors.push(`${path}: duplicate id ${record.id}`);
+            seen.add(record.id);
+            records.push(record);
+        }
+    }
+    for (const path of Object.keys(files).sort()) {
+        if (!/^meta\/routine-checks\/\d{4}-\d{2}\.json$/.test(path)) continue;
+        for (const record of parseChecks(path, files[path], errors)) {
             if (seen.has(record.id)) errors.push(`${path}: duplicate id ${record.id}`);
             seen.add(record.id);
             records.push(record);

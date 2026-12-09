@@ -1,6 +1,7 @@
 import { descendantIds } from './outline.js';
 import { pageId } from './records.js';
 import { titleHref } from './route.js';
+import { readRecurrence } from './recurrence.js';
 
 const SIGNIFIERS = '-.x><~o!';
 
@@ -32,9 +33,10 @@ export function withSignifier(text, signifier) {
     return bare.priority === priority && bare.signifier === '-' && bare.rest === rest ? `${prefix}${rest}` : `${prefix}- ${rest}`;
 }
 
-// Writes `date` at the start of the rest, where a block's date phrase is read.
+// Writes `date` at the start of the rest, after any `every …`, where a block's date phrase is read.
 export function withDate(text, date) {
-    const { rest } = parse(text);
+    const parsed = parse(text);
+    const rest = parsed.rest.slice(readRecurrence(parsed.rest)?.end ?? 0);
     const prefix = text.slice(0, text.length - rest.length);
     return `${prefix}${date}${rest.trimStart() ? ` ${rest.trimStart()}` : ' '}`;
 }

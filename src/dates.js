@@ -1,5 +1,6 @@
 import { parse as chrono } from '../vendor/chrono.esm.js';
 import { parse } from './signifiers.js';
+import { readRecurrence } from './recurrence.js';
 
 export const pad = n => String(n).padStart(2, '0');
 const MONTH = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
@@ -89,10 +90,24 @@ export function effectiveDate(block, fallback = new Date()) {
     const { text, dateOverride } = block.data;
     const { signifier, rest } = parse(text);
     if (signifier === '-' || dateOverride === false) return null;
-    const found = parseDate(rest, writtenAt(block, fallback), { event: signifier === 'o' });
+    const recurrence = readRecurrence(rest);
+    const body = recurrence ? rest.slice(recurrence.end) : rest;
+    const found = parseDate(body, writtenAt(block, fallback), { event: signifier === 'o' });
     if (!found) return null;
-    const offset = text.length - rest.length;
+    const offset = text.length - body.length;
     return { ...found, ...overrideDate(dateOverride), start: found.start + offset, end: found.end + offset };
+}
+
+// A recurring block (SPEC §8.4) as { rule, anchor, time }: the rule, the day its occurrences start from (its own date, or the
+// day it was written) and the time of each occurrence, if it has one. Null when the block does not recur or is a note.
+export function recurrenceOf(block, fallback = new Date()) {
+    const { signifier, rest } = parse(block.data.text);
+    const recurrence = signifier === '-' ? null : readRecurrence(rest);
+    if (!recurrence) return null;
+    const found = effectiveDate(block, fallback);
+    const written = writtenAt(block, fallback);
+    const anchor = found?.precision === 'day' ? found.date : `${written.getFullYear()}-${pad(written.getMonth() + 1)}-${pad(written.getDate())}`;
+    return { rule: recurrence.rule, anchor, time: recurrence.rule.time ?? found?.time ?? null };
 }
 
 const CLOCK_TIME = /(?:\bat\s+)?(?:\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b)/gi;
