@@ -2,6 +2,7 @@ import { Marked } from '../vendor/marked.esm.js';
 import DOMPurify from '../vendor/purify.esm.js';
 import { linkMarkdown, parse } from './signifiers.js';
 import { linkMarkers } from './markers.js';
+import { effectiveDate } from './dates.js';
 
 const marked = new Marked({ breaks: true, gfm: true });
 
@@ -33,10 +34,14 @@ export function renderMarkdown(text) {
     return DOMPurify.sanitize(markdownToHtml(text), { ALLOW_DATA_ATTR: false });
 }
 
-// A block's text as it is shown: the signifier dropped, markdown rendered and markers linked. The markers are linked in
-// sanitised HTML, so that result is sanitised again before it reaches the page.
-export function renderBlock(text) {
-    const html = renderMarkdown(parse(text).rest);
-    if (!DOMPurify.isSupported) return html;
-    return DOMPurify.sanitize(linkMarkers(html), { ALLOW_DATA_ATTR: false });
+// A block's text as it is shown: the signifier dropped, a date phrase replaced by its chip, markdown rendered and markers
+// linked. The markers are linked in sanitised HTML, so that result is sanitised again before it reaches the page.
+export function renderBlock(text, ref = new Date()) {
+    const { rest } = parse(text);
+    const date = effectiveDate({ data: { text } }, ref);
+    const body = date ? rest.slice(date.end - (text.length - rest.length)).replace(/^[ \t]+/, '') : rest;
+    const chip = date ? `<span class="date-chip">${[date.date, date.time].filter(Boolean).join(' ')}</span>` : '';
+    const html = renderMarkdown(body);
+    if (!DOMPurify.isSupported) return chip + html;
+    return DOMPurify.sanitize(chip + linkMarkers(html), { ALLOW_DATA_ATTR: false });
 }

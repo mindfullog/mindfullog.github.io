@@ -23,20 +23,20 @@ test('open tasks typed today and yesterday are listed, newest day first, and don
     await page.clock.install({ time: YESTERDAY });
     await page.goto('/');
     await expect(page.locator('textarea')).toBeFocused();
-    await typeLines(page, ['. yesterday task', 'x yesterday done', 'a yesterday note']);
-    await expect.poll(() => storedTexts(page, '2026-06-14')).toEqual(['. yesterday task', 'a yesterday note', 'x yesterday done']);
+    await typeLines(page, ['. task yesterday', 'x yesterday done', 'a yesterday note']);
+    await expect.poll(() => storedTexts(page, '2026-06-14')).toEqual(['. task yesterday', 'a yesterday note', 'x yesterday done']);
 
     await page.clock.setFixedTime(TODAY);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^2026-06-15/);
     await expect(page.locator('textarea')).toBeFocused();
-    await typeLines(page, ['. today task', '> moved on', '. second today task']);
-    await expect.poll(() => storedTexts(page, '2026-06-15')).toEqual(['. second today task', '. today task', '> moved on']);
+    await typeLines(page, ['. task today', '> moved on', '. second task today']);
+    await expect.poll(() => storedTexts(page, '2026-06-15')).toEqual(['. second task today', '. task today', '> moved on']);
 
     await navLink(page, 'Tasks').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tasks');
     await expect(tasks(page)).toHaveCount(3);
-    expect(await taskTexts(page)).toEqual(['today task', 'second today task', 'yesterday task']);
+    expect(await taskTexts(page)).toEqual(['task today', 'second task today', 'task yesterday']);
     await expect(tasks(page).getByTestId('task-page')).toHaveText(['2026-06-15', '2026-06-15', '2026-06-14']);
     expect(await glyphOf(tasks(page).first())).toBe('•');
     await expect(page.getByTestId('tasks-empty')).toBeHidden();
@@ -121,7 +121,7 @@ test('a task\'s page title opens that day in the Journal, however far back it is
     await page.clock.install({ time: TODAY });
     await page.goto('/');
     await seedDay(page, '2026-06-15', Array.from({ length: 60 }, (_, i) => `today ${i + 1}`), 1700000000000);
-    await seedDay(page, '2026-06-14', ['. yesterday task'], 1700000001000);
+    await seedDay(page, '2026-06-14', ['. task yesterday'], 1700000001000);
     for (let d = 1; d <= 20; d++) {
         const title = `2026-05-${String(d).padStart(2, '0')}`;
         await seedDay(page, title, [d === 1 ? '. very old task' : `note ${title}`], 1700000002000 + d * 100);
@@ -131,7 +131,7 @@ test('a task\'s page title opens that day in the Journal, however far back it is
     await expect(tasks(page)).toHaveCount(2);
     await expect(tasks(page).getByTestId('task-page')).toHaveText(['2026-06-14', '2026-05-01']);
 
-    await tasks(page).filter({ hasText: 'yesterday task' }).getByTestId('task-page').click();
+    await tasks(page).filter({ hasText: 'task yesterday' }).getByTestId('task-page').click();
     await expect(page.getByRole('heading', { level: 2, name: /^2026-06-14/ })).toBeInViewport();
     await expect(page.getByTestId('tasks-screen')).toBeHidden();
 

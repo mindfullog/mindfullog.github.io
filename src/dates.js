@@ -1,0 +1,79 @@
+import { parse as chrono } from '../vendor/chrono.esm.js';
+import { parse } from './signifiers.js';
+
+const pad = n => String(n).padStart(2, '0');
+const MONTH = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+const monthNumber = name => ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(name.slice(0, 3).toLowerCase()) + 1;
+const END = String.raw`(?=\s|$)`;
+const TIME = String.raw`(\d{1,2}):(\d{2})${END}`;
+const AFTER_DATE = new RegExp(String.raw`^[ \t]+${TIME}`);
+const TIME_ALONE = new RegExp(`^${TIME}`);
+
+const day = (year, month, date) => {
+    const real = new Date(year, month - 1, date);
+    return real.getMonth() === month - 1 && real.getDate() === Number(date) ? { date: `${year}-${pad(month)}-${pad(date)}`, precision: 'day' } : null;
+};
+const month = (year, number) => (number >= 1 && number <= 12 ? { date: `${year}-${pad(number)}`, precision: 'month' } : null);
+
+// The formats chrono does not read; each gives { date, precision } or null when the numbers are not a date.
+const CUSTOM = [
+    [new RegExp(String.raw`^(\d{4})[ \t]+(${MONTH})[ \t]+(\d{1,2})${END}`, 'i'), (_, y, m, d) => day(y, monthNumber(m), d)],
+    [new RegExp(String.raw`^(\d{4})[ \t]+(${MONTH})${END}`, 'i'), (_, y, m) => month(y, monthNumber(m))],
+    [new RegExp(String.raw`^(\d{4})-(\d{2})${END}`), (_, y, m) => month(y, Number(m))],
+    [new RegExp(String.raw`^(\d{4})${END}`), (_, y) => ({ date: y, precision: 'year' })],
+    [new RegExp(String.raw`^\+(\d+)([dw])${END}`), (_, n, unit, ref) => {
+        const later = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() + Number(n) * (unit === 'w' ? 7 : 1));
+        return day(later.getFullYear(), later.getMonth() + 1, later.getDate());
+    }],
+];
+
+const clock = (hours, minutes) => (hours <= 23 && minutes <= 59 ? `${pad(hours)}:${pad(minutes)}` : null);
+
+function readDate(line, ref) {
+    for (const [pattern, build] of CUSTOM) {
+        const match = pattern.exec(line);
+        const found = match && build(...match, ref);
+        if (found) return { ...found, end: match[0].length, time: null };
+    }
+    const found = chrono(line, ref, { forwardDate: true }).find(result => result.index === 0);
+    if (!found) return null;
+    const { start } = found;
+    const precision = start.isCertain('day') || start.isCertain('weekday') ? 'day' : start.isCertain('month') ? 'month' : start.isCertain('year') ? 'year' : null;
+    if (!precision) return null;
+    const date = { day: `${start.get('year')}-${pad(start.get('month'))}-${pad(start.get('day'))}`, month: `${start.get('year')}-${pad(start.get('month'))}`, year: `${start.get('year')}` }[precision];
+    const time = start.isCertain('hour') ? clock(start.get('hour'), start.get('minute')) : null;
+    return { date, precision, end: found.text.length, time };
+}
+
+// Reads the date at the start of the first line of `text`, which is the text after a block's signifier. Gives
+// { date: 'YYYY-MM-DD' | 'YYYY-MM' | 'YYYY', precision: 'day' | 'month' | 'year', time: 'HH:MM' | null, start, end } with the span
+// of the phrase, or null. A time counts after the date, or on its own when `event` is set; its date is then null.
+export function parseDate(text, ref, { event = false } = {}) {
+    const line = text.split('\n', 1)[0];
+    const alone = event && TIME_ALONE.exec(line);
+    const only = alone && clock(Number(alone[1]), Number(alone[2]));
+    if (only) return { date: null, precision: null, time: only, start: 0, end: alone[0].length };
+    const found = readDate(line, ref);
+    if (!found) return null;
+    if (found.time === null) {
+        const after = AFTER_DATE.exec(line.slice(found.end));
+        const time = after && clock(Number(after[1]), Number(after[2]));
+        if (time) return { ...found, time, start: 0, end: found.end + after[0].length };
+    }
+    return { ...found, start: 0 };
+}
+
+const PRECISION = { 4: 'year', 7: 'month', 10: 'day' };
+
+// The date of a block record, or null: the text's, unless `data.dateOverride` replaces it (an ISO value) or removes it
+// (`false`). Only a block with a signifier other than the note's has one. `start` and `end` are offsets into the whole text.
+export function effectiveDate(block, ref) {
+    const { text, dateOverride } = block.data;
+    const { signifier, rest } = parse(text);
+    if (signifier === '-' || dateOverride === false) return null;
+    const found = parseDate(rest, ref, { event: signifier === 'o' });
+    if (!found) return null;
+    const offset = text.length - rest.length;
+    const date = typeof dateOverride === 'string' ? { date: dateOverride, precision: PRECISION[dateOverride.length] } : {};
+    return { ...found, ...date, start: found.start + offset, end: found.end + offset };
+}

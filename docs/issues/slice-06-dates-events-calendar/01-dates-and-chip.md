@@ -1,7 +1,7 @@
 # 01 — Dates and chip
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -19,9 +19,9 @@ A block whose text has a date phrase right after its signifier shows the resolve
 
 ## Acceptance criteria
 
-- [ ] Unit tests: each custom format, chrono phrases (`fri`, `march`, `tomorrow`), time after date and after `o`, match must start at date position, no date for plain notes, `dateOverride` wins.
-- [ ] `o fri 14:30 dentist` shows a chip with next Friday's date and 14:30; the block stays on today's page.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit tests: each custom format, chrono phrases (`fri`, `march`, `tomorrow`), time after date and after `o`, match must start at date position, no date for plain notes, `dateOverride` wins.
+- [x] `o fri 14:30 dentist` shows a chip with next Friday's date and 14:30; the block stays on today's page.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 

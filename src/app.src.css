@@ -106,6 +106,7 @@
     .block-view pre { @apply overflow-x-auto rounded-ctl bg-surface2 p-2; }
     .block-view pre code { @apply bg-transparent p-0; }
     .block-view a.marker { @apply rounded bg-accent-soft px-1 text-sm text-accent no-underline; }
+    .block-view .date-chip { @apply mr-1 rounded bg-surface2 px-1 text-sm tabular-nums text-muted; }
     .filter-item { @apply rounded-ctl border px-2 py-1 text-sm text-muted; }
     .filter-item-current { @apply border-accent bg-accent-soft font-semibold text-accent; }
     .toast {@apply fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 mx-auto flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-ctl border bg-surface px-3 py-2 text-sm text-ink shadow-lg desk:bottom-6 desk:left-60 desk:right-4; }
