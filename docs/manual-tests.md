@@ -52,3 +52,32 @@ On the phone, also:
 - [ ] Drag by touch: put a finger on a block's drag handle, move it to the right of another block's text, release. The block becomes that block's child. The drop indicator shows where it will land, the page does not scroll while dragging, and the structure survives a reload.
 - [ ] Swiping on a block's text (not the handle) scrolls the page and does not start a drag.
 - [ ] Focusing a block does not zoom the page on iOS Safari.
+
+## Slice 03 — Signifiers and tasks
+
+Run on each of: desktop Chrome, desktop Safari, and a phone (iOS Safari or Android Chrome). Use a fresh browser profile (or clear site data) before each run.
+
+For each browser:
+
+- [ ] Type `. buy milk` and press Enter. The line shows a `•` glyph and the text "buy milk" without the `. `.
+- [ ] Put the caret in that line and press Cmd/Ctrl-Enter. The glyph becomes `×`. Press it again. It is `•` again.
+- [ ] Type `/` at the start of an empty line. A popup lists the aliases (note, task, done, migrate, cancel, event, idea, priority). Choose "task". The line becomes `. ` and no new line is added.
+- [ ] Type `- o well`. It stays a note with a `–` glyph and the text "o well", not an event.
+- [ ] Type `* . call bank`. It shows a star before the bullet.
+- [ ] Build a parent task with 2 open sub-tasks (indent them under it) and complete the parent. A toast says "2 open sub-tasks" with "Complete them too" and "Undo". Choose "Complete them too". Both sub-tasks show `×`. Undo (Cmd/Ctrl-Z) reopens both sub-tasks and leaves the parent done.
+- [ ] Complete another parent with open sub-tasks and tap the toast's "Undo". The parent is open again. Wait a few seconds with another toast showing. It disappears on its own.
+- [ ] The toast sits above the bottom bar on the phone and is not cut off at the screen edge.
+- [ ] Open the Tasks screen from the navigation. Open tasks from today and yesterday are listed, newest day first, each with its page date. Done, migrated and cancelled tasks are not listed. Set the device date to yesterday, write a task, then set it back to today to get yesterday's task.
+- [ ] Tap or click a task's text on the Tasks screen and edit it. Open the Journal. The same block on its page shows the change. Reload. The change is kept.
+- [ ] Complete a task on the Tasks screen with Cmd/Ctrl-Enter. It leaves the list once focus moves away.
+- [ ] Tap a task's page date. The Journal opens at that day.
+- [ ] Go offline (DevTools Network "Offline" on desktop, airplane mode on the phone) and reload on the Tasks screen. It opens and lists the tasks.
+- [ ] Narrow the desktop window to 390px wide. The demo above still passes, with no horizontal scrolling on the Journal or the Tasks screen.
+
+On the phone, also:
+
+- [ ] Type `/` with the touch keyboard at the start of an empty line. The popup opens above the caret and does not hide the line being typed. Tap "task". The line becomes `. ` and the keyboard stays up.
+- [ ] Type `/` after a space in the middle of a line (`a /`). The popup opens. Type `a/b`. It does not.
+- [ ] With the touch keyboard open, the toast and the popup stay visible and are not covered by the keyboard or the bottom bar.
+- [ ] Without a hardware keyboard, complete a task another way the app offers (the `/done` alias). The glyph becomes `×`.
+- [ ] Focusing a line does not zoom the page on iOS Safari.
