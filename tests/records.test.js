@@ -80,6 +80,12 @@ test('newBlock gives distinct ids to blocks created with the same hlc', () => {
     assert.notEqual(newBlock(args, H1).id, newBlock(args, H1).id);
 });
 
+test('newBlock keeps an id chosen beforehand', () => {
+    const block = newBlock({ id: 'CHOSEN', pageId: 'page:x', parentId: null, order: 'm', text: 'a', createdAt: 'c' }, H1);
+    assert.equal(block.id, 'CHOSEN');
+    assert.equal(validate(block), block);
+});
+
 test('editRecord returns a new version with base set to the previous hlc and the patch merged', () => {
     const block = newBlock({ pageId: 'page:x', parentId: null, order: 'm', text: 'a', createdAt: 'c' }, H1);
     const edited = editRecord(block, { text: 'b' }, H2);

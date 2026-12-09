@@ -12,6 +12,8 @@ export const texts = page => page.getByTestId('block').evaluateAll(
     blocks => blocks.map(block => block.querySelector('textarea')?.value ?? block.textContent.trim()),
 );
 
+export const depths = page => page.getByTestId('block').evaluateAll(blocks => blocks.map(block => Number(block.dataset.depth)));
+
 // Playwright reloads within milliseconds of the last keystroke, and a reload cancels an IndexedDB transaction that
 // has not committed yet: no code can prevent that, so wait until what is on screen is readable from IndexedDB.
 // The app writes on every input, blur and pagehide; a person needs far longer than a commit takes to reach Cmd-R.

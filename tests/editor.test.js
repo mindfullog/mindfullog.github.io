@@ -48,6 +48,19 @@ test('keyAction maps Backspace to deleteBlock only when the block is empty', () 
     assert.equal(keyAction({ key: 'Backspace' }, 'x'), null);
 });
 
+test('keyAction maps Tab to indent and Shift-Tab to outdent, whatever the text', () => {
+    assert.equal(keyAction({ key: 'Tab' }, 'text'), 'indent');
+    assert.equal(keyAction({ key: 'Tab' }, ''), 'indent');
+    assert.equal(keyAction({ key: 'Tab', shiftKey: true }, 'text'), 'outdent');
+});
+
+test('keyAction leaves Tab alone with Alt, Ctrl, Meta or IME composition', () => {
+    for (const mod of ['altKey', 'ctrlKey', 'metaKey', 'isComposing']) {
+        assert.equal(keyAction({ key: 'Tab', [mod]: true }, 'x'), null, mod);
+        assert.equal(keyAction({ key: 'Tab', shiftKey: true, [mod]: true }, 'x'), null, mod);
+    }
+});
+
 test('keyAction ignores modified keys and IME composition', () => {
     for (const mod of ['shiftKey', 'altKey', 'ctrlKey', 'metaKey', 'isComposing']) {
         assert.equal(keyAction({ key: 'Enter', [mod]: true }, 'x'), null, mod);

@@ -24,9 +24,9 @@ export function newPage({ title, kind, createdAt }, hlc) {
     return { id: pageId(title), type: 'page', hlc, base: null, deleted: false, data: { title, kind, createdAt } };
 }
 
-export function newBlock({ pageId, parentId, order, text, createdAt }, hlc) {
+export function newBlock({ id, pageId, parentId, order, text, createdAt }, hlc) {
     return {
-        id: ulid(parse(hlc).wallMs),
+        id: id ?? ulid(parse(hlc).wallMs),
         type: 'block',
         hlc,
         base: null,

@@ -1,7 +1,8 @@
 import { createClock, compare } from './hlc.js';
-import { newPage, newBlock, editRecord, deleteRecord, pageId } from './records.js';
+import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './records.js';
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
-import { pageHeading, orderAfter, sortBlocks, focusAfterDelete, keyAction, autosize, focusEditor } from './editor.js';
+import { pageHeading, orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, restoreCaret } from './editor.js';
+import { visibleOrder, indent, outdent, placeAfter } from './outline.js';
 
 export function journalApp() {
     // Records live outside the reactive state: IndexedDB cannot clone Alpine proxies.
@@ -12,10 +13,14 @@ export function journalApp() {
     let lastKey = 0;
     const failed = new Set();
 
-    function addRow(order, record = null) {
+    function addRow({ order, parentId }, record = null) {
         const key = `k${++lastKey}`;
-        rows.set(key, { record, order });
-        return { key, text: record ? record.data.text : '' };
+        rows.set(key, { id: record ? record.id : ulid(), record, parentId, order });
+        return { key, text: record ? record.data.text : '', depth: 0 };
+    }
+
+    function outlineInput() {
+        return [...rows.values()].map(row => ({ id: row.id, hlc: row.record ? row.record.hlc : '', deleted: false, data: { parentId: row.parentId, order: row.order } }));
     }
 
     return {
@@ -28,7 +33,7 @@ export function journalApp() {
             clock = createClock(await getDeviceId());
             const id = pageId(this.heading.title);
             page = await getRecord(id);
-            const records = sortBlocks(await blocksOfPage(id));
+            const records = await blocksOfPage(id);
             const known = [page, ...records].filter(Boolean).map(record => record.hlc);
             if (known.length > 0) clock.receive(known.reduce((a, b) => (compare(a, b) >= 0 ? a : b)));
             if (!page) {
@@ -39,12 +44,23 @@ export function journalApp() {
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden) this.flushFocused();
             });
-            this.blocks = records.map(record => addRow(record.data.order, record));
+            this.blocks = records.map(record => addRow(record.data, record));
+            this.refresh();
             if (this.blocks.length === 0) {
-                const block = addRow(orderAfter([], -1));
+                const block = addRow({ order: orderAfter([], -1), parentId: null });
                 this.blocks.push(block);
                 this.setFocus(block.key);
             }
+        },
+
+        refresh() {
+            const byKey = new Map(this.blocks.map(block => [block.key, block]));
+            const keyById = new Map([...rows].map(([key, row]) => [row.id, key]));
+            this.blocks = visibleOrder(outlineInput()).map(({ id, depth }) => {
+                const block = byKey.get(keyById.get(id));
+                block.depth = depth;
+                return block;
+            });
         },
 
         // Writes in flight are not awaited by the editor, so a failure is shown instead of thrown.
@@ -70,7 +86,9 @@ export function journalApp() {
         leave(key) {
             const row = rows.get(key);
             if (!row) return;
-            if (this.blocks.length > 1 && this.blocks.find(block => block.key === key).text === '') {
+            const index = this.blocks.findIndex(block => block.key === key);
+            const hasChildren = this.blocks[index + 1]?.depth > this.blocks[index].depth;
+            if (this.blocks.length > 1 && !hasChildren && this.blocks[index].text === '') {
                 if (row.record) this.save(deleteRecord(row.record, clock.tick()));
                 this.discard(key);
             } else {
@@ -93,7 +111,7 @@ export function journalApp() {
             const text = this.blocks.find(block => block.key === key).text;
             if (!row.record) {
                 if (text === '' && !force) return;
-                row.record = newBlock({ pageId: page.id, parentId: null, order: row.order, text, createdAt: new Date().toISOString() }, clock.tick());
+                row.record = newBlock({ id: row.id, pageId: page.id, parentId: row.parentId, order: row.order, text, createdAt: new Date().toISOString() }, clock.tick());
             } else if (row.record.data.text !== text) {
                 row.record = editRecord(row.record, { text }, clock.tick());
             } else {
@@ -118,16 +136,32 @@ export function journalApp() {
             } else if (action === 'deleteBlock') {
                 event.preventDefault();
                 this.remove(block);
+            } else if (action === 'indent' || action === 'outdent') {
+                event.preventDefault();
+                this.move(block, (action === 'indent' ? indent : outdent)(outlineInput(), rows.get(block.key).id), event.target);
             }
         },
 
         insertBelow(block) {
             this.flush(block.key, { force: true });
-            const index = this.blocks.findIndex(other => other.key === block.key);
-            const orders = this.blocks.map(other => rows.get(other.key).order);
-            const created = addRow(orderAfter(orders, index));
-            this.blocks.splice(index + 1, 0, created);
+            const created = addRow(placeAfter(outlineInput(), rows.get(block.key).id));
+            this.blocks.push(created);
+            this.refresh();
             this.setFocus(created.key, 'end', { tidy: false });
+        },
+
+        move(block, to, textarea) {
+            if (!to) return;
+            const row = rows.get(block.key);
+            const { selectionStart, selectionEnd } = textarea;
+            row.parentId = to.parentId;
+            row.order = to.order;
+            if (row.record) {
+                row.record = editRecord(row.record, to, clock.tick());
+                this.save(row.record);
+            }
+            this.refresh();
+            queueMicrotask(() => restoreCaret(this.$root.querySelector(`[data-key="${block.key}"] textarea`), selectionStart, selectionEnd));
         },
 
         remove(block) {
@@ -139,7 +173,7 @@ export function journalApp() {
             if (row.record) this.save(deleteRecord(row.record, clock.tick()));
             this.discard(key);
             if (next === null) {
-                const created = addRow(orderAfter([], -1));
+                const created = addRow({ order: orderAfter([], -1), parentId: null });
                 this.blocks.push(created);
                 this.setFocus(created.key);
             } else {

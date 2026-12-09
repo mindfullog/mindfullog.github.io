@@ -34,14 +34,20 @@
             </header>
             <ul>
                 <template x-for="block in blocks" :key="block.key">
-                    <li data-testid="block" :data-key="block.key">
-                        <template x-if="focusedKey === block.key">
-                            <textarea class="block-text" rows="1" aria-label="Block" :value="block.text" x-init="editorReady($el)"
-                                @input="onInput(block, $event)" @blur="flush(block.key)" @keydown="onKeydown(block, $event)"></textarea>
+                    <li class="flex items-start" data-testid="block" :data-key="block.key" :data-depth="block.depth">
+                        <template x-for="level in block.depth" :key="level">
+                            <span class="outline-guide" aria-hidden="true"></span>
                         </template>
-                        <template x-if="focusedKey !== block.key">
-                            <div class="block-text block-view" @click="setFocus(block.key)" x-text="block.text"></div>
-                        </template>
+                        <span class="outline-bullet" aria-hidden="true"></span>
+                        <div class="min-w-0 flex-1">
+                            <template x-if="focusedKey === block.key">
+                                <textarea class="block-text" rows="1" aria-label="Block" :value="block.text" x-init="editorReady($el)"
+                                    @input="onInput(block, $event)" @blur="flush(block.key)" @keydown="onKeydown(block, $event)"></textarea>
+                            </template>
+                            <template x-if="focusedKey !== block.key">
+                                <div class="block-text block-view" @click="setFocus(block.key)" x-text="block.text"></div>
+                            </template>
+                        </div>
                     </li>
                 </template>
             </ul>

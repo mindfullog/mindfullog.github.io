@@ -81,5 +81,7 @@
     .nav-item-off { @apply text-muted opacity-60; }
     .app-main { @apply mx-auto max-w-2xl px-4 pb-24 pt-[max(1.5rem,env(safe-area-inset-top))] desk:px-8 desk:pb-16; }
     .block-text { @apply block min-h-[2rem] w-full whitespace-pre-wrap break-words py-1 text-base leading-6; }
+    .outline-guide { @apply ml-[7px] mr-2 self-stretch border-l; }
+    .outline-bullet { @apply mx-[5px] mt-[13px] h-1.5 w-1.5 shrink-0 rounded-full bg-muted; }
     textarea.block-text { @apply resize-none overflow-hidden bg-transparent text-ink; }
 }
