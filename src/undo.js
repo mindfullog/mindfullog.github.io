@@ -35,7 +35,6 @@ function apply(step, direction, lookup, tick) {
         .filter(Boolean);
 }
 
-// An in-memory undo/redo stack. It only decides which records to write; the caller saves them and shows the result.
 export function createHistory({ pause = 1000 } = {}) {
     const undone = [];
     const done = [];
@@ -69,7 +68,6 @@ export function createHistory({ pause = 1000 } = {}) {
             sealed = false;
         },
 
-        // Ends the current run of typing, e.g. on focus change.
         seal() {
             sealed = true;
         },
