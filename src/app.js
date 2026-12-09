@@ -2,7 +2,7 @@ import { createClock, compare } from './hlc.js';
 import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './records.js';
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
 import { renderMarkdown } from './markdown.js';
-import { parse, withSignifier, toggleTask, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
+import { parse, withSignifier, toggleTask, openSubtasks, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
 import { orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
@@ -46,6 +46,12 @@ export function journalApp(day) {
 
     function outlineInput() {
         return [...rows.values()].map(row => ({ id: row.id, hlc: row.record ? row.record.hlc : '', deleted: false, data: { parentId: row.parentId, order: row.order } }));
+    }
+
+    // The outline with the text on screen, which for the focused block is ahead of its record.
+    function textedOutline(blocks) {
+        const textOf = new Map(blocks.map(block => [block.key, block.text]));
+        return [...rows].map(([key, row]) => ({ id: row.id, hlc: row.record ? row.record.hlc : '', deleted: false, data: { parentId: row.parentId, order: row.order, text: textOf.get(key) ?? '' } }));
     }
 
     return {
@@ -146,6 +152,7 @@ export function journalApp(day) {
         // changes is a list of [before, after] versions; group lets a run of typing in one block merge into a single step.
         commit(changes, group = null) {
             if (changes.length === 0) return;
+            this.$dispatch('toast-dismiss');
             changes.forEach(([, after]) => this.save(after));
             history.push(changes.map(([before, after]) => change(before, after)), { group });
         },
@@ -159,6 +166,7 @@ export function journalApp(day) {
         },
 
         travel(records) {
+            this.$dispatch('toast-dismiss');
             records?.forEach(record => this.save(record));
             applyHistory(records);
         },
@@ -268,7 +276,9 @@ export function journalApp(day) {
                 this.insertBelow(block, withSignifier('', '.'));
             } else if (action === 'toggleTask') {
                 event.preventDefault();
-                this.rewrite(block, event.target, toggleTask(event.target.value), { stateAt: new Date().toISOString() });
+                const text = toggleTask(event.target.value);
+                this.rewrite(block, event.target, text, { stateAt: new Date().toISOString() });
+                if (parse(text).signifier === 'x') this.offerSubtasks(block);
             } else if (action === 'clearSignifier') {
                 event.preventDefault();
                 this.rewrite(block, event.target, '');
@@ -307,6 +317,36 @@ export function journalApp(day) {
             autosize(textarea);
             row.record = editRecord(before, { text, ...fields }, clock.tick());
             this.commit([[before, row.record]]);
+        },
+
+        // A parent was just completed: when tasks below it are still open, a toast offers to complete them too.
+        offerSubtasks(block) {
+            const ids = openSubtasks(textedOutline(this.blocks), rows.get(block.key).id);
+            if (ids.length === 0) return;
+            this.$dispatch('toast', {
+                message: `${ids.length} open sub-task${ids.length === 1 ? '' : 's'}`,
+                actions: [
+                    { label: 'Complete them too', run: () => this.completeAll(ids, block.key) },
+                    { label: 'Undo', run: () => this.undo() },
+                ],
+            });
+        },
+
+        // Every task in `ids` becomes done as one undo step; focus goes back to the parent so Cmd-Z works at once.
+        completeAll(ids, parentKey) {
+            const stateAt = new Date().toISOString();
+            const changes = [];
+            for (const [key, row] of rows) {
+                if (!ids.includes(row.id) || !row.record) continue;
+                const before = row.record;
+                const text = toggleTask(before.data.text);
+                if (text === null) continue;
+                row.record = editRecord(before, { text, stateAt }, clock.tick());
+                this.blocks.find(block => block.key === key).text = text;
+                changes.push([before, row.record]);
+            }
+            this.commit(changes);
+            this.focusOn(parentKey);
         },
 
         move(block, to, textarea) {

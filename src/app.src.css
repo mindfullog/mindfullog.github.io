@@ -68,7 +68,7 @@
 
     body { @apply bg-page text-ink font-sans antialiased; }
     :focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 2px; }
-    [hidden] { display: none !important; }
+    [hidden], [x-cloak] { display: none !important; }
     @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 }
 
@@ -103,5 +103,7 @@
     .block-view code { @apply rounded bg-surface2 px-1 font-mono text-sm; }
     .block-view pre { @apply overflow-x-auto rounded-ctl bg-surface2 p-2; }
     .block-view pre code { @apply bg-transparent p-0; }
+    .toast { @apply fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 mx-auto flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-ctl border bg-surface px-3 py-2 text-sm text-ink shadow-lg desk:bottom-6 desk:left-60 desk:right-4; }
+    .toast-action { @apply rounded-ctl px-2 py-1 font-semibold text-accent; }
     textarea.block-text { @apply resize-none overflow-hidden bg-transparent text-ink; }
 }

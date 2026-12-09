@@ -72,5 +72,13 @@
             <div x-show="!exhausted" x-init="watch($el)" aria-hidden="true"></div>
         </main>
     </div>
+    <div class="toast" role="status" x-data="toastHost" x-show="current" x-cloak @toast.window="show($event.detail)" @toast-dismiss.window="dismiss()" @keydown.escape.window="dismiss()">
+        <template x-if="current">
+            <span x-text="current.message"></span>
+        </template>
+        <template x-for="action in current ? current.actions : []" :key="action.label">
+            <button type="button" class="toast-action" x-text="action.label" @click="choose(action)"></button>
+        </template>
+    </div>
 </body>
 </html>
