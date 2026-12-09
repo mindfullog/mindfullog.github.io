@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pageHeading, sortBlocks, orderAfter, focusAfterDelete, keyAction } from '../src/editor.js';
+import { pageHeading, sortBlocks, orderAfter, focusAfterDelete, keyAction, gutterTime } from '../src/editor.js';
 
 test('pageHeading gives the YYYY-MM-DD title and the weekday of a local date', () => {
     assert.deepEqual(pageHeading(new Date(2026, 11, 9, 23, 59)), { title: '2026-12-09', weekday: 'Wednesday' });
@@ -74,4 +74,15 @@ test('orderAfter repeated at the same spot keeps strictly increasing keys', () =
     for (let i = 0; i < 30; i++) orders.splice(1, 0, orderAfter(orders, 0));
     assert.deepEqual([...orders].sort(), orders);
     assert.equal(new Set(orders).size, orders.length);
+});
+
+test('gutterTime formats a stored timestamp as zero-padded HH:MM in local time', () => {
+    assert.equal(gutterTime(new Date(2026, 11, 9, 7, 5, 59).toISOString()), '07:05');
+    assert.equal(gutterTime(new Date(2026, 11, 9, 23, 59).toISOString()), '23:59');
+    assert.equal(gutterTime(new Date(2026, 11, 9, 0, 0).toISOString()), '00:00');
+});
+
+test('gutterTime is empty for a missing or unparseable timestamp', () => {
+    assert.equal(gutterTime(undefined), '');
+    assert.equal(gutterTime('x'), '');
 });

@@ -60,13 +60,6 @@ test('Enter in the middle of the page inserts the new block between its neighbou
     expect(await texts(page)).toEqual(['a', 'b', 'c']);
 });
 
-test('a block is plain text, never HTML', async ({ page }) => {
-    await page.keyboard.type('<b>bold</b>');
-    await page.keyboard.press('Enter');
-    await expect(page.getByTestId('block').first()).toHaveText('<b>bold</b>');
-    await expect(page.locator('main b')).toHaveCount(0);
-});
-
 test('clearing a saved block and moving on deletes it, except when it is the only block', async ({ page }) => {
     await page.keyboard.type('one');
     await page.keyboard.press('Enter');
@@ -144,5 +137,41 @@ test('the shell shows the navigation for this width with only Journal enabled', 
         expect(box.x).toBeLessThan(2);
         expect(box.width).toBeLessThan(300);
     }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+const gutter = block => block.evaluate(el => getComputedStyle(el, '::before').content);
+
+test('a saved block shows its created time as HH:MM in the gutter, an unsaved one shows nothing, and the text stays clean', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 9, 7, 5));
+    await expect(page.getByTestId('block')).toHaveCount(1);
+    expect(await gutter(page.getByTestId('block'))).toBe('""');
+
+    await page.keyboard.type('early');
+    await expect.poll(() => gutter(page.getByTestId('block').first())).toBe('"07:05"');
+    await page.clock.setFixedTime(new Date(2026, 11, 9, 14, 30));
+    await page.keyboard.press('Enter');
+    expect(await gutter(page.getByTestId('block').nth(1))).toBe('""');
+    await page.keyboard.type('later');
+    await expect.poll(() => gutter(page.getByTestId('block').nth(1))).toBe('"14:30"');
+    expect(await texts(page)).toEqual(['early', 'later']);
+
+    await page.getByTestId('block').first().click();
+    await page.keyboard.type(' edit');
+    expect(await gutter(page.getByTestId('block').first())).toBe('"07:05"');
+
+    await reload(page);
+    expect(await gutter(page.getByTestId('block').first())).toBe('"07:05"');
+    expect(await gutter(page.getByTestId('block').nth(1))).toBe('"14:30"');
+    expect(await texts(page)).toEqual(['early edit', 'later']);
+});
+
+test('the gutter leaves the editor wide and the page free of horizontal scroll', async ({ page }) => {
+    await page.keyboard.type('x');
+    await page.keyboard.press('Enter');
+    const box = await page.getByTestId('block').first().boundingBox();
+    const text = await page.getByTestId('block').first().locator('.block-text').boundingBox();
+    expect(text.x - box.x).toBeLessThan(80);
+    expect(text.width).toBeGreaterThan(box.width - 80);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

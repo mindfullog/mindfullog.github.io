@@ -1,7 +1,7 @@
 # 07 — Created time in the gutter
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -15,9 +15,9 @@ Formatting the time is a pure helper with a unit test.
 
 ## Acceptance criteria
 
-- [ ] Unit test for the `HH:MM` formatting in local time.
-- [ ] By hand: times show on desktop and the layout holds at 390px.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Unit test for the `HH:MM` formatting in local time.
+- [x] By hand: times show on desktop and the layout holds at 390px. (Verified by e2e width assertions, not by eye.)
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 

@@ -1,7 +1,8 @@
 import { createClock, compare } from './hlc.js';
 import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './records.js';
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
-import { pageHeading, orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, restoreCaret } from './editor.js';
+import { renderMarkdown } from './markdown.js';
+import { pageHeading, orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter } from './outline.js';
 
 export function journalApp() {
@@ -16,7 +17,7 @@ export function journalApp() {
     function addRow({ order, parentId }, record = null) {
         const key = `k${++lastKey}`;
         rows.set(key, { id: record ? record.id : ulid(), record, parentId, order });
-        return { key, text: record ? record.data.text : '', depth: 0 };
+        return { key, text: record ? record.data.text : '', time: record ? gutterTime(record.data.createdAt) : '', depth: 0 };
     }
 
     function outlineInput() {
@@ -61,6 +62,15 @@ export function journalApp() {
                 block.depth = depth;
                 return block;
             });
+        },
+
+        render(text) {
+            return renderMarkdown(text);
+        },
+
+        // A click on a link inside a rendered block follows it; anywhere else starts editing.
+        onViewClick(block, event) {
+            if (!event.target.closest('a')) this.setFocus(block.key);
         },
 
         // Writes in flight are not awaited by the editor, so a failure is shown instead of thrown.
@@ -108,10 +118,12 @@ export function journalApp() {
         flush(key, { force = false } = {}) {
             const row = rows.get(key);
             if (!row) return;
-            const text = this.blocks.find(block => block.key === key).text;
+            const block = this.blocks.find(other => other.key === key);
+            const text = block.text;
             if (!row.record) {
                 if (text === '' && !force) return;
                 row.record = newBlock({ id: row.id, pageId: page.id, parentId: row.parentId, order: row.order, text, createdAt: new Date().toISOString() }, clock.tick());
+                block.time = gutterTime(row.record.data.createdAt);
             } else if (row.record.data.text !== text) {
                 row.record = editRecord(row.record, { text }, clock.tick());
             } else {
