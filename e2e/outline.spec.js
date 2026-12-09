@@ -130,3 +130,60 @@ test('five levels stay readable and inside the viewport', async ({ page }) => {
     expect(box.width).toBeGreaterThanOrEqual(200);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test('Backspace on an empty parent deletes its whole subtree, and it stays gone after a reload', async ({ page }) => {
+    await type(page, 'keep');
+    await page.keyboard.press('Enter');
+    await type(page, 'parent');
+    await page.keyboard.press('Enter');
+    await type(page, 'child');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await type(page, 'grandchild');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Shift+Tab');
+    await type(page, 'after');
+    await page.getByTestId('block').filter({ hasText: 'parent' }).click();
+    await page.locator('textarea').fill('');
+    expect(await texts(page)).toEqual(['keep', '', 'child', 'grandchild', 'after']);
+    await page.keyboard.press('Backspace');
+    expect(await texts(page)).toEqual(['keep', 'after']);
+    await expect(page.locator('textarea')).toHaveValue('keep');
+    expect(await depths(page)).toEqual([0, 0]);
+
+    await reload(page);
+    expect(await texts(page)).toEqual(['keep', 'after']);
+    expect(await depths(page)).toEqual([0, 0]);
+});
+
+test('deleting an empty first parent focuses the next surviving block, never a deleted child', async ({ page }) => {
+    await type(page, 'parent');
+    await page.keyboard.press('Enter');
+    await type(page, 'child');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+Tab');
+    await type(page, 'other');
+    await page.getByTestId('block').filter({ hasText: 'parent' }).click();
+    await page.locator('textarea').fill('');
+    await page.keyboard.press('Backspace');
+    expect(await texts(page)).toEqual(['other']);
+    await expect(page.locator('textarea')).toHaveValue('other');
+});
+
+test('deleting the only top-level block with its children leaves one empty block', async ({ page }) => {
+    await type(page, 'parent');
+    await page.keyboard.press('Enter');
+    await type(page, 'child');
+    await page.keyboard.press('Tab');
+    await page.getByTestId('block').filter({ hasText: 'parent' }).click();
+    await page.locator('textarea').fill('');
+    await page.keyboard.press('Backspace');
+    expect(await texts(page)).toEqual(['']);
+    await expect(page.locator('textarea')).toBeFocused();
+    await reload(page);
+    expect(await texts(page)).toEqual(['']);
+});
