@@ -133,3 +133,13 @@ test('dragging works inside an earlier day and does not move a block onto anothe
     expect(await texts(day(page, '2026-06-14'))).toEqual(['b', 'c', 'a']);
     await expect(day(page, '2026-06-15').getByTestId('block')).toHaveCount(1);
 });
+
+test('every day on screen shares one drop indicator', async ({ page }) => {
+    await page.clock.install({ time: TODAY });
+    await page.goto('/');
+    await seedDay(page, '2026-06-14', ['kept'], 1700000000000);
+    await page.reload();
+    await expect(day(page, '2026-06-14').getByTestId('block')).toHaveCount(1);
+    await expect(page.getByTestId('day')).toHaveCount(2);
+    await expect(page.locator('.drop-indicator')).toHaveCount(1);
+});

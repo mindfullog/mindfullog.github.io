@@ -18,16 +18,26 @@ function landing(row, position) {
     return { row, position };
 }
 
+// Every page on screen attaches its own drag, but a drag runs in one page at a time, so they share one indicator.
+let indicator;
+
+function sharedIndicator() {
+    if (!indicator) {
+        indicator = document.createElement('div');
+        indicator.className = 'drop-indicator';
+        indicator.dataset.testid = 'drop-indicator';
+        indicator.hidden = true;
+        document.body.append(indicator);
+    }
+    return indicator;
+}
+
 // Pointer events, not HTML5 drag and drop, which iOS does not support. Dragging starts from a [data-drag-handle]
 // inside a row marked data-key, and stays inert until the pointer has moved a few pixels.
 // resolve(from, to, position) says whether a drop is allowed, onDrop(from, to, position) performs it.
 export function attachDrag(root, resolve, onDrop) {
     let session = null;
-    const indicator = document.createElement('div');
-    indicator.className = 'drop-indicator';
-    indicator.dataset.testid = 'drop-indicator';
-    indicator.hidden = true;
-    document.body.append(indicator);
+    const indicator = sharedIndicator();
 
     function sourceRows(row) {
         const rows = [row];
