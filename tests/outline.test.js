@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTree, visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt } from '../src/outline.js';
+import { buildTree, visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt, moveToPage } from '../src/outline.js';
 import { orderBetween } from '../src/records.js';
 
 let tick = 0;
@@ -295,4 +295,23 @@ test('descendantIds follows the repaired tree: a child of a missing parent is no
     const blocks = [block('a', null, 'b'), block('x', 'gone', 'b'), block('y', 'x', 'b')];
     assert.deepEqual(descendantIds(blocks, 'a'), []);
     assert.deepEqual(descendantIds(blocks, 'x'), ['y']);
+});
+
+test('moveToPage puts the block at the end of the target page at its root, and keeps its children under it', () => {
+    const source = [block('a', null, 'b'), block('a1', 'a', 'b'), block('a1x', 'a1', 'b'), block('a2', 'a', 'c'), block('z', null, 'c')];
+    const target = [block('t1', null, 'b'), block('t1k', 't1', 'z'), block('t2', null, 'c')];
+    const plan = moveToPage(source, 'a1', target, 'page:reading/novels');
+    assert.deepEqual(plan.map(({ id, pageId }) => [id, pageId]), [['a1', 'page:reading/novels'], ['a1x', 'page:reading/novels']]);
+    assert.equal(plan[0].parentId, null);
+    assert.ok(plan[0].order > 'c', 'after the last top-level block, not just the last block');
+    assert.deepEqual(Object.keys(plan[1]), ['id', 'pageId']);
+});
+
+test('moveToPage onto an empty page gives the block a first order key', () => {
+    const [moved] = moveToPage([block('a', 'gone', 'b')], 'a', [], 'page:x');
+    assert.deepEqual(moved, { id: 'a', pageId: 'page:x', parentId: null, order: orderBetween(null, null) });
+});
+
+test('moveToPage returns null for a block that is not on the page', () => {
+    assert.equal(moveToPage([block('a', null, 'b')], 'nope', [], 'page:x'), null);
 });

@@ -74,7 +74,8 @@ const ALIASES = [
     { name: 'event', signifier: 'o' },
     { name: 'idea', signifier: '!' },
     { name: 'priority', priority: true },
-].map(alias => ({ ...alias, label: `/${alias.name}`, glyph: alias.priority ? PRIORITY_GLYPH : GLYPHS[alias.signifier] }));
+    { name: 'move', move: true },
+].map(alias => ({ ...alias, label: `/${alias.name}`, glyph: alias.move ? '\u2192' : alias.priority ? PRIORITY_GLYPH : GLYPHS[alias.signifier] }));
 
 // Page search for `[[` and `#`: the pages `sources.pages(query)` finds, then "Create page" for the query itself. An item is
 // { title, label, glyph }; an empty query offers nothing.
@@ -93,8 +94,17 @@ function tagFor(title) {
 
 // Autocomplete modes. `pattern` runs on the line before the caret: group 1 is what must precede the trigger, group 2 the query.
 // A new trigger is a new entry here with its own `suggest` and `accept`; the rest of the mechanism does not change.
-// The first mode that matches wins, so `[[` is checked before the `#` inside an unclosed link.
+// The first mode that matches wins, so `/move ` and `[[` are checked before the `#` inside an unclosed link.
 const MODES = {
+    // `/move ` followed by a page title, which may hold spaces. Accepting removes all of it and names the page to move the block to.
+    move: {
+        pattern: /(^| )\/move (.*)$/,
+        suggest: suggestPages,
+        accept(text, start, caret, page) {
+            const before = text.slice(0, start).replace(/ $/, '');
+            return { text: before + text.slice(caret), caret: before.length, move: page.title };
+        },
+    },
     link: {
         pattern: /()\[\[([^[\]\n]*)$/,
         suggest: suggestPages,
@@ -122,6 +132,7 @@ const MODES = {
         },
         // Removes `/query` and rewrites the prefix of the block; the prefix sits before the trigger, so the caret shifts by the change in length.
         accept(text, start, caret, alias) {
+            if (alias.move) return { text: `${text.slice(0, start)}/move ${text.slice(caret)}`, caret: start + 6, continues: true };
             const without = text.slice(0, start) + text.slice(caret);
             const result = alias.priority ? togglePriority(without) : withSignifier(without, alias.signifier);
             return { text: result, caret: start + result.length - without.length };

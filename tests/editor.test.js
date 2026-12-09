@@ -176,13 +176,13 @@ test('detectTrigger reads the slash nearest the caret', () => {
 });
 
 test('suggest lists every alias for an empty query, in the documented order', () => {
-    assert.deepEqual(suggest('actions', '').map(item => item.name), ['note', 'task', 'done', 'migrate', 'cancel', 'event', 'idea', 'priority']);
+    assert.deepEqual(suggest('actions', '').map(item => item.name), ['note', 'task', 'done', 'migrate', 'cancel', 'event', 'idea', 'priority', 'move']);
 });
 
 test('suggest matches the alias name case-insensitively, prefix matches before substring matches', () => {
     assert.deepEqual(suggest('actions', 'ta').map(item => item.name), ['task']);
     assert.deepEqual(suggest('actions', 'TA').map(item => item.name), ['task']);
-    assert.deepEqual(suggest('actions', 'e').map(item => item.name), ['event', 'note', 'done', 'migrate', 'cancel', 'idea']);
+    assert.deepEqual(suggest('actions', 'e').map(item => item.name), ['event', 'note', 'done', 'migrate', 'cancel', 'idea', 'move']);
 });
 
 test('suggest returns nothing when no alias matches', () => {
@@ -387,4 +387,27 @@ test('bracketEdit lets a ] that closes nothing stand', () => {
     assert.equal(bracketEdit('a]]', 2, ']'), null);
     assert.equal(bracketEdit('[[a]]]]', 6, ']'), null);
     assert.equal(bracketEdit('[[reading]]', 11, ']'), null);
+});
+
+test('detectTrigger opens page search for the text after "/move ", spaces included', () => {
+    assert.deepEqual(detectTrigger('/move '), { mode: 'move', start: 0, query: '' });
+    assert.deepEqual(detectTrigger('buy milk /move reading/bo'), { mode: 'move', start: 9, query: 'reading/bo' });
+    assert.deepEqual(detectTrigger('/move weekly rev'), { mode: 'move', start: 0, query: 'weekly rev' });
+    assert.equal(detectTrigger('/move').mode, 'actions');
+    assert.equal(detectTrigger('a/move x'), null);
+});
+
+test('suggest for /move lists matching pages and Create page, and nothing for an empty query', () => {
+    assert.deepEqual(labels('move', 'read'), ['reading/books', 'reading', "Create page 'read'"]);
+    assert.deepEqual(suggest('move', '', sources), []);
+});
+
+test('accepting the /move action keeps the popup going: it writes "/move " and asks for a page', () => {
+    const item = suggest('actions', 'mov').find(alias => alias.name === 'move');
+    assert.deepEqual(accept('buy milk /mov', detectTrigger('buy milk /mov'), 13, item), { text: 'buy milk /move ', caret: 15, continues: true });
+});
+
+test('accepting a page for /move removes the /move text and names the page to move to', () => {
+    assert.deepEqual(choose('move', 'buy milk /move read', 'read', 'reading/books'), { text: 'buy milk', caret: 8, move: 'reading/books' });
+    assert.deepEqual(choose('move', '/move new idea', 'new idea', 'new idea'), { text: '', caret: 0, move: 'new idea' });
 });

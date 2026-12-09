@@ -107,6 +107,10 @@ export function journalApp(day) {
                     this.discard(record.id);
                     continue;
                 }
+                if (rows.has(record.id) && record.data.pageId !== page.id) {
+                    this.discard(record.id);
+                    continue;
+                }
                 if (rows.has(record.id)) {
                     Object.assign(rows.get(record.id), { record, parentId: record.data.parentId, order: record.data.order });
                     this.entry(record.id).text = record.data.text;
