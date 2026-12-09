@@ -27,3 +27,8 @@ export function withSignifier(text, signifier) {
     const bare = parse(`${prefix}${rest}`);
     return bare.priority === priority && bare.signifier === '-' && bare.rest === rest ? `${prefix}${rest}` : `${prefix}- ${rest}`;
 }
+
+// Adds or removes the leading star and leaves everything else as it is.
+export function togglePriority(text) {
+    return parse(text).priority ? text.slice(2) : `* ${text}`;
+}

@@ -103,5 +103,9 @@
     .block-view code { @apply rounded bg-surface2 px-1 font-mono text-sm; }
     .block-view pre { @apply overflow-x-auto rounded-ctl bg-surface2 p-2; }
     .block-view pre code { @apply bg-transparent p-0; }
+    .completion { @apply absolute z-20 max-h-[12.5rem] overflow-y-auto rounded-ctl border bg-surface p-1 shadow-lg; }
+    .completion-item { @apply flex h-8 cursor-pointer items-center gap-2 rounded-ctl px-2 text-sm; }
+    .completion-item-active { @apply bg-accent-soft text-accent; }
+    .completion-glyph { @apply w-4 text-center; }
     textarea.block-text { @apply resize-none overflow-hidden bg-transparent text-ink; }
 }

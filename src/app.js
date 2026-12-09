@@ -3,7 +3,7 @@ import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './rec
 import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
 import { renderMarkdown } from './markdown.js';
 import { parse, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
-import { orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
+import { orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret, detectTrigger, suggest, accept, completionKey, moveSelection, caretPlacement } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
 import { createHistory, change } from './undo.js';
@@ -36,6 +36,8 @@ export function journalApp(day) {
     let wantedCaret = 'end';
     let lastKey = 0;
     let handle;
+    // Where the trigger was when Escape closed the popup: it stays closed until that trigger is gone.
+    let dismissed = null;
     const failed = new Set();
 
     function addRow({ order, parentId }, record = null) {
@@ -54,6 +56,7 @@ export function journalApp(day) {
         blocks: [],
         focusedKey: null,
         saveError: false,
+        completion: null,
 
         async init() {
             sharedClock ??= getDeviceId().then(createClock);
@@ -136,7 +139,10 @@ export function journalApp(day) {
             if (active && active !== handle) active.release();
             active = handle;
             const previous = this.focusedKey;
-            if (moved) history.seal();
+            if (moved) {
+                history.seal();
+                this.completion = null;
+            }
             wantedCaret = caret;
             this.focusedKey = key;
             if (tidy && previous !== null && previous !== key) this.leave(previous);
@@ -256,9 +262,60 @@ export function journalApp(day) {
             block.text = event.target.value;
             autosize(event.target);
             this.flush(block.key);
+            this.syncCompletion(event.target);
+        },
+
+        // Opens, updates or closes the popup from the text before the caret. Runs on input and whenever the caret may have moved.
+        syncCompletion(textarea) {
+            const caret = textarea.selectionStart;
+            const trigger = textarea.selectionEnd === caret ? detectTrigger(textarea.value.slice(0, caret)) : null;
+            if (!trigger) dismissed = null;
+            const items = trigger && trigger.start !== dismissed ? suggest(trigger.mode, trigger.query) : [];
+            if (items.length === 0) {
+                this.completion = null;
+                return;
+            }
+            const same = this.completion?.start === trigger.start && this.completion.query === trigger.query;
+            this.completion = { ...trigger, items, index: same ? this.completion.index : 0, style: caretPlacement(textarea, caret, items.length) };
+        },
+
+        closeCompletion({ dismiss = false } = {}) {
+            if (dismiss) dismissed = this.completion.start;
+            this.completion = null;
+        },
+
+        onCompletionKey(block, key, textarea) {
+            if (key === 'accept') return this.acceptCompletion(block, textarea);
+            if (key === 'close') return this.closeCompletion({ dismiss: true });
+            this.completion.index = moveSelection(this.completion.index, this.completion.items.length, key === 'next' ? 1 : -1);
+            this.$nextTick(() => this.$root.querySelector('[data-completion] [aria-selected=true]')?.scrollIntoView({ block: 'nearest' }));
+        },
+
+        // The change is its own undo step: sealed on both sides so typing before and after does not merge into it.
+        acceptCompletion(block, textarea, index = this.completion.index) {
+            const { items, ...trigger } = this.completion;
+            const result = accept(textarea.value, trigger, textarea.selectionStart, items[index]);
+            this.completion = null;
+            history.seal();
+            textarea.value = result.text;
+            textarea.setSelectionRange(result.caret, result.caret);
+            block.text = result.text;
+            autosize(textarea);
+            this.flush(block.key);
+            history.seal();
+        },
+
+        pickCompletion(block, index, event) {
+            this.acceptCompletion(block, event.target.closest('[data-key]').querySelector('textarea'), index);
         },
 
         onKeydown(block, event) {
+            const completing = this.completion ? completionKey(event) : null;
+            if (completing) {
+                event.preventDefault();
+                this.onCompletionKey(block, completing, event.target);
+                return;
+            }
             const action = keyAction(event, event.target.value);
             if (action === 'newBlock') {
                 event.preventDefault();

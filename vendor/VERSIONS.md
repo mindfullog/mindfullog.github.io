@@ -7,6 +7,7 @@ Every version is pinned exactly and the outputs are committed. `tailwind.css` is
 | alpine.esm.js | Alpine.js (standard build, not the CSP build; SPEC U21) | 3.14.9 | https://registry.npmjs.org/alpinejs/-/alpinejs-3.14.9.tgz (`dist/module.esm.min.js`), copied unchanged from tacitwebapp `vendor/alpine.esm.js` | f00594ce50655463ddfda0de294457e8c0fad36f1896182f66f6cea7db36b93c |
 | marked.esm.js | marked (Markdown parser) | 18.3.0 | https://registry.npmjs.org/marked/-/marked-18.3.0.tgz (`lib/marked.esm.js`), copied unchanged | 4d2d824f3035e79b6887380d88c6c9ca0958215d1f4f6c053c562d60babc7172 |
 | purify.esm.js | DOMPurify (HTML sanitiser) | 3.5.0 | https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz (`dist/purify.es.mjs`), copied unchanged under a `.js` name | 5e8c53cd086a012531fc754ee6a7ad7a02e8a06fc4dadd805b912e128c3f6c58 |
+| textarea-caret.esm.js | textarea-caret (caret pixel position in a textarea, MIT) | 3.1.0 | https://registry.npmjs.org/textarea-caret/-/textarea-caret-3.1.0.tgz (`index.js`, SHA-256 fc05ead99ee1289822987c3186928304d94a5fa52ffe6fc37f5581b812ed4bde), wrapped as an ES module, see below | 78de1c4b5d51ddc657bd112eff731032a48f070f39625f67c0c8d138e86de2a8 (the wrapped file) |
 | tailwind.css | Tailwind CSS (compiled from `src/app.src.css`) | 3.4.17 (dev dependency) | `npm run build:css` | built output, see below |
 
 ## Regenerate
@@ -21,8 +22,21 @@ npm i marked@18.3.0 dompurify@3.5.0
 cp node_modules/marked/lib/marked.esm.js vendor/marked.esm.js
 cp node_modules/dompurify/dist/purify.es.mjs vendor/purify.esm.js
 
+# textarea-caret.esm.js: see "textarea-caret wrapper"
+npm i textarea-caret@3.1.0
+
 # tailwind.css: run from the repo root after `npm install`
 npm run build:css   # tailwindcss -c tailwind.config.js -i src/app.src.css -o vendor/tailwind.css --minify
+```
+
+## textarea-caret wrapper
+
+textarea-caret is CommonJS (`module.exports = getCaretCoordinates`, or `window.getCaretCoordinates` when `module` is undefined), so it cannot be imported as it is. `vendor/textarea-caret.esm.js` is its `index.js`, byte for byte (the SHA-256 above is of that file, between the `begin` and `end` marker comments), with added lines around it: a header comment, `const module = { exports: {} };` and a begin marker before it, and an end marker and `export default module.exports;` after it. The tarball itself has SHA-256 e4c214ad799c3579d04b84fc5cf09a3b8acd9e6e5b47dce53b63606ec613b4ca. Rebuild it with:
+
+```
+{ printf '// textarea-caret 3.1.0 (MIT). Its index.js sits unchanged between the markers; the package is CommonJS, so the first line gives it a `module` to assign to and the last line exports the result.\nconst module = { exports: {} };\n// --- begin textarea-caret/index.js ---\n'
+  cat node_modules/textarea-caret/index.js
+  printf '// --- end textarea-caret/index.js ---\nexport default module.exports;\n'; } > vendor/textarea-caret.esm.js
 ```
 
 Re-run `npm run build:css` after adding classes to `index.html` or the `src/*.js` files, or after editing `tailwind.config.js` or `src/app.src.css`.

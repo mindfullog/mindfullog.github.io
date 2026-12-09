@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, withSignifier } from '../src/signifiers.js';
+import { parse, withSignifier, togglePriority } from '../src/signifiers.js';
 
 test('parse reads each signifier and the rest of the line', () => {
     for (const sig of ['.', 'x', '>', '~', 'o', '!']) {
@@ -80,5 +80,22 @@ test('withSignifier output parses back to the requested signifier with the same 
             const before = parse(text);
             assert.deepEqual(parse(withSignifier(text, sig)), { signifier: sig, priority: before.priority, rest: before.rest }, `${JSON.stringify(text)} -> ${sig}`);
         }
+    }
+});
+
+test('togglePriority adds the star to any block and removes it again', () => {
+    assert.equal(togglePriority('. call bank'), '* . call bank');
+    assert.equal(togglePriority('* . call bank'), '. call bank');
+    assert.equal(togglePriority('plain'), '* plain');
+    assert.equal(togglePriority('* plain'), 'plain');
+    assert.equal(togglePriority('* - o well'), '- o well');
+    assert.equal(togglePriority(''), '* ');
+    assert.equal(togglePriority('* '), '');
+});
+
+test('togglePriority changes only the priority', () => {
+    for (const text of ['', 'plain', '. buy milk', '* . call bank', '- o well', 'x done\nsecond line', '* ']) {
+        const before = parse(text);
+        assert.deepEqual(parse(togglePriority(text)), { ...before, priority: !before.priority }, JSON.stringify(text));
     }
 });
