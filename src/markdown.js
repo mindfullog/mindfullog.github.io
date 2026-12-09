@@ -1,11 +1,12 @@
 import { Marked } from '../vendor/marked.esm.js';
 import DOMPurify from '../vendor/purify.esm.js';
+import { linkMarkdown } from './signifiers.js';
 
 const marked = new Marked({ breaks: true, gfm: true });
 
 // Inline only: a block is one outline line, so a line that starts like a list item or heading must stay plain text.
 export function markdownToHtml(text) {
-    return marked.parseInline(text);
+    return marked.parseInline(linkMarkdown(text));
 }
 
 // Alpine would run x-*, @* and :* attributes on injected markup (SPEC §4.2), so they are dropped on top of the defaults.
@@ -16,7 +17,8 @@ if (DOMPurify.isSupported) {
         if (ALPINE_ATTRIBUTE.test(data.attrName)) data.keepAttr = false;
     });
     DOMPurify.addHook('afterSanitizeAttributes', node => {
-        if (node.tagName === 'A' && node.hasAttribute('href')) {
+        // A link to a page of the app opens in the same tab.
+        if (node.tagName === 'A' && node.hasAttribute('href') && !node.getAttribute('href').startsWith('#')) {
             node.setAttribute('target', '_blank');
             node.setAttribute('rel', 'noopener noreferrer');
         }

@@ -115,6 +115,7 @@ Vendored dependencies. Every version is pinned exactly:
 | `session.js` | State shared by all screens in a session: the one HLC clock, the one undo stack, which screen has focus, saving records, showing an edit on the other screens | – |
 | `shell.js` | The one `hashchange` listener, and which screen is showing | – |
 | `tasks.js` | Tasks screen: lists open tasks from every page and edits them in place through `block-editor.js` | – |
+| `page.js` | Page screen: opens a page from `#/page/<title>`, runs the Journal's outliner on it and lists its linked references | – |
 | `toast.js` | The one toast: raised and lowered by window events, with action buttons and a timeout | – |
 | `sw.js` | Service worker that caches the app shell for offline use | – |
 

@@ -1,4 +1,4 @@
-import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './records.js';
+import { newPage, newBlock, editRecord, deleteRecord, pageId, pageKind, ulid } from './records.js';
 import { getRecord, blocksOfPage } from './store.js';
 import { withSignifier } from './signifiers.js';
 import { orderAfter, focusAfterDelete, gutterTime, restoreCaret } from './editor.js';
@@ -11,6 +11,7 @@ export function journalApp(day) {
     // Records live outside the reactive state: IndexedDB cannot clone Alpine proxies. Rows are keyed by block id.
     const rows = new Map();
     let page;
+    let saved = false;
 
     function addRow({ order, parentId }, record = null) {
         const id = record ? record.id : ulid();
@@ -26,14 +27,14 @@ export function journalApp(day) {
 
         async init() {
             const id = pageId(this.heading.title);
-            page = await getRecord(id);
+            const found = await getRecord(id);
             const records = await blocksOfPage(id);
             records.forEach(session.remember);
-            await this.adopt([page, ...records].filter(Boolean));
-            if (!page) {
-                page = newPage({ title: this.heading.title, kind: 'journal', createdAt: new Date().toISOString() }, this.tick());
-                this.persist(page);
-            }
+            await this.adopt([found, ...records].filter(Boolean));
+            page = found ?? newPage({ title: this.heading.title, kind: pageKind(this.heading.title), createdAt: new Date().toISOString() }, this.tick());
+            saved = Boolean(found);
+            // A named page is created with its first block (or by a link to it), not by being looked at.
+            if (!saved && page.data.kind === 'journal') this.savePage();
             window.addEventListener('pagehide', () => this.flushFocused());
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden) this.flushFocused();
@@ -48,6 +49,17 @@ export function journalApp(day) {
             }
             this.attach();
             this.$dispatch('page-ready');
+        },
+
+        // Runs when a page is taken down, which only happens to the Page screen when it opens another page.
+        destroy() {
+            this.flushFocused();
+            session.unregister(this.focusHandle());
+        },
+
+        savePage() {
+            this.persist(page);
+            saved = true;
         },
 
         entries() {
@@ -138,6 +150,7 @@ export function journalApp(day) {
         draft(key, force) {
             const block = this.entry(key);
             if (block.text === '' && !force) return null;
+            if (!saved) this.savePage();
             const row = rows.get(key);
             const record = newBlock({ id: key, pageId: page.id, parentId: row.parentId, order: row.order, text: block.text, createdAt: new Date().toISOString() }, this.tick());
             block.time = gutterTime(record.data.createdAt);

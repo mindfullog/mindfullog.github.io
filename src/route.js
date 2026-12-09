@@ -3,7 +3,20 @@ export function parseRoute(hash) {
     if (hash === '#/tasks') return { screen: 'tasks', day: null };
     if (hash === '#/settings') return { screen: 'settings', day: null };
     const day = /^#\/journal\/(\d{4}-\d{2}-\d{2})$/.exec(hash)?.[1];
-    return { screen: 'journal', day: day ?? null };
+    if (day) return { screen: 'journal', day };
+    const encoded = /^#\/page\/(.+)$/.exec(hash)?.[1];
+    if (encoded) {
+        try {
+            const title = decodeURIComponent(encoded).trim();
+            if (title) return { screen: 'page', day: null, title };
+        } catch {
+            // A malformed escape is not a page.
+        }
+    }
+    return { screen: 'journal', day: null };
 }
 
 export const journalHref = title => `#/journal/${title}`;
+
+// `/` stays readable in the URL. The characters that encodeURIComponent leaves alone but that would end a markdown link destination are escaped too.
+export const pageHref = title => `#/page/${title.split('/').map(part => encodeURIComponent(part).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)).join('/')}`;

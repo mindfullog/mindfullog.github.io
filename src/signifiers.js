@@ -1,4 +1,6 @@
 import { descendantIds } from './outline.js';
+import { pageId } from './records.js';
+import { pageHref } from './route.js';
 
 const SIGNIFIERS = '-.x>~o!';
 
@@ -63,4 +65,34 @@ export function completes(before, after) {
 export function holdsOnlySignifier(text) {
     const { signifier, rest } = parse(text);
     return signifier !== '-' && rest === '';
+}
+
+const CODE_SPAN = /`[^`\n]*`/g;
+// [[page]], #tag and #[[title with spaces]]. A # starts a link only at the line start or after whitespace.
+const LINK = /\[\[([^[\]\n]+)\]\]|(?<!\S)#(?:\[\[([^[\]\n]+)\]\]|(\p{L}[\p{L}\p{N}_-]*(?:\/[\p{L}\p{N}_-]+)*|\p{N}[\p{L}\p{N}_-]*))/gu;
+
+// The page links in a block's text, in order, as { title, start, end }. Code spans hold no links.
+export function findLinks(text) {
+    const masked = text.replace(CODE_SPAN, span => '\0'.repeat(span.length));
+    return [...masked.matchAll(LINK)]
+        .map(match => ({ title: (match[1] ?? match[2] ?? match[3]).trim(), start: match.index, end: match.index + match[0].length }))
+        .filter(link => link.title !== '');
+}
+
+// Each page the text links to once, with the title as first written.
+export function linkedTitles(text) {
+    const seen = new Map();
+    for (const { title } of findLinks(text)) if (!seen.has(pageId(title))) seen.set(pageId(title), title);
+    return [...seen.values()];
+}
+
+// The text with each link written as a markdown link to the page, so that it renders as an anchor.
+export function linkMarkdown(text) {
+    let out = '';
+    let at = 0;
+    for (const { title, start, end } of findLinks(text)) {
+        out += `${text.slice(at, start)}[${text.slice(start, end).replace(/[\\`*_[\]<>~&|]/g, '\\$&')}](${pageHref(title)})`;
+        at = end;
+    }
+    return out + text.slice(at);
 }

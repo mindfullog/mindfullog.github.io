@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openTasks } from '../src/views.js';
+import { openTasks, linkedReferences } from '../src/views.js';
 
 let tick = 0;
 const hlc = () => `${String(1000 + ++tick).padStart(13, '0')}-0000-dev`;
@@ -94,4 +94,31 @@ test('openTasks keeps a block named in `keep` even when it is no longer an open 
 test('openTasks does not keep a deleted block named in `keep`', () => {
     const blocks = [block('a', '2026-06-15', '. first', 'b'), block('gone', '2026-06-15', '', 'c', null, true)];
     assert.deepEqual(ids(openTasks(blocks, [page('2026-06-15')], 'gone')), ['a']);
+});
+
+const sources = groups => groups.map(group => [group.page.data.title, group.blocks.map(item => item.id)]);
+
+test('linkedReferences groups the blocks on other pages that link the page, by source page' , () => {
+    const pages = [page('2026-06-15'), page('Reading/Books', 'named'), page('idea', 'named'), page('2026-06-14')];
+    const blocks = [
+        block('a', '2026-06-15', 'Dune [[reading/books]]', 'c'),
+        block('b', '2026-06-15', 'plain', 'd'),
+        block('c', '2026-06-15', '. read #[[Reading/Books]]', 'b'),
+        block('d', '2026-06-14', 'x [[READING/books]]', 'b'),
+        block('e', '2026-06-14', 'other [[idea]]', 'c'),
+        block('self', 'Reading/Books', 'see [[reading/books]]', 'b'),
+    ];
+    assert.deepEqual(sources(linkedReferences(blocks, pages, 'page:reading/books')), [['2026-06-15', ['c', 'a']], ['2026-06-14', ['d']]]);
+    assert.deepEqual(sources(linkedReferences(blocks, pages, 'page:idea')), [['2026-06-14', ['e']]]);
+    assert.deepEqual(linkedReferences(blocks, pages, 'page:nothing'), []);
+});
+
+test('linkedReferences ignores deleted blocks and blocks on deleted pages, and finds tags by their page id', () => {
+    const pages = [page('2026-06-15'), page('2026-06-14', 'journal', true)];
+    const blocks = [
+        block('live', '2026-06-15', 'a #Idea', 'b'),
+        block('gone', '2026-06-15', '', 'c', null, true),
+        block('orphan', '2026-06-14', 'b #idea', 'b'),
+    ];
+    assert.deepEqual(sources(linkedReferences(blocks, pages, 'page:idea')), [['2026-06-15', ['live']]]);
 });

@@ -29,6 +29,15 @@ test('markdownToHtml renders links and escapes angle brackets in code', () => {
     assert.equal(markdownToHtml('`<b>`'), '<code>&lt;b&gt;</code>');
 });
 
+test('markdownToHtml renders page links as anchors to the page route, showing the text as written', () => {
+    assert.equal(
+        markdownToHtml('Dune [[reading/books]] #idea #[[big idea]]'),
+        'Dune <a href="#/page/reading/books">[[reading/books]]</a> <a href="#/page/idea">#idea</a> <a href="#/page/big%20idea">#[[big idea]]</a>',
+    );
+    assert.equal(markdownToHtml('**[[a_b_c]]**'), '<strong><a href="#/page/a_b_c">[[a_b_c]]</a></strong>');
+    assert.equal(markdownToHtml('`[[code]]`'), '<code>[[code]]</code>');
+});
+
 test('markdownToHtml returns an empty string for empty text', () => {
     assert.equal(markdownToHtml(''), '');
 });
