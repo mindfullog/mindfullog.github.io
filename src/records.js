@@ -98,6 +98,9 @@ export function validate(record) {
         assert(isString(data.order), 'block.order');
         assert(typeof data.text === 'string', 'block.text');
         assert(isString(data.createdAt), 'block.createdAt');
+    } else if (record.type === 'routine-check') {
+        assert(isString(data.blockId), 'routine-check.blockId');
+        assert(typeof data.date === 'string' && pageKind(data.date) === 'journal', 'routine-check.date');
     }
     return record;
 }

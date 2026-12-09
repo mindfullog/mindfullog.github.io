@@ -25,7 +25,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 06 | Dates, events and calendar | 05 | done |
 | 07 | Future log and month pages | 06 | done |
 | 08 | Migration | 07 | done |
-| 09 | Recurrence and routines | 06 | planned |
+| 09 | Recurrence and routines | 06 | in progress |
 | 10 | Habits | 05 | planned |
 | 11 | Timers | 10 | planned |
 | — | **MVP cut-over**: stop using `~/diary` on this computer | 01–11 | — |
@@ -213,7 +213,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 09 — Recurrence and routines
 
-- **Status**: planned
+- **Status**: in progress ([issues](issues/slice-09-recurrence-routines/))
 - **Goal**: Repeating tasks, repeating events and daily routines.
 - **Scope**:
   - `every` grammar and `recurrence.js`.

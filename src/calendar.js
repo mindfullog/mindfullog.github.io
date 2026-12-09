@@ -1,6 +1,7 @@
 import { allRecords } from './store.js';
 import { calendarEvents } from './views.js';
-import { parseRoute, journalHref } from './route.js';
+import { parseRoute } from './route.js';
+import { toDay } from './recurrence.js';
 import { onRoute } from './shell.js';
 
 const PHONE = '(max-width: 599px)';
@@ -37,17 +38,18 @@ export function calendarScreen() {
                 dayMaxEvents: 3,
                 eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
                 slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
-                events: async (_range, success, failure) => {
+                events: async ({ start, end }, success, failure) => {
                     try {
                         const [blocks, pages] = await Promise.all([allRecords('block'), allRecords('page')]);
-                        success(calendarEvents(blocks, pages, new Date()));
+                        const last = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
+                        success(calendarEvents(blocks, pages, new Date(), { from: toDay(start), to: toDay(last) }));
                     } catch (error) {
                         failure(error);
                     }
                 },
                 eventClick: ({ event, jsEvent }) => {
                     jsEvent.preventDefault();
-                    location.hash = journalHref(event.extendedProps.day);
+                    location.hash = event.extendedProps.href;
                 },
             });
             calendar.render();

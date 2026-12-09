@@ -278,7 +278,7 @@ test('calendarEvents leaves out an event dated to a month or a year, which has n
 test('calendarEvents names the day a click opens, and takes the title from the first line only', () => {
     const [event] = calendarEvents([block('a', '2026-12-09', '* o fri 14:30 dentist\nbring forms')], [page('2026-12-09')], REF);
     assert.equal(event.title, 'dentist');
-    assert.equal(event.day, '2026-12-11');
+    assert.equal(event.href, '#/journal/2026-12-11');
 });
 
 const task = (id, text, dateOverride) => {
@@ -336,7 +336,7 @@ test('scheduledOn and calendarEvents resolve a relative date against the created
     const pages = [page('2026-12-01'), page('2026-12-04')];
     assert.deepEqual(scheduledOn(blocks, pages, '2026-12-04', REF).map(item => item.block.id), ['a']);
     assert.deepEqual(scheduledOn(blocks, pages, '2026-12-11', REF), []);
-    assert.equal(calendarEvents(blocks, pages, REF)[0].day, '2026-12-04');
+    assert.equal(calendarEvents(blocks, pages, REF)[0].href, '#/journal/2026-12-04');
 });
 
 test('scheduledOn lists year dates on future/YYYY and month dates on the month page', () => {
@@ -372,4 +372,30 @@ test('futureLog groups a year into 12 months and no month', () => {
     assert.deepEqual(log.noMonth.map(item => item.block.id), ['year']);
     const current = futureLog(blocks, pages, 2026, today);
     assert.deepEqual(current.months[11].items.map(item => item.block.id), ['sched']);
+});
+
+test('calendarEvents expands a monthly event to each of its days in the range, and leaves it out without a range', () => {
+    const pages = [page('2026-12-09')];
+    const blocks = [block('rent', '2026-12-09', 'o every month 14 rent')];
+    assert.deepEqual(shownEvents(calendarEvents(blocks, pages, REF, { from: '2026-11-29', to: '2027-02-28' })), [
+        { id: 'rent:2026-12-14', title: 'rent', start: '2026-12-14', allDay: true },
+        { id: 'rent:2027-01-14', title: 'rent', start: '2027-01-14', allDay: true },
+        { id: 'rent:2027-02-14', title: 'rent', start: '2027-02-14', allDay: true },
+    ]);
+    assert.deepEqual(calendarEvents(blocks, pages, REF), []);
+});
+
+test('calendarEvents shows a routine at its time each day from the day it was written, opening its page', () => {
+    const pages = [page('2026-12-09'), page('habits', 'named')];
+    const blocks = [block('walk', '2026-12-09', 'o every day 07:00 walk'), block('read', 'habits', 'o every 2d 21:00 read')];
+    const events = calendarEvents(blocks, pages, REF, { from: '2026-12-07', to: '2026-12-11' });
+    assert.deepEqual(shownEvents(events), [
+        { id: 'walk:2026-12-09', title: 'walk', start: '2026-12-09T07:00', allDay: false },
+        { id: 'walk:2026-12-10', title: 'walk', start: '2026-12-10T07:00', allDay: false },
+        { id: 'walk:2026-12-11', title: 'walk', start: '2026-12-11T07:00', allDay: false },
+        { id: 'read:2026-12-09', title: 'read', start: '2026-12-09T21:00', allDay: false },
+        { id: 'read:2026-12-11', title: 'read', start: '2026-12-11T21:00', allDay: false },
+    ]);
+    assert.equal(events[0].href, '#/journal/2026-12-09');
+    assert.equal(events[3].href, '#/page/habits');
 });

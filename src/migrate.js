@@ -1,7 +1,8 @@
-import { parse, withSignifier } from './signifiers.js';
+import { parse, withSignifier, withDate } from './signifiers.js';
 import { buildTree } from './outline.js';
 import { newBlock, editRecord, orderBetween } from './records.js';
-import { pad, effectiveDate } from './dates.js';
+import { pad, effectiveDate, recurrenceOf } from './dates.js';
+import { nextOccurrence, toDay } from './recurrence.js';
 
 const TYPED = /^(\* )?[-.x><~o!=] /;
 
@@ -93,6 +94,47 @@ export function signifierPlan(record, signifier, { tick, now }) {
 export function keepPlan(record, { tick }) {
     const { priority, rest } = parse(record.data.text);
     return [[record, editRecord(record, { text: `${priority ? '* ' : ''}- ${rest}` }, tick())]];
+}
+
+// SPEC §8.4: `record`, a recurring task, has just been completed. The next occurrence goes straight after it as a sibling: the
+// same text as an open task, dated at the next occurrence after this one's date (or the day it was written). Open descendant
+// tasks of `outline` (its page's blocks, with the text on screen) are copied under it, nested among themselves. Returns
+// [null, created] pairs, or none when the block does not recur. An undated task's occurrence is the day it is completed.
+export function recurPlan(outline, record, { tick, now }) {
+    const recurrence = recurrenceOf(record, now);
+    const root = recurrence && findNode(buildTree(outline), record.id);
+    if (!root) return [];
+    const found = effectiveDate(record, now);
+    const next = nextOccurrence(recurrence.rule, found?.precision === 'day' ? recurrence.anchor : toDay(now));
+    const { text } = record.data;
+    const dated = found?.date ? `${text.slice(0, found.start)}${next}${found.time ? ` ${found.time}` : ''}${text.slice(found.end)}` : withDate(text, next);
+    const following = outline
+        .filter(block => !block.deleted && block.data.parentId === record.data.parentId && block.data.order > record.data.order)
+        .map(block => block.data.order)
+        .sort()[0] ?? null;
+    const createdAt = now.toISOString();
+    const changes = [];
+    const lastOrder = new Map();
+    const copy = (block, text, parentId, order) => {
+        const created = newBlock({ pageId: record.data.pageId, parentId, order, text: withSignifier(text, '.'), createdAt }, tick());
+        if ('dateOverride' in block.data) created.data.dateOverride = block.data.dateOverride;
+        changes.push([null, created]);
+        return created;
+    };
+    const top = copy({ data: {} }, dated, record.data.parentId, orderBetween(record.data.order, following));
+    const walk = (nodes, parentId) => {
+        for (const child of nodes) {
+            if (parse(child.block.data.text).signifier !== '.') {
+                walk(child.children, parentId);
+                continue;
+            }
+            const order = orderBetween(lastOrder.get(parentId) ?? null, null);
+            lastOrder.set(parentId, order);
+            walk(child.children, copy(child.block, child.block.data.text, parentId, order).id);
+        }
+    };
+    walk(root.children, top.id);
+    return changes;
 }
 
 function findNode(nodes, id) {
