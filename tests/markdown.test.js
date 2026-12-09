@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markdownToHtml } from '../src/markdown.js';
+import { markdownToHtml, renderMarkdown } from '../src/markdown.js';
 
 test('markdownToHtml renders emphasis without a wrapping paragraph for a single line', () => {
     assert.equal(markdownToHtml('**bold** and *soft*'), '<strong>bold</strong> and <em>soft</em>');
@@ -31,4 +31,9 @@ test('markdownToHtml renders links and escapes angle brackets in code', () => {
 
 test('markdownToHtml returns an empty string for empty text', () => {
     assert.equal(markdownToHtml(''), '');
+});
+
+test('renderMarkdown returns escaped plain text when the sanitizer is not supported, never raw HTML', () => {
+    assert.equal(renderMarkdown('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;');
+    assert.equal(renderMarkdown('a & **b**'), 'a &amp; **b**');
 });

@@ -23,6 +23,9 @@ if (DOMPurify.isSupported) {
     });
 }
 
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
 export function renderMarkdown(text) {
+    if (!DOMPurify.isSupported) return text.replace(/[&<>"']/g, char => ESCAPES[char]);
     return DOMPurify.sanitize(markdownToHtml(text), { ALLOW_DATA_ATTR: false });
 }
