@@ -93,3 +93,21 @@ export function openTasks(blocks, pages, keep = null) {
                 .map(block => ({ block, page }));
         });
 }
+
+const pad = n => String(n).padStart(2, '0');
+
+// `tasks` as openTasks gives them, grouped by their effective date against `today` as [{ name, tasks }], one per group in the
+// order overdue, today, upcoming, undated. A month or year is overdue only once it has fully passed, and the current one is
+// upcoming. Overdue and upcoming tasks are ordered by date; the others keep their order.
+export function groupTasks(tasks, today) {
+    const day = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    const groups = { overdue: [], today: [], upcoming: [], undated: [] };
+    for (const task of tasks) {
+        const found = effectiveDate(task.block, today);
+        const now = found && day.slice(0, found.date.length);
+        const name = !found ? 'undated' : found.date < now ? 'overdue' : found.date === now && found.precision === 'day' ? 'today' : 'upcoming';
+        groups[name].push({ task, date: found?.date });
+    }
+    for (const name of ['overdue', 'upcoming']) groups[name].sort((a, b) => compare(a.date, b.date));
+    return Object.entries(groups).map(([name, members]) => ({ name, tasks: members.map(({ task }) => task) }));
+}

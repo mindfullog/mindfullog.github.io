@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openTasks, linkedReferences, namespaceChildren, scheduledOn } from '../src/views.js';
+import { openTasks, groupTasks, linkedReferences, namespaceChildren, scheduledOn } from '../src/views.js';
 
 let tick = 0;
 const hlc = () => `${String(1000 + ++tick).padStart(13, '0')}-0000-dev`;
@@ -214,4 +214,41 @@ test('scheduledOn keeps the block being edited even when its text no longer fits
     const pages = [page('2026-12-09')];
     assert.deepEqual(scheduled(blocks, pages, '2026-12-11'), []);
     assert.deepEqual(scheduled(blocks, pages, '2026-12-11', 'edited'), ['edited']);
+});
+
+const task = (id, text, dateOverride) => {
+    const record = block(id, '2026-06-15', text);
+    if (dateOverride !== undefined) record.data.dateOverride = dateOverride;
+    return { block: record, page: page('2026-06-15') };
+};
+const TODAY = new Date(2026, 11, 9, 10, 0);
+const groupIds = tasks => Object.fromEntries(groupTasks(tasks, TODAY).map(({ name, tasks: members }) => [name, ids(members)]));
+
+test('groupTasks puts day-precision tasks under overdue, today or upcoming by their date', () => {
+    const tasks = [task('past', '. 2026-12-08 a'), task('now', '. 2026-12-09 b'), task('later', '. 2026-12-10 c'), task('far', '. 2027 Mar 14 renew passport')];
+    assert.deepEqual(groupIds(tasks), { overdue: ['past'], today: ['now'], upcoming: ['later', 'far'], undated: [] });
+});
+
+test('groupTasks lists the four groups in order, and tasks without a date under undated', () => {
+    const groups = groupTasks([task('plain', '. buy milk')], TODAY);
+    assert.deepEqual(groups.map(group => group.name), ['overdue', 'today', 'upcoming', 'undated']);
+    assert.deepEqual(ids(groups[3].tasks), ['plain']);
+});
+
+test('groupTasks counts a month or year as overdue only once it has fully passed', () => {
+    const tasks = [
+        task('last-month', '. 2026 Nov a'), task('this-month', '. 2026 Dec b'), task('next-month', '. 2027 Jan c'),
+        task('last-year', '. 2025 d'), task('this-year', '. 2026 e'), task('next-year', '. 2028 f'),
+    ];
+    assert.deepEqual(groupIds(tasks), { overdue: ['last-year', 'last-month'], today: [], upcoming: ['this-year', 'this-month', 'next-month', 'next-year'], undated: [] });
+});
+
+test('groupTasks orders overdue and upcoming tasks by date, and keeps the given order otherwise', () => {
+    const tasks = [task('b', '. 2027 Mar 14 b'), task('u1', '. one'), task('a', '. 2026-12-20 a'), task('u2', '. two'), task('old', '. 2026-01-01 old')];
+    assert.deepEqual(groupIds(tasks), { overdue: ['old'], today: [], upcoming: ['a', 'b'], undated: ['u1', 'u2'] });
+});
+
+test('groupTasks uses the date override over the text, and none when the date was removed', () => {
+    const tasks = [task('moved', '. 2027 Mar 14 a', '2026-12-01'), task('removed', '. 2027 Mar 14 b', false)];
+    assert.deepEqual(groupIds(tasks), { overdue: ['moved'], today: [], upcoming: [], undated: ['removed'] });
 });
