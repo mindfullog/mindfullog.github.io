@@ -1,7 +1,6 @@
 import { visibleOrder } from './outline.js';
 import { parse } from './signifiers.js';
-
-const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+import { compare } from './hlc.js';
 
 // Journal days come first, newest first; every other page follows by title.
 function comparePages(a, b) {

@@ -2,10 +2,27 @@ import { journalTitlesBefore } from './store.js';
 import { pageHeading } from './editor.js';
 import { nextDays, dayHeading } from './days.js';
 import { parseRoute } from './route.js';
+import { onRoute } from './shell.js';
 
 const BATCH = 7;
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// Waits until `ready()` holds or `ms` pass, and says whether the person scrolled meanwhile.
+async function scrolledWhileWaiting(ready, ms) {
+    let scrolled = false;
+    const stop = () => { scrolled = true; };
+    const events = ['wheel', 'touchstart', 'mousedown', 'keydown'];
+    events.forEach(name => window.addEventListener(name, stop, { passive: true }));
+    try {
+        for (let waited = 0; !scrolled && !ready() && waited < ms; waited += 50) await pause(50);
+        return scrolled;
+    } finally {
+        events.forEach(name => window.removeEventListener(name, stop));
+    }
+}
+
+const settled = () => [...document.querySelectorAll('[data-testid=day]')].every(section => section.querySelector('[data-testid=block]'));
 
 export function journalFeed() {
     let observer;
@@ -17,7 +34,7 @@ export function journalFeed() {
         exhausted: false,
 
         init() {
-            window.addEventListener('hashchange', () => this.follow());
+            onRoute(() => this.follow());
         },
 
         watch(element) {
@@ -41,13 +58,10 @@ export function journalFeed() {
             while (loading) await pause(20);
             if (!this.days.some(shown => shown.title === day)) await this.loadMore(day);
             await this.$nextTick();
-            // Days above the target fill in after they are inserted, which pushes it down; keep it in view until they have.
-            for (let i = 0; i < 40; i++) {
-                document.querySelector(`[data-testid=day][data-title="${day}"]`)?.scrollIntoView();
-                const settled = [...document.querySelectorAll('[data-testid=day]')].every(section => section.querySelector('[data-testid=block]'));
-                if (settled) break;
-                await pause(50);
-            }
+            // Days above the target fill in after they are inserted, which pushes it down: scroll once they have, unless
+            // the person has already scrolled.
+            if (await scrolledWhileWaiting(settled, 2000)) return;
+            document.querySelector(`[data-testid=day][data-title="${day}"]`)?.scrollIntoView();
         },
 
         async loadMore(through = null) {

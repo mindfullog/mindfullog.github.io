@@ -1,10 +1,9 @@
 import { journalTitle, orderBetween } from './records.js';
+import { compare } from './hlc.js';
 import getCaretCoordinates from '../vendor/textarea-caret.esm.js';
 import { GLYPHS, PRIORITY_GLYPH, withSignifier, togglePriority, toggleTask, holdsOnlySignifier } from './signifiers.js';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 export function pageHeading(date) {
     return { title: journalTitle(date), weekday: WEEKDAYS[date.getDay()] };
@@ -66,7 +65,6 @@ export function focusEditor(textarea, caret = 'end') {
     autosize(textarea);
 }
 
-// The alias list is the order the popup shows; `/schedule` joins it with the `<` signifier.
 const ALIASES = [
     { name: 'note', signifier: '-' },
     { name: 'task', signifier: '.' },
@@ -142,14 +140,17 @@ export function placePopup({ caret, boxWidth, boxHeight, room, above, count }) {
     return { left, bottom: boxHeight - caret.top + POPUP_GAP, width };
 }
 
-// Space the fixed bottom navigation takes from the visible area on a phone.
-const NAV_RESERVE = 64;
+// Space the navigation takes from the bottom of the visible area: its height on a phone, nothing when it is a sidebar.
+function navReserve() {
+    const nav = document.querySelector('.app-nav');
+    return nav && nav.offsetWidth === document.documentElement.clientWidth ? nav.offsetHeight : 0;
+}
 
 export function caretPlacement(textarea, caret, count) {
     const at = getCaretCoordinates(textarea, caret);
     const box = textarea.getBoundingClientRect();
     const view = window.visualViewport ?? { offsetTop: 0, height: window.innerHeight };
-    const room = view.offsetTop + view.height - NAV_RESERVE - (box.top + at.top + at.height);
+    const room = view.offsetTop + view.height - navReserve() - (box.top + at.top + at.height);
     const above = box.top + at.top - view.offsetTop;
     const place = placePopup({ caret: at, boxWidth: textarea.clientWidth, boxHeight: textarea.offsetHeight, room, above, count });
     return Object.fromEntries(Object.entries(place).map(([side, pixels]) => [side, `${pixels}px`]));

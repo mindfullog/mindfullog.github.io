@@ -94,7 +94,7 @@ test('slice 03 demo: the Tasks screen lists open tasks from today and yesterday,
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tasks');
     const tasks = page.getByTestId('task');
     await expect(tasks).toHaveCount(2);
-    expect(await tasks.locator('.block-view').allInnerTexts()).toEqual(['today task', 'yesterday task']);
+    await expect(tasks.locator('.block-view')).toHaveText(['today task', 'yesterday task']);
     await expect(tasks.getByTestId('task-page')).toHaveText(['2026-06-15', '2026-06-14']);
 
     await tasks.filter({ hasText: 'yesterday task' }).locator('.block-view').click();

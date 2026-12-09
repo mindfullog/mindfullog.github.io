@@ -1,6 +1,5 @@
 import { orderBetween } from './records.js';
-
-const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+import { compare } from './hlc.js';
 
 function effectiveParents(live) {
     const parentOf = new Map();
