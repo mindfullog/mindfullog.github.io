@@ -70,6 +70,7 @@ export function scheduledHere(title) {
                 const item = shown.get(block.id) ?? { key: block.id };
                 return Object.assign(item, {
                     text: block.data.text,
+                    dateOverride: block.data.dateOverride,
                     title: page.data.title,
                     href: page.data.kind === 'journal' ? journalHref(page.data.title) : pageHref(page.data.title),
                 });
@@ -77,9 +78,13 @@ export function scheduledHere(title) {
         },
 
         onViewDown(item, event) {
-            if (event.target.closest('a')) return;
+            if (event.target.closest('a, .date-chip')) return;
             event.preventDefault();
             this.setFocus(item.key);
+        },
+
+        onViewClick(item, event) {
+            if (event.target.closest('.date-chip')) this.editDate(item.key);
         },
 
         leave(key) {

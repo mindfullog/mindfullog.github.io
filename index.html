@@ -72,7 +72,13 @@
                                                     </ul>
                                                 </template>
                                                 <template x-if="focusedKey !== item.key">
-                                                    <div class="block-text block-view" @mousedown="onViewDown(item, $event)" x-html="render(item.text)"></div>
+                                                    <div class="block-text block-view" @mousedown="onViewDown(item, $event)" @click="onViewClick(item, $event)" x-html="render(item)"></div>
+                                                </template>
+                                                <template x-if="dateEditKey === item.key">
+                                                    <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
+                                                        <input type="date" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
+                                                        <button type="button" @click="removeDate(item)">Remove date</button>
+                                                    </div>
                                                 </template>
                                                 <a class="task-page underline" data-testid="scheduled-page" :href="item.href" x-text="item.title"></a>
                                             </div>
@@ -115,7 +121,13 @@
                                             </ul>
                                         </template>
                                         <template x-if="focusedKey !== block.key">
-                                            <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block.text)"></div>
+                                            <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block)"></div>
+                                        </template>
+                                        <template x-if="dateEditKey === block.key">
+                                            <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
+                                                <input type="date" aria-label="Date" :value="dateEditValue(block)" @change="setDate(block, $event.target.value)">
+                                                <button type="button" @click="removeDate(block)">Remove date</button>
+                                            </div>
                                         </template>
                                     </div>
                                 </li>
@@ -172,7 +184,13 @@
                                         </ul>
                                     </template>
                                     <template x-if="focusedKey !== item.key">
-                                        <div class="block-text block-view" @mousedown="onViewDown(item, $event)" x-html="render(item.text)"></div>
+                                        <div class="block-text block-view" @mousedown="onViewDown(item, $event)" @click="onViewClick(item, $event)" x-html="render(item)"></div>
+                                    </template>
+                                    <template x-if="dateEditKey === item.key">
+                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
+                                            <input type="date" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
+                                            <button type="button" @click="removeDate(item)">Remove date</button>
+                                        </div>
                                     </template>
                                     <template x-if="item.href">
                                         <a class="task-page underline" data-testid="task-page" :href="item.href" x-text="item.title"></a>
@@ -243,7 +261,13 @@
                                         </ul>
                                     </template>
                                     <template x-if="focusedKey !== block.key">
-                                        <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block.text)"></div>
+                                        <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block)"></div>
+                                    </template>
+                                    <template x-if="dateEditKey === block.key">
+                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
+                                            <input type="date" aria-label="Date" :value="dateEditValue(block)" @change="setDate(block, $event.target.value)">
+                                            <button type="button" @click="removeDate(block)">Remove date</button>
+                                        </div>
                                     </template>
                                 </div>
                             </li>
@@ -283,7 +307,13 @@
                                         </ul>
                                     </template>
                                     <template x-if="focusedKey !== item.key">
-                                        <div class="block-text block-view" @mousedown="onViewDown(item, $event)" x-html="render(item.text)"></div>
+                                        <div class="block-text block-view" @mousedown="onViewDown(item, $event)" @click="onViewClick(item, $event)" x-html="render(item)"></div>
+                                    </template>
+                                    <template x-if="dateEditKey === item.key">
+                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
+                                            <input type="date" aria-label="Date" :value="dateEditValue(item)" @change="setDate(item, $event.target.value)">
+                                            <button type="button" @click="removeDate(item)">Remove date</button>
+                                        </div>
                                     </template>
                                     <a class="task-page underline" data-testid="scheduled-page" :href="item.href" x-text="item.title"></a>
                                 </div>
@@ -314,7 +344,7 @@
                                     <span class="outline-lead" aria-hidden="true">
                                         <span class="glyph" :data-glyph="glyph(item.text)"></span>
                                     </span>
-                                    <div class="block-text block-view" x-html="render(item.text)"></div>
+                                    <div class="block-text block-view" x-html="render(item)"></div>
                                 </li>
                             </template>
                         </ul>

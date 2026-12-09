@@ -24,8 +24,12 @@ function restore(current, from, to, tick) {
         return from === null ? { ...current, hlc: tick(), base: current.hlc, deleted: false, data: to } : null;
     }
     const fields = patch(from ?? {}, to);
-    if (Object.keys(fields).length === 0 && from !== null) return null;
-    return { ...current, hlc: tick(), base: current.hlc, data: { ...current.data, ...fields } };
+    // Fields the edit removed, such as a `dateOverride` cleared by a new date phrase.
+    const dropped = Object.keys(from ?? {}).filter(key => !(key in to));
+    if (Object.keys(fields).length === 0 && dropped.length === 0 && from !== null) return null;
+    const data = { ...current.data, ...fields };
+    dropped.forEach(key => delete data[key]);
+    return { ...current, hlc: tick(), base: current.hlc, data };
 }
 
 function apply(step, direction, lookup, tick) {

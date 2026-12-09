@@ -1,6 +1,7 @@
 import { editRecord, deleteRecord, pageId } from './records.js';
 import { parse, linkedTitles, toggleTask, openSubtasks, changesSignifier, completes, glyphOf } from './signifiers.js';
 import { renderBlock } from './markdown.js';
+import { effectiveDate } from './dates.js';
 import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, bracketEdit, completionKey, moveSelection, caretPlacement } from './editor.js';
 import { descendantIds, moveToPage } from './outline.js';
 import { searchIndex } from './search.js';
@@ -35,6 +36,7 @@ export function blockEditor() {
         focusedKey: null,
         saveError: false,
         completion: null,
+        dateEditKey: null,
 
         async adopt(records) {
             clock = await session.getClock(records);
@@ -68,7 +70,43 @@ export function blockEditor() {
             writer(record);
         },
 
-        render: renderBlock,
+        render(entry) {
+            return renderBlock(entry.text, new Date(), entry.dateOverride);
+        },
+
+        // The date chip opens a small editor: a corrected date or none, kept as the block's `dateOverride` (SPEC §7.2).
+        editDate(key) {
+            this.dateEditKey = key;
+        },
+
+        // A click outside closes it, except the click on the chip that opened it, which is still on its way up the page.
+        closeDateEditor(event) {
+            const opener = event?.target.closest('.date-chip')?.closest('[data-key]');
+            if (opener?.dataset.key === this.dateEditKey) return;
+            this.dateEditKey = null;
+        },
+
+        // The chip's date for the date input, which takes a whole day only.
+        dateEditValue(entry) {
+            const found = effectiveDate({ data: { text: entry.text, dateOverride: entry.dateOverride } }, new Date());
+            return found?.precision === 'day' ? found.date : '';
+        },
+
+        setDate(entry, date) {
+            if (date) this.overrideDate(entry, date);
+        },
+
+        removeDate(entry) {
+            this.overrideDate(entry, false);
+        },
+
+        overrideDate(entry, dateOverride) {
+            this.dateEditKey = null;
+            const before = this.recordOf(entry.key);
+            if (!before || before.deleted) return;
+            this.commit([[before, editRecord(before, { dateOverride }, clock.tick())]]);
+            this.refresh();
+        },
 
         signifier(text) {
             return parse(text).signifier;
@@ -117,6 +155,10 @@ export function blockEditor() {
             this.$dispatch('toast-dismiss');
             session.commit(record => this.persist(record), changes, group, options);
             this.stored(changes.map(([, after]) => after));
+            for (const [, after] of changes) {
+                const entry = this.entry(after.id);
+                if (entry) entry.dateOverride = after.data.dateOverride;
+            }
         },
 
         undo() {

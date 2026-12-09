@@ -77,3 +77,9 @@ export function effectiveDate(block, ref) {
     const date = typeof dateOverride === 'string' ? { date: dateOverride, precision: PRECISION[dateOverride.length] } : {};
     return { ...found, ...date, start: found.start + offset, end: found.end + offset };
 }
+
+// The date phrase of a block's text as written, or null. An override belongs to this phrase.
+export function datePhrase(text, ref) {
+    const found = effectiveDate({ data: { text } }, ref);
+    return found && text.slice(found.start, found.end);
+}

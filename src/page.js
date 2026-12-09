@@ -54,7 +54,7 @@ export function pageScreen() {
                 key: page.id,
                 title: page.data.title,
                 href: page.data.kind === 'journal' ? journalHref(page.data.title) : pageHref(page.data.title),
-                blocks: linking.map(block => ({ key: block.id, text: block.data.text })),
+                blocks: linking.map(block => ({ key: block.id, text: block.data.text, dateOverride: block.data.dateOverride })),
             }));
             this.children = namespaceChildren(pages, title).map(child => ({
                 key: child.id,
@@ -86,7 +86,9 @@ export function pageScreen() {
             location.hash = pageHref(plan.changes[0][1].data.title);
         },
 
-        render: renderBlock,
+        render(entry) {
+            return renderBlock(entry.text, new Date(), entry.dateOverride);
+        },
         glyph: glyphOf,
     };
 }
