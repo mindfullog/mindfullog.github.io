@@ -1,7 +1,7 @@
 # 02 — HLC and record envelope
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -30,9 +30,9 @@ Two pure modules with `node --test` tests, built test-first.
 
 ## Acceptance criteria
 
-- [ ] Tests cover HLC ordering, tick monotonicity with a stalled or backwards clock, receive from a remote ahead and behind, counter overflow rule (wall moves on).
-- [ ] Tests cover ULID format and sort order, title normalisation, page IDs, edit and delete setting `base`, validation failures, `orderBetween` ordering across repeated inserts.
-- [ ] No DOM, storage or network access in either module.
+- [x] Tests cover HLC ordering, tick monotonicity with a stalled or backwards clock, receive from a remote ahead and behind, counter overflow rule (wall moves on).
+- [x] Tests cover ULID format and sort order, title normalisation, page IDs, edit and delete setting `base`, validation failures, `orderBetween` ordering across repeated inserts.
+- [x] No DOM, storage or network access in either module.
 
 ## Blocked by
 
