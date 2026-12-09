@@ -76,16 +76,30 @@
         <main class="app-main" x-data="tasksScreen" x-show="screen === 'tasks'" data-testid="tasks-screen">
             <header class="mb-4">
                 <h1 class="text-2xl font-bold">Tasks</h1>
+                <template x-if="saveError">
+                    <p class="mt-2 inline-block rounded-ctl bg-danger-soft px-2 py-1 text-sm text-danger" role="alert" data-testid="tasks-save-error">Not saved</p>
+                </template>
             </header>
             <p class="text-muted" data-testid="tasks-empty" x-show="loaded && items.length === 0">No open tasks.</p>
             <ul>
                 <template x-for="item in items" :key="item.id">
                     <li class="task-row" data-testid="task" :data-key="item.id">
                         <span class="outline-lead" aria-hidden="true">
-                            <span class="glyph" data-testid="glyph" :data-glyph="item.glyph"></span>
+                            <template x-if="focusedId === item.id">
+                                <span class="outline-bullet"></span>
+                            </template>
+                            <template x-if="focusedId !== item.id">
+                                <span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span>
+                            </template>
                         </span>
                         <div class="min-w-0 flex-1">
-                            <div class="block-text block-view" x-html="item.html"></div>
+                            <template x-if="focusedId === item.id">
+                                <textarea class="block-text" rows="1" aria-label="Task" :value="item.text" x-init="editorReady($el)"
+                                    @input="onInput(item, $event)" @blur="onBlur(item)" @keydown="onKeydown(item, $event)"></textarea>
+                            </template>
+                            <template x-if="focusedId !== item.id">
+                                <div class="block-text block-view" @mousedown="onViewDown(item, $event)" x-html="render(item.text)"></div>
+                            </template>
                             <template x-if="item.href">
                                 <a class="task-page underline" data-testid="task-page" :href="item.href" x-text="item.title"></a>
                             </template>

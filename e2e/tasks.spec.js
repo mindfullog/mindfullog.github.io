@@ -160,6 +160,7 @@ test('the Tasks screen does not scroll sideways', async ({ page }) => {
     await expect.poll(() => page.evaluate(async () => (await (await import('/src/store.js')).allRecords('block')).length)).toBe(1);
     await navLink(page, 'Tasks').click();
     await expect(tasks(page)).toHaveCount(1);
+    await expect(tasks(page)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const task = await tasks(page).boundingBox();
     expect(task.x).toBeGreaterThanOrEqual(0);

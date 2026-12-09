@@ -1,32 +1,12 @@
-import { createClock, compare } from './hlc.js';
+import { compare } from './hlc.js';
 import { newPage, newBlock, editRecord, deleteRecord, pageId, ulid } from './records.js';
-import { getRecord, putRecord, blocksOfPage, getDeviceId } from './store.js';
+import { getRecord, blocksOfPage } from './store.js';
 import { renderMarkdown } from './markdown.js';
 import { parse, withSignifier, toggleTask, GLYPHS, PRIORITY_GLYPH } from './signifiers.js';
 import { orderAfter, focusAfterDelete, keyAction, autosize, focusEditor, gutterTime, restoreCaret } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
-import { createHistory, change } from './undo.js';
-
-// One clock for every page on screen, so records written on different pages never reuse a timestamp.
-let sharedClock;
-
-// The page that has the focused block: taking focus on another page releases it.
-let active = null;
-
-// One undo stack for the session, across every page on screen. `latest` holds the newest version of every record
-// written this session, deleted ones included, because undo builds its new versions from them.
-const history = createHistory();
-const latest = new Map();
-const pages = new Set();
-
-// Undo and redo write records that may belong to any page: each page shows the ones it owns, and focus goes to a block that came back.
-function applyHistory(records) {
-    if (!records) return;
-    const shown = [...pages].map(handle => ({ handle, ...handle.show(records) }));
-    const pick = shown.find(result => result.target) ?? shown.find(result => result.fallback);
-    if (pick) pick.handle.focusOn(pick.target ?? pick.fallback);
-}
+import * as session from './session.js';
 
 export function journalApp(day) {
     // Records live outside the reactive state: IndexedDB cannot clone Alpine proxies.
@@ -36,7 +16,7 @@ export function journalApp(day) {
     let wantedCaret = 'end';
     let lastKey = 0;
     let handle;
-    const failed = new Set();
+    let persist;
 
     function addRow({ order, parentId }, record = null) {
         const key = `k${++lastKey}`;
@@ -56,8 +36,8 @@ export function journalApp(day) {
         saveError: false,
 
         async init() {
-            sharedClock ??= getDeviceId().then(createClock);
-            clock = await sharedClock;
+            persist = session.writer(failing => { this.saveError = failing; });
+            clock = await session.getClock();
             handle = {
                 release: () => this.release(),
                 show: records => this.show(records),
@@ -67,7 +47,7 @@ export function journalApp(day) {
             page = await getRecord(id);
             const records = await blocksOfPage(id);
             const known = [page, ...records].filter(Boolean).map(record => record.hlc);
-            records.forEach(record => latest.set(record.id, record));
+            records.forEach(session.remember);
             if (known.length > 0) clock.receive(known.reduce((a, b) => (compare(a, b) >= 0 ? a : b)));
             if (!page) {
                 page = newPage({ title: this.heading.title, kind: 'journal', createdAt: new Date().toISOString() }, clock.tick());
@@ -85,7 +65,7 @@ export function journalApp(day) {
                 this.blocks.push(block);
                 if (this.isToday) this.setFocus(block.key);
             }
-            pages.add(handle);
+            session.register(handle);
             this.$dispatch('page-ready');
         },
 
@@ -118,10 +98,7 @@ export function journalApp(day) {
 
         // Writes in flight are not awaited by the editor, so a failure is shown instead of thrown.
         save(record) {
-            latest.set(record.id, record);
-            putRecord(record)
-                .then(() => failed.delete(record.id), () => failed.add(record.id))
-                .then(() => { this.saveError = failed.size > 0; });
+            persist(record);
         },
 
         // Another page took focus: tidy up like a move to another block, and show every block rendered again.
@@ -132,35 +109,24 @@ export function journalApp(day) {
         },
 
         setFocus(key, caret = 'end', { tidy = true } = {}) {
-            const moved = active !== handle || this.focusedKey !== key;
-            if (active && active !== handle) active.release();
-            active = handle;
+            session.takeFocus(handle, this.focusedKey === key);
             const previous = this.focusedKey;
-            if (moved) history.seal();
             wantedCaret = caret;
             this.focusedKey = key;
             if (tidy && previous !== null && previous !== key) this.leave(previous);
         },
 
         // Every edit to a block record goes through here: it is saved and put on the undo stack as one step.
-        // changes is a list of [before, after] versions; group lets a run of typing in one block merge into a single step.
         commit(changes, group = null) {
-            if (changes.length === 0) return;
-            changes.forEach(([, after]) => this.save(after));
-            history.push(changes.map(([before, after]) => change(before, after)), { group });
+            session.commit(record => this.save(record), changes, group);
         },
 
         undo() {
-            this.travel(history.undo(id => latest.get(id), () => clock.tick()));
+            session.travel('undo', clock, record => this.save(record));
         },
 
         redo() {
-            this.travel(history.redo(id => latest.get(id), () => clock.tick()));
-        },
-
-        travel(records) {
-            records?.forEach(record => this.save(record));
-            applyHistory(records);
+            session.travel('redo', clock, record => this.save(record));
         },
 
         // Shows the records of an undo or redo that belong to this page: rows are removed, updated or brought back.

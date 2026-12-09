@@ -11,7 +11,8 @@ function comparePages(a, b) {
 }
 
 // Every live task block (signifier `.`) on a live page, as { block, page }, ordered by page and then by outline order.
-export function openTasks(blocks, pages) {
+// The block `keep` stays listed while it is being edited, even when its text no longer makes it an open task.
+export function openTasks(blocks, pages, keep = null) {
     const byPage = new Map();
     for (const block of blocks) {
         if (block.deleted) continue;
@@ -26,7 +27,7 @@ export function openTasks(blocks, pages) {
             const byId = new Map(own.map(block => [block.id, block]));
             return visibleOrder(own)
                 .map(({ id }) => byId.get(id))
-                .filter(block => parse(block.data.text).signifier === '.')
+                .filter(block => block.id === keep || parse(block.data.text).signifier === '.')
                 .map(block => ({ block, page }));
         });
 }

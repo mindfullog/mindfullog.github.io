@@ -81,3 +81,17 @@ test('openTasks keeps outline order within each page', () => {
     ];
     assert.deepEqual(ids(openTasks(blocks, [page('2026-06-14'), page('2026-06-15')])), ['b1', 'b2', 'a1', 'a2']);
 });
+
+test('openTasks keeps a block named in `keep` even when it is no longer an open task', () => {
+    const blocks = [
+        block('a', '2026-06-15', '. first', 'b'),
+        block('b', '2026-06-15', 'x second', 'c'),
+        block('c', '2026-06-15', 'x third', 'd'),
+    ];
+    assert.deepEqual(ids(openTasks(blocks, [page('2026-06-15')], 'b')), ['a', 'b']);
+});
+
+test('openTasks does not keep a deleted block named in `keep`', () => {
+    const blocks = [block('a', '2026-06-15', '. first', 'b'), block('gone', '2026-06-15', '', 'c', null, true)];
+    assert.deepEqual(ids(openTasks(blocks, [page('2026-06-15')], 'gone')), ['a']);
+});
