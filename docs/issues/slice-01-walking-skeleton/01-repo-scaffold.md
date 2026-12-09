@@ -1,7 +1,7 @@
 # 01 — Repo scaffold
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -27,9 +27,9 @@ The empty app that later issues fill in. Plain ES modules, no bundler, static fi
 
 ## Acceptance criteria
 
-- [ ] `npm install && npm test && npm run build:css` succeed.
-- [ ] `npm run serve` serves the page; it shows "Mindfullog" with no console errors.
-- [ ] `vendor/VERSIONS.md` lists every vendored file with version, source and SHA-256.
+- [x] `npm install && npm test && npm run build:css` succeed.
+- [x] `npm run serve` serves the page; it shows "Mindfullog" with no console errors.
+- [x] `vendor/VERSIONS.md` lists every vendored file with version, source and SHA-256.
 
 ## Blocked by
 
