@@ -24,7 +24,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 05 | Pages and links | 03 | done |
 | 06 | Dates, events and calendar | 05 | done |
 | 07 | Future log and month pages | 06 | done |
-| 08 | Migration | 07 | in progress |
+| 08 | Migration | 07 | done |
 | 09 | Recurrence and routines | 06 | planned |
 | 10 | Habits | 05 | planned |
 | 11 | Timers | 10 | planned |
@@ -197,7 +197,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 08 — Migration
 
-- **Status**: in progress ([issues](issues/slice-08-migration/))
+- **Status**: done ([issues](issues/slice-08-migration/))
 - **Goal**: The daily and monthly BuJo migration ritual.
 - **Scope**:
   - "Open from earlier" panel, with migrate (`>`), schedule (`<`), cancel (`~`) and "Migrate all".
