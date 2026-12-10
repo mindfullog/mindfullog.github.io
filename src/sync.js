@@ -94,8 +94,18 @@ export async function applyRemote(records, { from } = {}) {
 }
 
 let room = null;
+let started = null;
+let oldRooms = [];
 const actions = {};
 const peers = new Map();
+
+const guarded = handler => async (message, { peerId }) => {
+    try {
+        await handler(message, peerId);
+    } catch (error) {
+        console.warn('sync: message from a peer failed', error?.message);
+    }
+};
 
 function sendRecords(records, peerId) {
     return Promise.all(batches(records, BATCH).map(batch => actions.recs.send(batch, { target: peerId })));
@@ -122,19 +132,14 @@ function synced(peerId) {
 // Joins the sync room of the account's epoch. account is { accountKey, epoch } from getAccount().
 export async function startSync({ account, deviceId, relays = [] }) {
     if (room) return;
+    started = { deviceId, relays };
     const { joinRoom } = await import('../vendor/trystero-nostr.js');
     const joined = joinRoom(roomConfig(relays, await roomPassword(account.accountKey, account.epoch)), await roomId(account.accountKey, account.epoch));
     room = joined;
-    for (const name of ['hello', 'want', 'recs']) actions[name] = joined.makeAction(name);
+    for (const name of ['hello', 'want', 'recs', 'cmd']) actions[name] = joined.makeAction(name);
     document.documentElement.dataset.syncRoom = 'joined';
 
-    const guarded = handler => async (message, { peerId }) => {
-        try {
-            await handler(message, peerId);
-        } catch (error) {
-            console.warn('sync: message from a peer failed', error?.message);
-        }
-    };
+    actions.cmd.onMessage = guarded(async command => (await import('./rotation.js')).onCommand(command));
     actions.hello.onMessage = guarded(async (hello, peerId) => {
         if (hello === null || typeof hello !== 'object' || hello.epoch !== account.epoch || typeof hello.deviceId !== 'string' || !isDigest(hello.digest)) return;
         peers.set(peerId, hello.deviceId);
@@ -160,6 +165,40 @@ export async function startSync({ account, deviceId, relays = [] }) {
         }
     };
     joined.onPeerLeave = peerId => peers.delete(peerId);
+    for (const old of account.oldKeys) listenInOldRoom(old, relays, joinRoom).catch(error => console.warn('sync: old room failed', error?.message));
+}
+
+// SPEC §6.5 step 4: a node left behind at `epoch` still says hello in that room; the answer tells it what happened.
+async function listenInOldRoom({ epoch, key }, relays, joinRoom) {
+    const old = joinRoom(roomConfig(relays, await roomPassword(key, epoch)), await roomId(key, epoch));
+    oldRooms.push(old);
+    const cmd = old.makeAction('cmd');
+    old.makeAction('hello').onMessage = guarded(async (hello, peerId) => {
+        if (typeof hello?.deviceId !== 'string') return;
+        const command = await (await import('./rotation.js')).answerOldRoom(hello.deviceId);
+        if (command) await cmd.send(command, { target: peerId });
+    });
+}
+
+export function stopSync() {
+    room?.leave();
+    oldRooms.forEach(old => old.leave());
+    room = null;
+    oldRooms = [];
+    peers.clear();
+}
+
+// Leaves the current room and joins the one of `account`'s epoch.
+export async function restartSync(account) {
+    stopSync();
+    await startSync({ ...started, account });
+}
+
+// Sends a signed command to the connected peers that belong to `deviceId`. Resolves to whether any peer got it.
+export async function sendCommand(command, deviceId) {
+    const targets = [...peers].filter(([, id]) => id === deviceId).map(([peerId]) => peerId);
+    await Promise.all(targets.map(peerId => actions.cmd.send(command, { target: peerId })));
+    return targets.length > 0;
 }
 
 // SPEC §7.5: tabs tell each other about changed records on a BroadcastChannel; the leader tab sends them to the peers.
@@ -197,7 +236,7 @@ export function startTabs(options) {
     });
     const lead = () => {
         leader = true;
-        startSync(options).catch(error => console.warn('sync: could not start', error?.message));
+        import('./account.js').then(({ getAccount }) => getAccount()).then(account => startSync({ ...options, account })).catch(error => console.warn('sync: could not start', error?.message));
     };
     if (!navigator.locks) return lead();
     navigator.locks.request('mindfullog-sync', () => {

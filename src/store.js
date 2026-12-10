@@ -3,8 +3,10 @@ import { encryptRecord, decryptRecord, encryptValue, decryptValue } from './cryp
 
 let opened;
 let dek;
+let deleted = false;
 
 function open() {
+    if (deleted) return Promise.reject(new Error('The database was deleted'));
     if (opened) return opened;
     const attempt = new Promise((resolve, reject) => {
         const request = indexedDB.open('mindfullog', 3);
@@ -195,8 +197,10 @@ export function refreshSession(now, timeout) {
     });
 }
 
+// Nothing reopens the database afterwards: the page is reloaded or shows a message.
 export async function deleteDatabase() {
     (await open()).close();
+    deleted = true;
     opened = undefined;
     dek = undefined;
     return wrap(indexedDB.deleteDatabase('mindfullog'));

@@ -24,6 +24,10 @@ export function devicesScreen() {
         rows: [],
         editing: null,
         draft: '',
+        busy: false,
+        missed: null,
+        confirming: null,
+        error: '',
 
         init() {
             window.addEventListener('mindfullog:synced', () => this.refresh());
@@ -55,6 +59,29 @@ export function devicesScreen() {
             if (!record || record.data.name === name) return;
             await putRecord(editRecord(record, { name }, (await getClock([record])).tick()));
             await this.refresh();
+        },
+
+        async rotate() {
+            await this.run(async () => { this.missed = await (await import('./rotation.js')).rotateKey(); });
+        },
+
+        async remove(row) {
+            this.confirming = null;
+            await this.run(async () => { this.missed = await (await import('./rotation.js')).removeDevice(row.deviceId); });
+        },
+
+        async run(action) {
+            this.busy = true;
+            this.error = '';
+            this.missed = null;
+            try {
+                await action();
+            } catch (error) {
+                this.error = error.message;
+            } finally {
+                this.busy = false;
+                await this.refresh();
+            }
         },
     };
 }
