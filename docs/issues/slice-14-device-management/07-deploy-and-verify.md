@@ -1,7 +1,7 @@
 # 07 — Deploy and verify
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,8 +13,8 @@ Merge into main, let GitHub Pages deploy, and run the slice 14 e2e against https
 
 ## Acceptance criteria
 
-- [ ] Slice 14 e2e passes on the deployed site.
-- [ ] slices.md marks slice 14 done.
+- [x] Slice 14 e2e passes on the deployed site.
+- [x] slices.md marks slice 14 done.
 
 ## Blocked by
 
