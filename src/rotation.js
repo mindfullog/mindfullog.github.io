@@ -1,0 +1,42 @@
+import { allRecords, getDeviceId } from './store.js';
+import { getAccount, rotateAccount } from './account.js';
+import { signCommand, verifyCommand } from './commands.js';
+import { isLeader, restartSync, sendCommand } from './sync.js';
+
+export const OTHER_TAB = 'Rotating the key runs in one tab only. Close the other Mindfullog tabs and try again.';
+
+const isKey = list => Array.isArray(list) && list.length === 32 && list.every(n => Number.isInteger(n) && n >= 0 && n <= 255);
+
+// A closing peer connection can drop messages still being sent, so give them a moment before leaving the room.
+const SETTLE_MS = 500;
+const settle = () => new Promise(resolve => setTimeout(resolve, SETTLE_MS));
+
+// SPEC §6.4. Makes the account key for epoch + 1, sends it to every connected peer that is not revoked (and not in
+// `except`), then moves this node to the new room. Resolves to the devices that did not get the key.
+export async function rotateKey({ except = [] } = {}) {
+    if (!isLeader()) throw new Error(OTHER_TAB);
+    const account = await getAccount();
+    const deviceId = await getDeviceId();
+    const next = { epoch: account.epoch + 1, accountKey: crypto.getRandomValues(new Uint8Array(32)) };
+    const command = signCommand(account.deviceSecret, { from: deviceId, type: 'rotate', payload: { epoch: next.epoch, accountKey: Array.from(next.accountKey), revoked: except } });
+    const others = (await allRecords('device')).filter(({ deleted, data }) => !deleted && data.deviceId !== deviceId && !data.revokedAt && !except.includes(data.deviceId));
+    const missed = [];
+    for (const { data } of others) {
+        if (!await sendCommand(command, data.deviceId)) missed.push(data.name);
+    }
+    await settle();
+    await rotateAccount(next);
+    await restartSync(await getAccount());
+    return missed;
+}
+
+// A command from a peer in the current room.
+export async function onCommand(command) {
+    if (!verifyCommand(command, await allRecords('device'))) return;
+    const { type, payload } = JSON.parse(command.content);
+    const account = await getAccount();
+    if (type === 'rotate' && Number.isInteger(payload?.epoch) && payload.epoch > account.epoch && isKey(payload.accountKey)) {
+        await rotateAccount({ epoch: payload.epoch, accountKey: Uint8Array.from(payload.accountKey) });
+        await restartSync(await getAccount());
+    }
+}

@@ -38,6 +38,18 @@ export async function joinAccount({ accountKey, epoch, oldKeys = [] }, name, dev
     return getAccount();
 }
 
+// SPEC §6.4: the account key at epoch + 1 replaces the current one, which moves to oldKeys.
+export async function rotateAccount({ accountKey, epoch }) {
+    const stored = await getFixed('account');
+    const current = await getAccount();
+    await setFixed('account', {
+        ...stored,
+        epoch,
+        accountKeyCt: await sealValue(accountKey),
+        oldKeys: [...stored.oldKeys, { epoch: current.epoch, keyCt: await sealValue(current.accountKey) }],
+    });
+}
+
 export function createAccount(name) {
     return joinAccount({ accountKey: crypto.getRandomValues(new Uint8Array(32)), epoch: 0 }, name);
 }

@@ -757,7 +757,18 @@
                     </li>
                 </template>
             </ul>
-            <!-- Rotate key (slice 14 ticket 03) goes here -->
+            <section class="mt-6 max-w-xl" aria-labelledby="rotate-heading">
+                <h2 id="rotate-heading" class="mb-2 text-lg font-bold">Account key</h2>
+                <p class="mb-3 text-muted">Rotating makes a new account key and sends it to the devices that are online now. A device that is offline must pair again.</p>
+                <button type="button" class="rounded-ctl border px-3 py-1" data-testid="rotate-key" :disabled="busy" @click="rotate()">Rotate key</button>
+                <p class="mt-3 text-danger" role="alert" data-testid="rotate-error" x-show="error" x-text="error"></p>
+                <template x-if="missed !== null">
+                    <div class="mt-3" role="status">
+                        <template x-if="missed.length === 0"><p data-testid="rotate-done">The new key reached every device.</p></template>
+                        <template x-if="missed.length > 0"><p data-testid="rotate-missed">These devices did not get the new key and must pair again: <span x-text="missed.join(', ')"></span></p></template>
+                    </div>
+                </template>
+            </section>
         </main>
         <main class="app-main" x-data="settingsScreen" x-show="screen === 'settings'" data-testid="settings-screen">
             <h1 class="mb-4 text-2xl font-bold">Settings</h1>
