@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { roomConfig, parseRelays, digest, wantIds, batches } from '../src/sync.js';
+import { roomConfig, parseRelays, digest, wantIds, batches, isDigest, isIdList, isRecordList } from '../src/sync.js';
 
 test('digest maps each record id to its hlc', () => {
     assert.deepEqual(digest([{ id: 'a', hlc: '1' }, { id: 'b', hlc: '2' }]), { a: '1', b: '2' });
@@ -32,4 +32,13 @@ test('roomConfig passes relays as relayConfig.urls and includes the password', (
 test('parseRelays reads one URL per line, trimming and dropping blanks', () => {
     assert.deepEqual(parseRelays(' wss://a.example \n\n\twss://b.example\r\n'), ['wss://a.example', 'wss://b.example']);
     assert.deepEqual(parseRelays(''), []);
+});
+
+test('payload validators accept the shapes peers send and reject the rest', () => {
+    assert.ok(isDigest({ a: '1' }) && isDigest({}));
+    assert.ok(!isDigest(null) && !isDigest([]) && !isDigest({ a: 1 }) && !isDigest('x'));
+    assert.ok(isIdList(['a', 'b']) && isIdList([]));
+    assert.ok(!isIdList('a') && !isIdList([1]) && !isIdList({}));
+    assert.ok(isRecordList([{ id: 'a' }]) && isRecordList([]));
+    assert.ok(!isRecordList({}) && !isRecordList([null]) && !isRecordList(['a']));
 });

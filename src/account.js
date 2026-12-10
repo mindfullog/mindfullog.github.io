@@ -18,7 +18,7 @@ export async function getAccount() {
 
 export async function joinAccount({ accountKey, epoch, oldKeys = [] }, name, deviceSecret = generateSecretKey()) {
     const existing = await getAccount();
-    if (existing) return existing;
+    if (existing) throw new Error('This device already has an account');
     const deviceId = await getDeviceId();
     const clock = await getClock();
     await putRecord({

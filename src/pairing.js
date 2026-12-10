@@ -8,7 +8,10 @@ import { validate } from './records.js';
 
 // SPEC §6.2. E is the existing node, N the new one.
 export const FAILED = 'Pairing failed: start again';
+export const NO_DEVICE = 'No device found with this code. Check it and try again.';
+export const OTHER_TAB = 'Pairing runs in one tab only. Close the other Mindfullog tabs and try again.';
 const TTL_MS = 5 * 60 * 1000;
+const PEER_MS = 30 * 1000;
 
 const bytes = (list, length) => {
     if (!Array.isArray(list) || list.length !== length || !list.every(n => Number.isInteger(n) && n >= 0 && n <= 255)) throw new Error('Bad bytes');
@@ -47,14 +50,19 @@ export function validateBundle(bundle) {
     };
 }
 
-// Tests shorten the lifetime with globalThis.__pairingTtlMs and corrupt N's MAC with globalThis.__pairingBadMac.
-const ttl = () => globalThis.__pairingTtlMs ?? TTL_MS;
+// Tests shorten the lifetime with globalThis.__pairingTtlMs, the wait for a peer with __pairingPeerMs and corrupt N's MAC
+// with __pairingBadMac. The hooks are honoured on localhost only.
+const testing = () => ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname);
+const hook = name => (testing() ? globalThis[name] : undefined);
+const ttl = () => hook('__pairingTtlMs') ?? TTL_MS;
+const peerWait = () => hook('__pairingPeerMs') ?? PEER_MS;
 const relaysSetting = async () => (await getMeta('relays')) ?? [];
 
 // Joins the pairing room for `code` and runs the MAC exchange with the first peer. `onSecure(send)` runs once both MACs
 // checked out, and `handlers` receive the later messages. A failure, a second peer or expiry leaves the room and calls
-// `onEnd(error)`; `finish()` ends it with no error. Resolves to { keys, finish, cancel }.
-async function meet({ code, role, ttlMs, handlers, onSecure, onEnd }) {
+// `onEnd(error)`; `finish()` ends it with no error and `cancel()` without calling `onEnd`. With `peerMs`, no peer by then
+// ends it with NO_DEVICE. Resolves to { keys, finish, cancel }.
+async function meet({ code, role, ttlMs, peerMs, handlers, onSecure, onEnd }) {
     const keys = await pairingKeys(code);
     const { joinRoom } = await import('../vendor/trystero-nostr.js');
     const room = joinRoom(roomConfig(await relaysSetting(), keys.roomPassword), keys.roomId);
@@ -68,16 +76,18 @@ async function meet({ code, role, ttlMs, handlers, onSecure, onEnd }) {
     const secured = new Promise((resolve, reject) => { verified = { resolve, reject }; });
     secured.catch(() => {});
 
-    const end = error => {
+    const end = (error, quiet) => {
         if (over) return;
         over = true;
         clearTimeout(timer);
+        clearTimeout(peerTimer);
         verified.reject(error ?? new Error('Ended'));
         room.leave();
-        onEnd(error);
+        if (!quiet) onEnd(error);
     };
     const fail = () => end(new Error(FAILED));
     const timer = setTimeout(fail, ttlMs);
+    const peerTimer = peerMs ? setTimeout(() => { if (!peer) end(new Error(NO_DEVICE)); }, peerMs) : null;
 
     const send = (name, message) => actions[name].send(message, { target: peer });
     const guard = (name, handler) => {
@@ -109,12 +119,13 @@ async function meet({ code, role, ttlMs, handlers, onSecure, onEnd }) {
         if (over) return;
         if (peer) return fail();
         peer = peerId;
+        clearTimeout(peerTimer);
         local = (async () => {
             const connection = room.getPeers()[peerId];
             return transcript(fingerprint(connection.localDescription.sdp), fingerprint(connection.remoteDescription.sdp));
         })();
         local.then(async value => {
-            const mac = globalThis.__pairingBadMac ? new Uint8Array(32) : await pairingMac(keys.kmac, role, nonce, value);
+            const mac = hook('__pairingBadMac') ? new Uint8Array(32) : await pairingMac(keys.kmac, role, nonce, value);
             await send('mac', { role, nonce, mac: Array.from(mac) });
             await secured;
             await onSecure(send);
@@ -123,11 +134,12 @@ async function meet({ code, role, ttlMs, handlers, onSecure, onEnd }) {
     room.onPeerLeave = peerId => {
         if (peerId === peer) fail();
     };
-    return { keys, finish: () => end(), cancel: fail };
+    return { keys, finish: () => end(), cancel: () => end(null, true) };
 }
 
 // E: the code is valid for 5 minutes. onDone() runs once N holds the account, onFail() on any failure or expiry.
 export async function addDevice({ onDone, onFail } = {}) {
+    if (!isLeader()) throw new Error(OTHER_TAB);
     const code = generateCode();
     const ttlMs = ttl();
     const expiresAt = Date.now() + ttlMs;
@@ -148,8 +160,8 @@ export async function addDevice({ onDone, onFail } = {}) {
                     oldKeys: account.oldKeys.map(({ epoch, key }) => ({ epoch, key: Array.from(key) })),
                 };
                 const { iv, ct } = await encryptBundle(session.keys.kenc, bundle);
-                await putRecord(record);
                 await send('bundle', { iv: Array.from(iv), ct: Array.from(ct) });
+                await putRecord(record);
             },
             ack() {
                 session.finish();
@@ -163,6 +175,14 @@ export async function addDevice({ onDone, onFail } = {}) {
 // N: resolves once this node holds the account, rejects with FAILED. The caller reloads to start syncing.
 export async function pairWithCode(text, name) {
     const code = parseCode(text);
+    if (!navigator.locks) return pairing(code, name);
+    return navigator.locks.request('mindfullog-sync', { ifAvailable: true }, lock => {
+        if (!lock) throw new Error(OTHER_TAB);
+        return pairing(code, name);
+    });
+}
+
+async function pairing(code, name) {
     const deviceSecret = generateSecretKey();
     const deviceId = await getDeviceId();
     let settle;
@@ -171,6 +191,7 @@ export async function pairWithCode(text, name) {
         code,
         role: 'N',
         ttlMs: ttl(),
+        peerMs: Math.min(peerWait(), ttl()),
         onSecure: send => send('device', { deviceId, name, pubkey: getPublicKey(deviceSecret), addedAt: new Date().toISOString() }),
         handlers: {
             async bundle(message, send) {
@@ -196,8 +217,19 @@ export function addDeviceScreen() {
         otherTab: false,
         session: null,
         timer: null,
+        starting: false,
 
         async start() {
+            if (this.starting) return;
+            this.starting = true;
+            try {
+                await this.begin();
+            } finally {
+                this.starting = false;
+            }
+        },
+
+        async begin() {
             this.stop();
             this.failed = this.done = false;
             this.otherTab = !isLeader();
@@ -221,12 +253,13 @@ export function addDeviceScreen() {
 
         stop() {
             clearInterval(this.timer);
+            this.session?.cancel();
             this.code = '';
             this.session = null;
         },
 
         cancel() {
-            this.session?.cancel();
+            this.stop();
         },
 
         get countdown() {

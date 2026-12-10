@@ -3,8 +3,13 @@ import { syncedLabel } from './last-synced.js';
 
 const KEY = 'lastSynced';
 
-async function record(deviceId) {
-    await setMeta(KEY, { ...(await getMeta(KEY)), [deviceId]: new Date().toISOString() });
+let recording = Promise.resolve();
+
+function record(deviceId) {
+    recording = recording.catch(() => {}).then(async () => {
+        await setMeta(KEY, { ...(await getMeta(KEY)), [deviceId]: new Date().toISOString() });
+    });
+    return recording;
 }
 
 export function syncedIndicator() {
