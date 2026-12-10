@@ -1,7 +1,7 @@
 import { editRecord, deleteRecord, pageId } from './records.js';
 import { parse, withDate, linkedTitles, toggleTask, openSubtasks, changesSignifier, completes, glyphOf } from './signifiers.js';
 import { renderBlock } from './markdown.js';
-import { effectiveDate, isDateValue } from './dates.js';
+import { effectiveDate, isDateValue, rangeText } from './dates.js';
 import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, bracketEdit, completionKey, moveSelection, caretPlacement } from './editor.js';
 import { descendantIds, moveToPage } from './outline.js';
 import { searchIndex } from './search.js';
@@ -107,10 +107,38 @@ export function blockEditor() {
             if (!isDateValue(date)) return;
             // A phrase whose date was removed is still there to correct.
             if (effectiveDate({ data: { text: entry.text, createdAt: entry.createdAt } })) return this.overrideDate(entry, date);
+            this.writeText(entry, withDate(entry.text, date));
+        },
+
+        // An event on a day, or at a time on its journal day, can have a range: its start and end are edited from the chip.
+        rangeEditable(entry) {
+            const found = this.editedDate(entry);
+            return parse(entry.text).signifier === 'o' && (found?.precision === 'day' || Boolean(found?.time));
+        },
+
+        // A range that would not end after it starts is refused with a message and the block is left as it was.
+        setRange(entry, patch) {
+            const found = this.editedDate(entry);
+            const time = 'time' in patch ? patch.time : found?.time;
+            const endTime = 'endTime' in patch ? patch.endTime : found?.endTime;
+            if (endTime && !time) {
+                window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Set a start time first.' } }));
+                this.dateEditKey = null;
+                return;
+            }
+            const text = rangeText(entry.text, entry.createdAt, entry.dateOverride, patch);
+            if (text === null) {
+                window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'The end must be after the start.' } }));
+                this.dateEditKey = null;
+                return;
+            }
+            if (text !== entry.text) this.writeText(entry, text);
+        },
+
+        writeText(entry, text) {
             this.dateEditKey = null;
             const before = this.recordOf(entry.key);
             if (!before || before.deleted) return;
-            const text = withDate(entry.text, date);
             entry.text = text;
             const textarea = this.$root?.querySelector(`[data-key="${entry.key}"] textarea`);
             if (textarea) textarea.value = text;

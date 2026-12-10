@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDate, effectiveDate, isDateValue } from '../src/dates.js';
+import { parseDate, effectiveDate, isDateValue, rangePhrase, rangeText } from '../src/dates.js';
 
 // Wednesday 2026-12-09, local time.
 const REF = new Date(2026, 11, 9, 10, 0);
@@ -124,4 +124,82 @@ test('a dateOverride that is not a real YYYY, YYYY-MM or YYYY-MM-DD date is igno
 test('isDateValue accepts a real YYYY, YYYY-MM or YYYY-MM-DD and nothing else', () => {
     for (const good of ['2027', '2027-03', '2027-03-14', '2028-02-29']) assert.equal(isDateValue(good), true, good);
     for (const bad of ['', '27', '2027-3', '2027-13', '2027-02-29', '2027-03-14 ', 'march', null, undefined, 2027]) assert.equal(isDateValue(bad), false, String(bad));
+});
+
+const range = (text, options) => {
+    const found = parseDate(text, REF, options);
+    return found && { date: found.date, time: found.time, endDate: found.endDate, endTime: found.endTime, phrase: text.slice(found.start, found.end) };
+};
+
+test('a time range after a day gives an end time on that day', () => {
+    const fri = { date: '2026-12-11', time: '14:30', endDate: null, endTime: '15:30' };
+    assert.deepEqual(range('fri 14:30-15:30 dentist'), { ...fri, phrase: 'fri 14:30-15:30' });
+    assert.deepEqual(range('fri 14:30–15:30 dentist'), { ...fri, phrase: 'fri 14:30–15:30' });
+    assert.deepEqual(range('fri 14:30 - 15:30 dentist'), { ...fri, phrase: 'fri 14:30 - 15:30' });
+    assert.deepEqual(range('fri 2pm to 3pm dentist'), { date: '2026-12-11', time: '14:00', endDate: null, endTime: '15:00', phrase: 'fri 2pm to 3pm' });
+    assert.deepEqual(range('fri 2pm-3:30pm x'), { date: '2026-12-11', time: '14:00', endDate: null, endTime: '15:30', phrase: 'fri 2pm-3:30pm' });
+    assert.deepEqual(range('2027 Mar 14 09:00-10:00 x'), { date: '2027-03-14', time: '09:00', endDate: null, endTime: '10:00', phrase: '2027 Mar 14 09:00-10:00' });
+    assert.deepEqual(range('2026-12-11 14:30-15:30 x'), { ...fri, phrase: '2026-12-11 14:30-15:30' });
+});
+
+test('a time range alone on an event is a range with no date', () => {
+    assert.deepEqual(range('14:30-15:30 call', { event: true }), { date: null, time: '14:30', endDate: null, endTime: '15:30', phrase: '14:30-15:30' });
+});
+
+test('a range that does not end after it starts is not a range, and the start is kept', () => {
+    assert.deepEqual(range('fri 15:30-14:30 x'), { date: '2026-12-11', time: '15:30', endDate: null, endTime: null, phrase: 'fri 15:30' });
+    assert.deepEqual(range('2027 Mar 16 - 2027 Mar 14 x'), { date: '2027-03-16', time: null, endDate: null, endTime: null, phrase: '2027 Mar 16' });
+    assert.deepEqual(range('fri - call bob'), { date: '2026-12-11', time: null, endDate: null, endTime: null, phrase: 'fri' });
+    assert.deepEqual(range('fri 14:30'), { date: '2026-12-11', time: '14:30', endDate: null, endTime: null, phrase: 'fri 14:30' });
+});
+
+test('a range of days gives an end day, with optional times', () => {
+    assert.deepEqual(range('2027 Mar 14 - 2027 Mar 16 conference'), { date: '2027-03-14', time: null, endDate: '2027-03-16', endTime: null, phrase: '2027 Mar 14 - 2027 Mar 16' });
+    assert.deepEqual(range('mar 14 to mar 16 trip'), { date: '2027-03-14', time: null, endDate: '2027-03-16', endTime: null, phrase: 'mar 14 to mar 16' });
+    assert.deepEqual(range('2027-03-14 09:00 - 2027-03-16 17:00 x'), { date: '2027-03-14', time: '09:00', endDate: '2027-03-16', endTime: '17:00', phrase: '2027-03-14 09:00 - 2027-03-16 17:00' });
+    assert.equal(range('2027 Mar - 2027 Apr x').endDate, null);
+});
+
+test('rangePhrase writes a range back in a form parseDate reads', () => {
+    for (const value of [
+        { date: '2026-12-11', time: '14:30', endDate: null, endTime: '15:30' },
+        { date: '2027-03-14', time: null, endDate: '2027-03-16', endTime: null },
+        { date: '2027-03-14', time: '09:00', endDate: '2027-03-16', endTime: '17:00' },
+    ]) {
+        const { phrase, ...back } = range(`${rangePhrase(value)} x`);
+        assert.deepEqual(back, value);
+    }
+    assert.equal(rangePhrase({ date: '2026-12-11', time: '14:30', endDate: null, endTime: '15:30' }, '–'), '2026-12-11 14:30–15:30');
+});
+
+test('an override that moves the start past the end day drops the end', () => {
+    const block = { data: { text: 'o 2027 Mar 14 - 2027 Mar 16 conf', dateOverride: '2027-03-20', createdAt: REF.toISOString() } };
+    assert.deepEqual([effectiveDate(block).date, effectiveDate(block).endDate], ['2027-03-20', null]);
+});
+
+test('rangeText changes the start or end of a range in the text, and refuses an end before the start', () => {
+    const at = REF.toISOString();
+    assert.equal(rangeText('o fri 14:30-15:30 dentist', at, undefined, { endTime: '16:00' }), 'o 2026-12-11 14:30-16:00 dentist');
+    assert.equal(rangeText('o fri 14:30 dentist', at, undefined, { endTime: '15:00' }), 'o 2026-12-11 14:30-15:00 dentist');
+    assert.equal(rangeText('o fri 14:30-15:30 dentist', at, undefined, { endTime: '' }), 'o 2026-12-11 14:30 dentist');
+    assert.equal(rangeText('o 2027 Mar 14 conf', at, undefined, { endDate: '2027-03-16' }), 'o 2027-03-14 - 2027-03-16 conf');
+    assert.equal(rangeText('o 14:30 call', at, undefined, { endTime: '15:00' }), 'o 14:30-15:00 call');
+    assert.equal(rangeText('o fri 14:30 dentist', at, '2026-12-12', { endTime: '15:00' }), 'o 2026-12-12 14:30-15:00 dentist');
+    assert.equal(rangeText('o fri 14:30-15:30 dentist', at, undefined, { endTime: '14:00' }), null);
+    assert.equal(rangeText('o 2027 Mar 14 conf', at, undefined, { endDate: '2027-03-10' }), null);
+    assert.equal(rangeText('o fri 14:30 dentist', at, undefined, { endTime: '14:00' }), null);
+});
+
+test('a time running into a dash counts only when it starts a range', () => {
+    assert.equal(parseDate('14:30-lunch', REF, { event: true }), null);
+    assert.deepEqual(range('2027 Mar 14 10:00-lunch'), { date: '2027-03-14', time: null, endDate: null, endTime: null, phrase: '2027 Mar 14' });
+});
+
+test('through, until, till and ~ join a range too', () => {
+    for (const join of ['through', 'until', 'till']) assert.deepEqual(range(`fri 2pm ${join} 3pm x`).endTime, '15:00');
+    assert.equal(range('fri 14:30~15:30 x').endTime, '15:30');
+});
+
+test('an end time needs a start time', () => {
+    assert.deepEqual(range('2027 Mar 14 - 2027 Mar 16 17:00 conf'), { date: '2027-03-14', time: null, endDate: '2027-03-16', endTime: null, phrase: '2027 Mar 14 - 2027 Mar 16 17:00' });
 });

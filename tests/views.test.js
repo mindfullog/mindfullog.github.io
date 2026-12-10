@@ -427,3 +427,29 @@ test('rescheduleText replaces a time-only phrase, and adds a phrase to an event 
     assert.equal(rescheduleText('o 09:15 school run', CREATED, '2026-12-11', '08:30'), 'o 2026-12-11 08:30 school run');
     assert.equal(rescheduleText('o standup', CREATED, '2026-12-11', '10:00'), 'o 2026-12-11 10:00 standup');
 });
+
+test('calendarEvents gives a ranged event its end: a time on its day, or the day after its last day when all day', () => {
+    const pages = [page('2026-12-09')];
+    const blocks = [
+        block('dentist', '2026-12-09', 'o fri 14:30-15:30 dentist'),
+        block('conf', '2026-12-09', 'o 2027 Mar 14 - 2027 Mar 16 conference', 'c'),
+        block('trip', '2026-12-09', 'o 2027-03-14 09:00 - 2027-03-16 17:00 trip', 'd'),
+    ];
+    assert.deepEqual(calendarEvents(blocks, pages, REF).map(({ id, start, end, allDay }) => ({ id, start, end, allDay })), [
+        { id: 'dentist', start: '2026-12-11T14:30', end: '2026-12-11T15:30', allDay: false },
+        { id: 'conf', start: '2027-03-14', end: '2027-03-17', allDay: true },
+        { id: 'trip', start: '2027-03-14T09:00', end: '2027-03-16T17:00', allDay: false },
+    ]);
+});
+
+test('rescheduleText moves a range and keeps its length', () => {
+    assert.equal(rescheduleText('o fri 14:30-15:30 dentist', CREATED, '2026-12-10', '09:00'), 'o 2026-12-10 09:00-10:00 dentist');
+    assert.equal(rescheduleText('o 2027 Mar 14 - 2027 Mar 16 conf', CREATED, '2027-03-20', null), 'o 2027-03-20 - 2027-03-22 conf');
+    assert.equal(rescheduleText('o fri 23:00-23:45 x', CREATED, '2026-12-10', '23:30'), 'o 2026-12-10 23:30 - 2026-12-11 00:15 x');
+    assert.equal(rescheduleText('o fri 14:30-15:30 dentist', CREATED, '2026-12-12', null), 'o 2026-12-12 dentist');
+});
+
+test('rescheduleText keeps the days of a timed start with no end time, and the length shown with an override', () => {
+    assert.equal(rescheduleText('o 2026-12-10 09:00 - 2026-12-12 conf', CREATED, '2026-12-15', '10:00'), 'o 2026-12-15 10:00 - 2026-12-17 conf');
+    assert.equal(rescheduleText('o 2027 Mar 14 - 2027 Mar 16 conf', CREATED, '2027-03-20', null, '2027-03-15'), 'o 2027-03-20 - 2027-03-21 conf');
+});

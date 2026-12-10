@@ -2,7 +2,7 @@ import { visibleOrder } from './outline.js';
 import { parse, linkedTitles } from './signifiers.js';
 import { pageId, pageKind, normaliseTitle } from './records.js';
 import { compare } from './hlc.js';
-import { effectiveDate, recurrenceOf, pad } from './dates.js';
+import { effectiveDate, recurrenceOf, pad, rangeOf, rangePhrase } from './dates.js';
 import { occurrences, readRecurrence } from './recurrence.js';
 import { journalHref, titleHref } from './route.js';
 
@@ -132,9 +132,40 @@ export function calendarEvents(blocks, pages, ref, { from, to } = {}) {
         const day = found?.date ?? (page.data.kind === 'journal' ? page.data.title : null);
         if (!day) continue;
         const time = found?.time ?? null;
-        events.push({ id: block.id, blockId: block.id, title, start: time ? `${day}T${time}` : day, allDay: !time, href: journalHref(day) });
+        const event = { id: block.id, blockId: block.id, title, start: time ? `${day}T${time}` : day, allDay: !time, href: journalHref(day) };
+        const end = eventEnd(day, time, found);
+        events.push(end ? { ...event, end } : event);
     }
     return events;
+}
+
+// Dates and times as UTC instants, so adding minutes does not meet a daylight saving change.
+const instant = (day, time) => {
+    const [year, month, date] = day.split('-').map(Number);
+    const [hours, minutes] = (time ?? '00:00').split(':').map(Number);
+    return Date.UTC(year, month - 1, date, hours, minutes);
+};
+const dayOf = at => new Date(at).toISOString().slice(0, 10);
+const timeOf = at => new Date(at).toISOString().slice(11, 16);
+const dayAfter = day => dayOf(instant(day) + 86400000);
+
+// The FullCalendar end of an event on `day` at `time` with the range of `found`, or null. An all-day end is the day after
+// the last one, as FullCalendar counts it.
+function eventEnd(day, time, found) {
+    if (found?.endDate) return time && found.endTime ? `${found.endDate}T${found.endTime}` : time ? `${dayAfter(found.endDate)}T00:00` : dayAfter(found.endDate);
+    return found?.endTime && time ? `${day}T${found.endTime}` : null;
+}
+
+// The range of `found` moved to start on `day` at `time`, keeping its length, as { endDate, endTime }; empty when it had no
+// range, or a time range is moved to a day with no time.
+function movedRange(found, day, time) {
+    if (!found?.endDate && !found?.endTime) return {};
+    const base = found.date ?? day;
+    // Without an end time the event runs to the end of its last day, so it keeps its number of days.
+    if (!found.endTime) return rangeOf({ date: day, precision: 'day', time }, { endDate: dayOf(instant(day) + instant(found.endDate) - instant(base)) }) ?? {};
+    const length = instant(found.endDate ?? base, found.endTime ?? found.time) - instant(base, found.time);
+    const end = instant(day, time ?? found.time) + length;
+    return rangeOf({ date: day, precision: 'day', time }, { endDate: dayOf(end), endTime: found.endTime ? timeOf(end) : null }) ?? {};
 }
 
 // The text of an event block created on the calendar for `day` (YYYY-MM-DD) at `time` (HH:MM, or null for all day).
@@ -142,11 +173,11 @@ export function eventText(title, day, time) {
     return `o ${day}${time ? ` ${time}` : ''} ${title.trim()}`;
 }
 
-// The text of an event moved on the calendar to `day` at `time`: its date phrase (and time) is replaced by the new ones, or
-// the new ones go after the signifier when it had none. The override is ignored: the caller drops it.
-export function rescheduleText(text, createdAt, day, time) {
-    const phrase = `${day}${time ? ` ${time}` : ''}`;
-    const found = effectiveDate({ data: { text, createdAt } });
+// The text of an event moved on the calendar to `day` at `time`: its date phrase (and time) is replaced by the new ones, a
+// range keeping the length it is shown with, or the new ones go after the signifier when it had none. The caller drops the override.
+export function rescheduleText(text, createdAt, day, time, dateOverride) {
+    const found = effectiveDate({ data: { text, createdAt, dateOverride } });
+    const phrase = rangePhrase({ date: day, time, ...movedRange(found, day, time) });
     if (found) return text.slice(0, found.start) + phrase + text.slice(found.end);
     const at = text.length - parse(text).rest.length;
     return `${text.slice(0, at)}${phrase} ${text.slice(at)}`;

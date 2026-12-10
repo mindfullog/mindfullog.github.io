@@ -7,8 +7,15 @@ const MONTH = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|
 const monthNumber = name => ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(name.slice(0, 3).toLowerCase()) + 1;
 const END = String.raw`(?=\s|$)`;
 const TIME = String.raw`(\d{1,2}):(\d{2})${END}`;
+// A time straight before a range dash, as in 14:30-15:30; it counts only when the range is read.
+const TIME_DASH = String.raw`(\d{1,2}):(\d{2})(?=[-–—])`;
+const RANGE = /^[ \t]*(?:-|–|—|~|(?:to|through|until|till)(?=[ \t]))[ \t]*/i;
+const RANGE_IN = /[ \t]*(?:-|–|—|~|\b(?:to|through|until|till)\b)[ \t]*/gi;
+const CLOCK = /^(\d{1,2})(?::(\d{2}))?[ \t]*([ap]m)?(?=\s|$)/i;
 const AFTER_DATE = new RegExp(String.raw`^[ \t]+${TIME}`);
 const TIME_ALONE = new RegExp(`^${TIME}`);
+const AFTER_DATE_DASH = new RegExp(String.raw`^[ \t]+${TIME_DASH}`);
+const TIME_ALONE_DASH = new RegExp(`^${TIME_DASH}`);
 
 const day = (year, month, date) => {
     const real = new Date(year, month - 1, date);
@@ -30,13 +37,39 @@ const CUSTOM = [
 
 const clock = (hours, minutes) => (hours <= 23 && minutes <= 59 ? `${pad(hours)}:${pad(minutes)}` : null);
 
+// A time such as 15:30, 3pm or 3:30pm at the start of `text`, as { time, end }, or null.
+function readClock(text) {
+    const match = CLOCK.exec(text);
+    if (!match || (match[2] === undefined && !match[3])) return null;
+    let hours = Number(match[1]);
+    if (match[3]) {
+        if (hours < 1 || hours > 12) return null;
+        hours = (hours % 12) + (match[3].toLowerCase() === 'pm' ? 12 : 0);
+    }
+    const time = clock(hours, Number(match[2] ?? 0));
+    return time && { time, end: match[0].length };
+}
+
+// chrono's reading of the start of `line`. A range it reads is cut back to its start: the range is read by readEnd, the
+// same way for every format.
+function chronoStart(line, ref) {
+    const at = text => chrono(text, ref, { forwardDate: true }).find(result => result.index === 0);
+    const found = at(line);
+    if (!found?.end) return found;
+    for (const { index } of [...found.text.matchAll(RANGE_IN)].reverse()) {
+        const start = at(line.slice(0, index));
+        if (start && !start.end && start.text.length === index) return start;
+    }
+    return found;
+}
+
 function readDate(line, ref) {
     for (const [pattern, build] of CUSTOM) {
         const match = pattern.exec(line);
         const found = match && build(...match, ref);
         if (found) return { ...found, end: match[0].length, time: null };
     }
-    const found = chrono(line, ref, { forwardDate: true }).find(result => result.index === 0);
+    const found = chronoStart(line, ref);
     if (!found) return null;
     const { start } = found;
     const precision = start.isCertain('day') || start.isCertain('weekday') ? 'day' : start.isCertain('month') ? 'month' : start.isCertain('year') ? 'year' : null;
@@ -46,18 +79,56 @@ function readDate(line, ref) {
     return { date, precision, end: found.text.length, time };
 }
 
+// The end of a range that starts with `start`, as { endDate, endTime }, or null when it does not end after it starts. An end
+// on the start's day is a time on that day.
+export function rangeOf({ date, precision, time }, { endDate, endTime }) {
+    const last = endDate === date ? null : endDate;
+    if (last) return date && precision === 'day' && last > date ? { endDate: last, endTime: time ? endTime ?? null : null } : null;
+    return endTime && time && endTime > time ? { endDate: null, endTime } : null;
+}
+
+// The range after the start phrase, from the start of `tail`: `-`, `–` or `to`, then a time or a day with an optional time.
+function readEnd(tail, start, ref) {
+    const dash = RANGE.exec(tail);
+    if (!dash) return null;
+    const rest = tail.slice(dash[0].length);
+    const time = readClock(rest);
+    const day = !time && start.precision === 'day' ? readStart(rest, ref, false, false) : null;
+    const until = time ? { endTime: time.time, length: time.end } : day?.precision === 'day' ? { endDate: day.date, endTime: day.time, length: day.end } : null;
+    const range = until && rangeOf(start, until);
+    return range && { ...range, length: dash[0].length + until.length };
+}
+
+// The phrase of a date with its range, as it is written in a block's text, or with `dash` as it is shown on a chip.
+export function rangePhrase({ date, time, endDate, endTime }, dash = '-') {
+    const start = [date, time].filter(Boolean).join(' ');
+    if (endDate) return `${start} ${dash} ${[endDate, endTime].filter(Boolean).join(' ')}`;
+    return endTime ? `${start}${dash}${endTime}` : start;
+}
+
 // Reads the date at the start of the first line of `text`, which is the text after a block's signifier. Gives
-// { date: 'YYYY-MM-DD' | 'YYYY-MM' | 'YYYY', precision: 'day' | 'month' | 'year', time: 'HH:MM' | null, start, end } with the span
-// of the phrase, or null. A time counts after the date, or on its own when `event` is set; its date is then null.
+// { date: 'YYYY-MM-DD' | 'YYYY-MM' | 'YYYY', precision: 'day' | 'month' | 'year', time: 'HH:MM' | null, endDate, endTime, start, end }
+// with the span of the phrase, or null. A time counts after the date, or on its own when `event` is set; its date is then null.
+// A range (`fri 14:30-15:30`, `2027 Mar 14 - 2027 Mar 16`) gives `endDate` (null on the same day) and `endTime`; they are null without one.
 export function parseDate(text, ref, { event = false } = {}) {
     const line = text.split('\n', 1)[0];
-    const alone = event && TIME_ALONE.exec(line);
+    const dashed = readStart(line, ref, event, true);
+    const range = dashed && readEnd(line.slice(dashed.end), dashed, ref);
+    const found = range ? dashed : readStart(line, ref, event, false);
+    if (!found) return null;
+    return { ...found, endDate: range?.endDate ?? null, endTime: range?.endTime ?? null, end: found.end + (range?.length ?? 0) };
+}
+
+// The start of a date phrase; `dashed` also takes a time that runs straight into a range dash.
+function readStart(line, ref, event, dashed = false) {
+    const alone = event && (TIME_ALONE.exec(line) ?? (dashed && TIME_ALONE_DASH.exec(line)));
     const only = alone && clock(Number(alone[1]), Number(alone[2]));
     if (only) return { date: null, precision: null, time: only, start: 0, end: alone[0].length };
     const found = readDate(line, ref);
     if (!found) return null;
     if (found.time === null) {
-        const after = AFTER_DATE.exec(line.slice(found.end));
+        const tail = line.slice(found.end);
+        const after = AFTER_DATE.exec(tail) ?? (dashed && AFTER_DATE_DASH.exec(tail));
         const time = after && clock(Number(after[1]), Number(after[2]));
         if (time) return { ...found, time, start: 0, end: found.end + after[0].length };
     }
@@ -95,7 +166,8 @@ export function effectiveDate(block, fallback = new Date()) {
     const found = parseDate(body, writtenAt(block, fallback), { event: signifier === 'o' });
     if (!found) return null;
     const offset = text.length - body.length;
-    return { ...found, ...overrideDate(dateOverride), start: found.start + offset, end: found.end + offset };
+    const date = { ...found, ...overrideDate(dateOverride), start: found.start + offset, end: found.end + offset };
+    return date.endDate && !rangeOf(date, date) ? { ...date, endDate: null, endTime: null } : date;
 }
 
 // A recurring block (SPEC §8.4) as { rule, anchor, time }: the rule, the day its occurrences start from (its own date, or the
@@ -108,6 +180,17 @@ export function recurrenceOf(block, fallback = new Date()) {
     const written = writtenAt(block, fallback);
     const anchor = found?.precision === 'day' ? found.date : toDay(written);
     return { rule: recurrence.rule, anchor, time: recurrence.rule.time ?? found?.time ?? null };
+}
+
+// `text` with the range of its date phrase changed by `patch` ({ time, endDate, endTime }, where '' clears one), or null when
+// it has no date phrase or the range would not end after it starts. The effective date is written, so an override moves into the text.
+export function rangeText(text, createdAt, dateOverride, patch) {
+    const found = effectiveDate({ data: { text, createdAt, dateOverride } });
+    if (!found) return null;
+    const value = { ...found, ...Object.fromEntries(Object.entries(patch).map(([key, part]) => [key, part || null])) };
+    const ranged = value.endDate || value.endTime;
+    const range = ranged ? rangeOf(value, value) : { endDate: null, endTime: null };
+    return range && text.slice(0, found.start) + rangePhrase({ ...value, ...range }) + text.slice(found.end);
 }
 
 const CLOCK_TIME = /(?:\bat\s+)?(?:\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b)/gi;

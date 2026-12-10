@@ -131,7 +131,7 @@ export function calendarScreen() {
                     const day = toDay(event.start);
                     const time = clockTime(event.start, event.allDay);
                     try {
-                        await editEvent(event.extendedProps.blockId, before => rescheduleText(before.data.text, before.data.createdAt, day, time), { moved: true });
+                        await editEvent(event.extendedProps.blockId, before => rescheduleText(before.data.text, before.data.createdAt, day, time, before.data.dateOverride), { moved: true });
                         calendar.refetchEvents();
                     } catch {
                         revert();
@@ -139,6 +139,9 @@ export function calendarScreen() {
                 },
             });
             calendar.render();
+            // FullCalendar lays itself out against the size it measures; a render while the screen is hidden measures
+            // nothing, so it lays itself out again once the grid has a size.
+            new ResizeObserver(() => calendar.updateSize()).observe(this.$refs.grid);
         },
     };
 }

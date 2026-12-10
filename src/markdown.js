@@ -2,7 +2,7 @@ import { Marked } from '../vendor/marked.esm.js';
 import DOMPurify from '../vendor/purify.esm.js';
 import { linkMarkdown, parse } from './signifiers.js';
 import { linkMarkers } from './markers.js';
-import { effectiveDate } from './dates.js';
+import { effectiveDate, rangePhrase } from './dates.js';
 import { parseEntry, formatValues } from './habits.js';
 import { pageId } from './records.js';
 
@@ -60,7 +60,7 @@ export function renderBlock(text, createdAt, dateOverride, habits = null) {
     const { rest } = parse(text);
     const date = effectiveDate({ data: { text, createdAt, dateOverride } });
     const body = date ? rest.slice(date.end - (text.length - rest.length)).replace(/^[ \t]+/, '') : rest;
-    const chip = date ? `<button type="button" class="date-chip">${escapeHtml([date.date, date.time].filter(Boolean).join(' '))}</button>` : '';
+    const chip = date ? `<button type="button" class="date-chip">${escapeHtml(rangePhrase(date, '–'))}</button>` : '';
     const html = renderMarkdown(body);
     if (!DOMPurify.isSupported) return chip + html;
     return DOMPurify.sanitize(chip + linkMarkers(html), { ALLOW_DATA_ATTR: false });

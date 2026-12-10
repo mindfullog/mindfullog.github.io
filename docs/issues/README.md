@@ -17,3 +17,4 @@ Each slice folder has a README listing its issues, the slices it depends on, and
 | [11 timers](slice-11-timers/) | 01–09 | 10 |
 | [18 date picker](slice-18-date-picker/) | 01–04 | 06, 07 |
 | [19 calendar editing](slice-19-calendar-editing/) | 01–05 | 06 |
+| [20 timed events](slice-20-timed-events/) | 01–06 | 06 |
