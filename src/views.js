@@ -105,7 +105,10 @@ const afterRule = rest => rest.slice(readRecurrence(rest)?.end ?? 0).split('\n',
 // gives one event per occurrence between the days `from` and `to`, and a click opens the page it is written on. Any other
 // event takes its own date; one with no date, or a time alone, is on the day of its journal page, and on any other page it
 // has no day and is left out. A date of a month or a year is left out too: the calendar has no day to show it on. `href`
-// is the page a click opens.
+// is the page a click opens. Tasks, scheduled tasks and ideas show too, but only on a day of their own date, with
+// `classNames` naming their kind (`cal-event`, `cal-task`, ...), which the calendar shows by colour and label; a migrated block is left out, as its copy is shown where it went.
+const CALENDAR_KINDS = { o: 'event', '.': 'task', '<': 'scheduled', x: 'done', '~': 'cancelled', '!': 'idea' };
+
 export function calendarEvents(blocks, pages, ref, { from, to } = {}) {
     const live = new Map(pages.filter(page => !page.deleted).map(page => [page.id, page]));
     const events = [];
@@ -113,9 +116,11 @@ export function calendarEvents(blocks, pages, ref, { from, to } = {}) {
         const page = live.get(block.data?.pageId);
         if (block.deleted || !page) continue;
         const { signifier, rest } = parse(block.data.text);
-        if (signifier !== 'o') continue;
+        const kind = CALENDAR_KINDS[signifier];
+        if (!kind) continue;
         const found = effectiveDate(block, ref);
-        const recurrence = recurrenceOf(block, ref);
+        if (kind !== 'event' && found?.precision !== 'day') continue;
+        const recurrence = kind === 'event' ? recurrenceOf(block, ref) : null;
         const offset = block.data.text.length - rest.length;
         const body = found ? rest.slice(0, found.start - offset) + rest.slice(found.end - offset) : rest;
         const title = afterRule(body);
@@ -124,7 +129,7 @@ export function calendarEvents(blocks, pages, ref, { from, to } = {}) {
             const { time } = recurrence;
             const href = titleHref(page.data.title);
             for (const day of occurrences(recurrence.rule, recurrence.anchor, from, to)) {
-                events.push({ id: `${block.id}:${day}`, blockId: block.id, title, start: time ? `${day}T${time}` : day, allDay: !time, href, editable: false });
+                events.push({ id: `${block.id}:${day}`, blockId: block.id, title, start: time ? `${day}T${time}` : day, allDay: !time, href, editable: false, classNames: ['cal-event'] });
             }
             continue;
         }
@@ -132,7 +137,7 @@ export function calendarEvents(blocks, pages, ref, { from, to } = {}) {
         const day = found?.date ?? (page.data.kind === 'journal' ? page.data.title : null);
         if (!day) continue;
         const time = found?.time ?? null;
-        const event = { id: block.id, blockId: block.id, title, start: time ? `${day}T${time}` : day, allDay: !time, href: journalHref(day) };
+        const event = { id: block.id, blockId: block.id, title, start: time ? `${day}T${time}` : day, allDay: !time, href: journalHref(day), classNames: [`cal-${kind}`] };
         const end = eventEnd(day, time, found);
         events.push(end ? { ...event, end } : event);
     }

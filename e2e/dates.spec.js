@@ -198,13 +198,22 @@ test('a month chip is corrected from the list of coming months', async ({ page }
 });
 
 test('/future picks one of the coming months, and the block moves to the Future Log', async ({ page }) => {
-    await page.keyboard.type('. renew passport /fut');
+    await page.keyboard.type('renew passport /fut');
     await page.keyboard.press('Enter');
     const field = page.getByTestId('date-editor').getByLabel('Month');
     await expect(field).toBeFocused();
     await expect(field.locator('option:not([disabled])').first()).toHaveAttribute('value', '2027-01');
     await field.selectOption('2027-05');
-    await expect.poll(async () => (await storedBlock(page, '2026-12-09', '. 2027-05 renew passport'))?.text).toBe('. 2027-05 renew passport');
+    await expect.poll(async () => (await storedBlock(page, '2026-12-09', '< 2027-05 renew passport'))?.text).toBe('< 2027-05 renew passport');
+    const textarea = page.getByTestId('block').first().locator('textarea');
+    await expect(textarea).toBeFocused();
+    expect(await textarea.evaluate(el => [el.selectionStart, el.selectionEnd])).toEqual([9, 9]);
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(chips(page)).toHaveText('05/2027');
+    await chips(page).click();
+    await expect(page.getByTestId('date-editor').getByLabel('Month')).toHaveValue('2027-05');
+    await page.keyboard.press('Escape');
 
     await page.goto('/#/future/2027');
     await expect(page.locator('[data-testid=future-month][data-month="2027-05"]').getByTestId('future-item')).toContainText('renew passport');
@@ -227,6 +236,9 @@ test('/date offers only a day, and /schedule a day and then a time', async ({ pa
     await editor.getByLabel('Date', { exact: true }).fill('2026-12-14');
     await expect(editor.getByLabel('Time')).toBeEnabled();
     await editor.getByLabel('Time').fill('10:30');
+    const textarea = page.getByTestId('block').first().locator('textarea');
+    await expect(textarea).toBeFocused();
+    expect(await textarea.evaluate(el => el.value.slice(0, el.selectionStart))).toBe('< 2026-12-14 10:30');
     await expect.poll(() => page.evaluate(async () => {
         const { blocksOfPage } = await import('/src/store.js');
         return (await blocksOfPage('page:2026-12-09')).map(block => block.data.text.trim());

@@ -63,7 +63,7 @@ test('slice 06 demo: dated chip, Scheduled here, Calendar week and month, chip r
     await navLink(page, 'Calendar').click();
     await expect(page).toHaveURL(/#\/calendar$/);
     await expect(calendar(page).locator('.fc-timeGridWeek-view')).toBeVisible();
-    await expect(title(page)).toHaveText('Dec 6 – 12, 2026');
+    await expect(title(page)).toHaveText('6 – 12 Dec 2026');
     const timed = calendar(page).locator('.fc-timegrid-event', { hasText: 'dentist' });
     await expect(timed).toBeVisible();
     await expect(timed).toContainText('2:30');
@@ -138,7 +138,7 @@ test('slice 06 demo: dated chip, Scheduled here, Calendar week and month, chip r
     await page.reload();
     await navLink(page, 'Calendar').click();
     await expect(calendar(page).locator('.fc-timeGridDay-view')).toBeVisible();
-    await expect(title(page)).toHaveText('December 9, 2026');
+    await expect(title(page)).toHaveText('9 December 2026');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
     expect(problems).toEqual([]);

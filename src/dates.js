@@ -162,7 +162,8 @@ export function effectiveDate(block, fallback = new Date()) {
     const { signifier, rest } = parse(text);
     if (signifier === '-' || dateOverride === false) return null;
     const recurrence = readRecurrence(rest);
-    const body = recurrence ? rest.slice(recurrence.end) : rest;
+    // Extra spaces after the signifier, as in `.  tomorrow 2pm`, do not hide the date.
+    const body = (recurrence ? rest.slice(recurrence.end) : rest).replace(/^[ \t]+/, '');
     const found = parseDate(body, writtenAt(block, fallback), { event: signifier === 'o' });
     if (!found) return null;
     const offset = text.length - body.length;

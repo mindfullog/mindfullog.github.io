@@ -201,7 +201,15 @@ test('accepting /date removes the command and asks for the date editor', () => {
 test('accepting /future removes the command and asks for the month editor', () => {
     const [future] = suggest('actions', 'fut');
     assert.equal(future.name, 'future');
-    assert.deepEqual(accept('. renew passport /fut', { mode: 'actions', start: 17, query: 'fut' }, 21, future), { text: '. renew passport', caret: 16, editDate: 'month' });
+    assert.deepEqual(accept('. renew passport /fut', { mode: 'actions', start: 17, query: 'fut' }, 21, future), { text: '< renew passport', caret: 16, editDate: 'month' });
+});
+
+test('/future makes a note a `<` block, and /date makes a note a task', () => {
+    const [future] = suggest('actions', 'fut');
+    const [date] = suggest('actions', 'date');
+    assert.deepEqual(accept('do something /fut', { mode: 'actions', start: 13, query: 'fut' }, 17, future), { text: '< do something', caret: 14, editDate: 'month' });
+    assert.deepEqual(accept('- hello /da', { mode: 'actions', start: 8, query: 'da' }, 11, date), { text: '. hello', caret: 7, editDate: 'day' });
+    assert.deepEqual(accept('o dentist /da', { mode: 'actions', start: 10, query: 'da' }, 13, date), { text: 'o dentist', caret: 9, editDate: 'day' });
 });
 
 test('suggest returns nothing when no alias matches', () => {

@@ -216,3 +216,8 @@ test('futureMonths lists the months after the month of today, across the year en
     const months = futureMonths(new Date(2026, 11, 10), 3).map(month => month.value);
     assert.deepEqual(months, ['2027-01', '2027-02', '2027-03']);
 });
+
+test('extra spaces after the signifier do not hide the date', () => {
+    const found = effectiveDate({ data: { text: '.  tomorrow 2pm call doctor', createdAt: '2026-12-10T09:00:00' } });
+    assert.deepEqual([found.date, found.time, found.start, found.end], ['2026-12-11', '14:00', 3, 15]);
+});

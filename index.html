@@ -59,7 +59,7 @@
                                             <div class="relative min-w-0 flex-1">
                                                 <div class="block-text block-view" @click="onViewClick(item, $event)" x-html="render(item)"></div>
                                                 <template x-if="dateEditKey === item.key">
-                                                    <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select').focus())" @keydown.escape="closeDateEditor()">
+                                                    <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select')?.focus())" @keydown.escape="closeDateEditor()">
                                                         <template x-if="dateEditKind(item) === 'month'"><select aria-label="Month" @change="setDate(item, $event.target.value)"><option value="" disabled :selected="!monthOptions(item).some(option => option.value === dateEditValue(item))">Month</option><template x-for="option in monthOptions(item)" :key="option.value"><option :value="option.value" :selected="option.value === dateEditValue(item)" x-text="option.label"></option></template></select></template>
                                                         <template x-if="dateEditKind(item) === 'day'"><input type="date" aria-label="Date" :value="dateEditDay(item)" @change="setDate(item, $event.target.value)"></template>
                                                         <template x-if="dateEditTime(item)"><input type="time" aria-label="Time" :disabled="!dateEditDay(item)" :value="editedDate(item)?.time ?? ''" @change="setRange(item, { time: $event.target.value })"></template>
@@ -126,7 +126,7 @@
                                                     <div class="block-text block-view" @mousedown="onViewDown(item, $event)" @click="onViewClick(item, $event)" x-html="render(item)"></div>
                                                 </template>
                                                 <template x-if="dateEditKey === item.key">
-                                                    <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select').focus())" @keydown.escape="closeDateEditor()">
+                                                    <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select')?.focus())" @keydown.escape="closeDateEditor()">
                                                         <template x-if="dateEditKind(item) === 'month'"><select aria-label="Month" @change="setDate(item, $event.target.value)"><option value="" disabled :selected="!monthOptions(item).some(option => option.value === dateEditValue(item))">Month</option><template x-for="option in monthOptions(item)" :key="option.value"><option :value="option.value" :selected="option.value === dateEditValue(item)" x-text="option.label"></option></template></select></template>
                                                         <template x-if="dateEditKind(item) === 'day'"><input type="date" aria-label="Date" :value="dateEditDay(item)" @change="setDate(item, $event.target.value)"></template>
                                                         <template x-if="dateEditTime(item)"><input type="time" aria-label="Time" :disabled="!dateEditDay(item)" :value="editedDate(item)?.time ?? ''" @change="setRange(item, { time: $event.target.value })"></template>
@@ -246,7 +246,7 @@
                                             </div>
                                         </template>
                                         <template x-if="dateEditKey === block.key">
-                                            <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select').focus())" @keydown.escape="closeDateEditor()">
+                                            <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select')?.focus())" @keydown.escape="closeDateEditor()">
                                                 <template x-if="dateEditKind(block) === 'month'"><select aria-label="Month" @change="setDate(block, $event.target.value)"><option value="" disabled :selected="!monthOptions(block).some(option => option.value === dateEditValue(block))">Month</option><template x-for="option in monthOptions(block)" :key="option.value"><option :value="option.value" :selected="option.value === dateEditValue(block)" x-text="option.label"></option></template></select></template>
                                                 <template x-if="dateEditKind(block) === 'day'"><input type="date" aria-label="Date" :value="dateEditDay(block)" @change="setDate(block, $event.target.value)"></template>
                                                 <template x-if="dateEditTime(block)"><input type="time" aria-label="Time" :disabled="!dateEditDay(block)" :value="editedDate(block)?.time ?? ''" @change="setRange(block, { time: $event.target.value })"></template>
@@ -313,7 +313,7 @@
                                         <div class="block-text block-view" @mousedown="onViewDown(item, $event)" @click="onViewClick(item, $event)" x-html="render(item)"></div>
                                     </template>
                                     <template x-if="dateEditKey === item.key">
-                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select').focus())" @keydown.escape="closeDateEditor()">
+                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select')?.focus())" @keydown.escape="closeDateEditor()">
                                             <template x-if="dateEditKind(item) === 'month'"><select aria-label="Month" @change="setDate(item, $event.target.value)"><option value="" disabled :selected="!monthOptions(item).some(option => option.value === dateEditValue(item))">Month</option><template x-for="option in monthOptions(item)" :key="option.value"><option :value="option.value" :selected="option.value === dateEditValue(item)" x-text="option.label"></option></template></select></template>
                                             <template x-if="dateEditKind(item) === 'day'"><input type="date" aria-label="Date" :value="dateEditDay(item)" @change="setDate(item, $event.target.value)"></template>
                                             <template x-if="dateEditTime(item)"><input type="time" aria-label="Time" :disabled="!dateEditDay(item)" :value="editedDate(item)?.time ?? ''" @change="setRange(item, { time: $event.target.value })"></template>
@@ -381,7 +381,7 @@
                                                 <div class="block-text block-view" @mousedown="onViewDown(item, $event)" @click="onViewClick(item, $event)" x-html="render(item)"></div>
                                             </template>
                                             <template x-if="dateEditKey === item.key">
-                                                <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select').focus())" @keydown.escape="closeDateEditor()">
+                                                <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select')?.focus())" @keydown.escape="closeDateEditor()">
                                                     <template x-if="dateEditKind(item) === 'month'"><select aria-label="Month" @change="setDate(item, $event.target.value)"><option value="" disabled :selected="!monthOptions(item).some(option => option.value === dateEditValue(item))">Month</option><template x-for="option in monthOptions(item)" :key="option.value"><option :value="option.value" :selected="option.value === dateEditValue(item)" x-text="option.label"></option></template></select></template>
                                                     <template x-if="dateEditKind(item) === 'day'"><input type="date" aria-label="Date" :value="dateEditDay(item)" @change="setDate(item, $event.target.value)"></template>
                                                     <template x-if="dateEditTime(item)"><input type="time" aria-label="Time" :disabled="!dateEditDay(item)" :value="editedDate(item)?.time ?? ''" @change="setRange(item, { time: $event.target.value })"></template>
@@ -411,7 +411,7 @@
                                 <div class="relative min-w-0 flex-1">
                                     <div class="block-text block-view" @click="onViewClick(item, $event)" x-html="render(item)"></div>
                                     <template x-if="dateEditKey === item.key">
-                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select').focus())" @keydown.escape="closeDateEditor()">
+                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select')?.focus())" @keydown.escape="closeDateEditor()">
                                             <template x-if="dateEditKind(item) === 'month'"><select aria-label="Month" @change="setDate(item, $event.target.value)"><option value="" disabled :selected="!monthOptions(item).some(option => option.value === dateEditValue(item))">Month</option><template x-for="option in monthOptions(item)" :key="option.value"><option :value="option.value" :selected="option.value === dateEditValue(item)" x-text="option.label"></option></template></select></template>
                                             <template x-if="dateEditKind(item) === 'day'"><input type="date" aria-label="Date" :value="dateEditDay(item)" @change="setDate(item, $event.target.value)"></template>
                                             <template x-if="dateEditTime(item)"><input type="time" aria-label="Time" :disabled="!dateEditDay(item)" :value="editedDate(item)?.time ?? ''" @change="setRange(item, { time: $event.target.value })"></template>
@@ -546,7 +546,7 @@
                                         </div>
                                     </template>
                                     <template x-if="dateEditKey === block.key">
-                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select').focus())" @keydown.escape="closeDateEditor()">
+                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select')?.focus())" @keydown.escape="closeDateEditor()">
                                             <template x-if="dateEditKind(block) === 'month'"><select aria-label="Month" @change="setDate(block, $event.target.value)"><option value="" disabled :selected="!monthOptions(block).some(option => option.value === dateEditValue(block))">Month</option><template x-for="option in monthOptions(block)" :key="option.value"><option :value="option.value" :selected="option.value === dateEditValue(block)" x-text="option.label"></option></template></select></template>
                                             <template x-if="dateEditKind(block) === 'day'"><input type="date" aria-label="Date" :value="dateEditDay(block)" @change="setDate(block, $event.target.value)"></template>
                                             <template x-if="dateEditTime(block)"><input type="time" aria-label="Time" :disabled="!dateEditDay(block)" :value="editedDate(block)?.time ?? ''" @change="setRange(block, { time: $event.target.value })"></template>
@@ -595,7 +595,7 @@
                                         <div class="block-text block-view" @mousedown="onViewDown(item, $event)" @click="onViewClick(item, $event)" x-html="render(item)"></div>
                                     </template>
                                     <template x-if="dateEditKey === item.key">
-                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select').focus())" @keydown.escape="closeDateEditor()">
+                                        <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input, select')?.focus())" @keydown.escape="closeDateEditor()">
                                             <template x-if="dateEditKind(item) === 'month'"><select aria-label="Month" @change="setDate(item, $event.target.value)"><option value="" disabled :selected="!monthOptions(item).some(option => option.value === dateEditValue(item))">Month</option><template x-for="option in monthOptions(item)" :key="option.value"><option :value="option.value" :selected="option.value === dateEditValue(item)" x-text="option.label"></option></template></select></template>
                                             <template x-if="dateEditKind(item) === 'day'"><input type="date" aria-label="Date" :value="dateEditDay(item)" @change="setDate(item, $event.target.value)"></template>
                                             <template x-if="dateEditTime(item)"><input type="time" aria-label="Time" :disabled="!dateEditDay(item)" :value="editedDate(item)?.time ?? ''" @change="setRange(item, { time: $event.target.value })"></template>

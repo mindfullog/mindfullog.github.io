@@ -173,6 +173,21 @@
         --fc-highlight-color: rgb(var(--c-accent-soft));
         @apply text-ink;
     }
+    /* Each kind of block has its colour and a label before its title. */
+    .calendar .fc-event-title::before { @apply mr-1 text-[0.7em] font-semibold uppercase tracking-wide opacity-80; }
+    .calendar .cal-event .fc-event-title::before { content: 'Event'; }
+    .calendar .cal-task .fc-event-title::before { content: 'Task'; }
+    .calendar .cal-scheduled .fc-event-title::before { content: 'Scheduled'; }
+    .calendar .cal-done .fc-event-title::before { content: 'Done'; }
+    .calendar .cal-cancelled .fc-event-title::before { content: 'Cancelled'; }
+    .calendar .cal-idea .fc-event-title::before { content: 'Idea'; }
+    .calendar .fc-event.cal-task { @apply border-accent bg-surface; }
+    .calendar .fc-event.cal-scheduled { @apply border-warn bg-warn-soft; }
+    .calendar .fc-event.cal-idea { @apply border-success bg-success-soft; }
+    .calendar .fc-event.cal-done, .calendar .fc-event.cal-cancelled { @apply border-line bg-surface2; }
+    .calendar .fc-event.cal-task, .calendar .fc-event.cal-scheduled, .calendar .fc-event.cal-idea, .calendar .fc-event.cal-done, .calendar .fc-event.cal-cancelled { --fc-event-text-color: rgb(var(--c-ink)); }
+    .calendar .fc-event.cal-task .fc-event-main, .calendar .fc-event.cal-scheduled .fc-event-main, .calendar .fc-event.cal-idea .fc-event-main { @apply text-ink; }
+    .calendar .fc-event.cal-done .fc-event-main, .calendar .fc-event.cal-cancelled .fc-event-main { @apply text-muted line-through; }
     .calendar .fc-toolbar { @apply flex-wrap gap-2; }
     .calendar .fc-toolbar-title { @apply text-lg font-bold; }
     .calendar .fc-button { @apply rounded-ctl; }

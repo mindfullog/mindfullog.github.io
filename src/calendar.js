@@ -100,6 +100,8 @@ export function calendarScreen() {
             }
             calendar = new window.FullCalendar.Calendar(this.$refs.grid, {
                 initialView: window.matchMedia(PHONE).matches ? 'timeGridDay' : 'timeGridWeek',
+                locale: 'en-IN',
+                dayHeaderFormat: { weekday: 'short', day: '2-digit', month: '2-digit', omitCommas: true },
                 headerToolbar: { left: 'today prev,next', center: 'title', right: 'timeGridDay,timeGridWeek,dayGridMonth' },
                 buttonText: { today: 'Today', day: 'Day', week: 'Week', month: 'Month' },
                 height: 'auto',
