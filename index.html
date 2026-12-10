@@ -78,6 +78,7 @@
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'habits' }" href="#/habits" :aria-current="screen === 'habits' ? 'page' : null">Habits</a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'settings' }" href="#/settings" :aria-current="screen === 'settings' ? 'page' : null">Settings</a></li>
             </ul>
+            <span class="sync-status" data-testid="synced-indicator" x-data="syncedIndicator" x-text="label"></span>
             <button type="button" class="nav-item" data-testid="log-out" @click="$logOut()">Log out</button>
         </nav>
         <div x-data="journalFeed" x-show="screen === 'journal'">
@@ -767,6 +768,7 @@
                         <button type="button" class="ml-2 rounded-ctl border px-3 py-1" data-testid="pairing-cancel" @click="cancel()">Cancel</button>
                     </p>
                 </template>
+                <p class="mt-3 text-danger" role="alert" data-testid="pairing-other-tab" x-show="otherTab">Open this in the tab that syncs: another tab of this app is running sync.</p>
                 <p class="mt-3 text-danger" role="alert" data-testid="pairing-error" x-show="failed">Pairing failed: start again</p>
                 <p class="mt-3" aria-live="polite" data-testid="pairing-done" x-show="done">Device added</p>
             </section>

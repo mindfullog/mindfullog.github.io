@@ -1,7 +1,7 @@
 # 06 — Last synced indicator
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,8 +13,8 @@ Each node stores, in `meta`, the last time it exchanged records with each peer d
 
 ## Acceptance criteria
 
-- [ ] A node that has never synced shows "Not synced yet".
-- [ ] After a sync, it shows the peer's device name and a relative time; it updates while peers stay connected.
+- [x] A node that has never synced shows "Not synced yet".
+- [x] After a sync, it shows the peer's device name and a relative time; it updates while peers stay connected.
 
 ## Blocked by
 

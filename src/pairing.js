@@ -1,7 +1,7 @@
 import { generateSecretKey, getPublicKey } from '../vendor/nostr-tools.js';
 import { pairingKeys, pairingMac, verifyPairingMac, encryptBundle, decryptBundle } from './crypto.js';
 import { generateCode, parseCode } from './pairing-code.js';
-import { roomConfig } from './sync.js';
+import { roomConfig, isLeader } from './sync.js';
 import { getDeviceId, getMeta, putRecord } from './store.js';
 import { getClock } from './session.js';
 import { validate } from './records.js';
@@ -193,12 +193,15 @@ export function addDeviceScreen() {
         remaining: 0,
         failed: false,
         done: false,
+        otherTab: false,
         session: null,
         timer: null,
 
         async start() {
             this.stop();
             this.failed = this.done = false;
+            this.otherTab = !isLeader();
+            if (this.otherTab) return;
             try {
                 this.session = await addDevice({ onDone: () => this.finish({ done: true }), onFail: () => this.finish({ failed: true }) });
             } catch {

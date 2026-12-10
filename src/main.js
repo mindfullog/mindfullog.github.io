@@ -14,7 +14,8 @@ import { calendarScreen } from './calendar.js';
 import { habitsScreen } from './habits-screen.js';
 import { palette } from './palette.js';
 import { allRecords, getFixed, getMeta, getDeviceId } from './store.js';
-import { startSync } from './sync.js';
+import { syncedIndicator } from './synced-indicator.js';
+import { startTabs } from './sync.js';
 import { accountScreen, getAccount } from './account.js';
 import { addDeviceScreen } from './pairing.js';
 import { buildSearch } from './search.js';
@@ -39,6 +40,7 @@ Alpine.magic('displayDate', () => displayDate);
 Alpine.data('vaultScreen', vaultScreen);
 Alpine.data('accountScreen', accountScreen);
 Alpine.data('addDeviceScreen', addDeviceScreen);
+Alpine.data('syncedIndicator', syncedIndicator);
 Alpine.magic('logOut', () => logOut);
 
 // A node without an open session shows only the vault screen: nothing else may try to read records (SPEC §5.2).
@@ -58,6 +60,6 @@ Alpine.start();
 if (shown === 'app') {
     allRecords().then(buildSearch, () => {});
     watchIdle();
-    startSync({ account: await getAccount(), deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] }).catch(() => {});
+    startTabs({ account: await getAccount(), deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] });
 }
 registerServiceWorker();
