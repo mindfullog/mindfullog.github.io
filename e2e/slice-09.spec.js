@@ -36,7 +36,7 @@ test('slice 09 demo: recurring task, recurring events and routines in the calend
     await complete();
     const done = ['. every 1w 2026-12-16 weekly review', '. inbox zero', '. inbox zero', '. plan week', '. plan week', 'o every day 07:00 walk', 'o every month 14 rent', 'x every 1w weekly review'];
     await expect.poll(() => storedTexts(page, TITLE)).toEqual(done);
-    const next = today.getByTestId('block').filter({ hasText: '2026-12-16' });
+    const next = today.getByTestId('block').filter({ hasText: '16/12/2026' });
     await expect(next).toHaveAttribute('data-depth', '0');
     await expect(today.getByTestId('block').filter({ hasText: 'inbox zero' })).toHaveCount(2);
     await page.keyboard.press('Control+z');

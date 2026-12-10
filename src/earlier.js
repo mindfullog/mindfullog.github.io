@@ -162,7 +162,7 @@ export function earlierPanel(title) {
         },
 
         schedule(item) {
-            this.dateEditKey = item.key;
+            this.editDate(item.key, 'day');
             this.rewrite(item, '<');
         },
 

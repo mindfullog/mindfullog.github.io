@@ -54,10 +54,10 @@ test('slice 08 demo: open from earlier, migrate, schedule, untyped lines, month 
     await task(page, 'call bank').getByTestId('schedule').click();
     const editor = panel(page).getByTestId('date-editor');
     await expect(editor.getByLabel('Date', { exact: true })).toBeFocused();
-    await editor.getByLabel('Date', { exact: true }).fill('2027-01');
-    await editor.getByLabel('Date', { exact: true }).press('Enter');
+    await editor.getByLabel('Date', { exact: true }).fill('2027-01-15');
+    await editor.getByLabel('Date', { exact: true }).press('Escape');
     await expect(panel(page).getByTestId('earlier-task')).toHaveCount(0);
-    await expect.poll(() => storedTexts(page, '2026-12-08')).toContain('< 2027-01 call bank');
+    await expect.poll(() => storedTexts(page, '2026-12-08')).toContain('< 2027-01-15 call bank');
 
     // 4. An untyped line from 3 days ago is listed, not one from 8 days ago; make it a task.
     await expect(panel(page).getByTestId('earlier-note')).toHaveText([/buy stamps/]);

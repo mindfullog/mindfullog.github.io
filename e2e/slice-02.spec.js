@@ -67,7 +67,7 @@ test('slice 02 demo: yesterday\'s page shows below today after scrolling down', 
 
     await page.clock.setFixedTime(new Date(2026, 5, 15, 10, 0));
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^2026-06-15/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^15\/06\/2026/);
     const fillers = Array.from({ length: 60 }, (_, i) => `today ${i + 1}`);
     await seedDay(page, '2026-06-15', fillers, 1700000000000);
     await page.reload();
@@ -75,6 +75,6 @@ test('slice 02 demo: yesterday\'s page shows below today after scrolling down', 
 
     await page.mouse.wheel(0, 100000);
     await expandDay(page, '2026-06-14');
-    await expect(day(page, '2026-06-14').getByRole('heading', { level: 2 })).toHaveText(/^2026-06-14/);
+    await expect(day(page, '2026-06-14').getByRole('heading', { level: 2 })).toHaveText(/^14\/06\/2026/);
     await expect(day(page, '2026-06-14').getByTestId('block')).toHaveText('written yesterday');
 });

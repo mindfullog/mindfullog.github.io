@@ -6,9 +6,9 @@ test.beforeEach(async ({ page }) => {
     await expect(page.locator('textarea')).toBeFocused();
 });
 
-test('the heading is today as YYYY-MM-DD with the weekday, and an empty block has focus', async ({ page }) => {
-    const { title, weekday } = today();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${title}`));
+test('the heading is today as DD/MM/YYYY with the weekday, and an empty block has focus', async ({ page }) => {
+    const { shown, weekday } = today();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${shown}`));
     await expect(page.getByTestId('weekday')).toHaveText(weekday);
     await expect(page.locator('textarea')).toBeFocused();
     await expect(page.locator('textarea')).toHaveValue('');

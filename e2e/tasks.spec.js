@@ -28,7 +28,7 @@ test('open tasks typed today and yesterday are listed, newest day first, and don
 
     await page.clock.setFixedTime(TODAY);
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^2026-06-15/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^15\/06\/2026/);
     await expect(page.locator('textarea')).toBeFocused();
     await typeLines(page, ['. task today', '> moved on', '. second task today']);
     await expect.poll(() => storedTexts(page, '2026-06-15')).toEqual(['. second task today', '. task today', '> moved on']);
@@ -37,7 +37,7 @@ test('open tasks typed today and yesterday are listed, newest day first, and don
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tasks');
     await expect(tasks(page)).toHaveCount(3);
     expect(await taskTexts(page)).toEqual(['task today', 'second task today', 'task yesterday']);
-    await expect(tasks(page).getByTestId('task-page')).toHaveText(['2026-06-15', '2026-06-15', '2026-06-14']);
+    await expect(tasks(page).getByTestId('task-page')).toHaveText(['15/06/2026', '15/06/2026', '14/06/2026']);
     expect(await glyphOf(tasks(page).first())).toBe('•');
     await expect(page.getByTestId('tasks-empty')).toBeHidden();
 });
@@ -129,12 +129,12 @@ test('a task\'s page title opens that day in the Journal, however far back it is
     await page.reload();
     await navLink(page, 'Tasks').click();
     await expect(tasks(page)).toHaveCount(2);
-    await expect(tasks(page).getByTestId('task-page')).toHaveText(['2026-06-14', '2026-05-01']);
+    await expect(tasks(page).getByTestId('task-page')).toHaveText(['14/06/2026', '01/05/2026']);
 
     await tasks(page).filter({ hasText: 'task yesterday' }).getByTestId('task-page').click();
     await page.waitForTimeout(1500);
     
-    await expect(page.getByRole('heading', { level: 2, name: /^2026-06-14/ })).toBeInViewport();
+    await expect(page.getByRole('heading', { level: 2, name: /^14\/06\/2026/ })).toBeInViewport();
     await expect(page.getByTestId('tasks-screen')).toBeHidden();
 
     await page.goBack();

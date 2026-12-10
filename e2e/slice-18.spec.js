@@ -38,7 +38,7 @@ test('slice 18 demo: pick a past day, a future day, schedule with /date, back to
 
     // 2. A day 3 months ahead opens as its page; an event written there is on that page and on the calendar.
     await picker(page).fill('2027-03-09');
-    await expect(page.getByTestId('page-title')).toHaveText('2027-03-09');
+    await expect(page.getByTestId('page-title')).toHaveText('09/03/2027');
     await write(page.getByTestId('page-screen'), page, 'o quarterly review', 'page-block');
     await expect.poll(() => storedTexts(page, '2027-03-09')).toContain('o quarterly review');
     if (testInfo.project.name === 'desktop') {
@@ -54,12 +54,12 @@ test('slice 18 demo: pick a past day, a future day, schedule with /date, back to
     // 4. "Today" goes back to the Journal with today at the top.
     await page.getByTestId('day-picker').filter({ visible: true }).getByRole('button', { name: 'Today' }).click();
     await expect(page).toHaveURL(/#\/$/);
-    await expect(page.locator('h1').filter({ visible: true })).toHaveText('2026-12-09');
+    await expect(page.locator('h1').filter({ visible: true })).toHaveText('09/12/2026');
 
     // 3. `/date` opens the date editor; a day picked there schedules the block, which stays on today's page.
     await write(day(page, '2026-12-09'), page, 'o dentist /date');
     const editor = page.getByTestId('date-editor').filter({ visible: true });
-    await editor.getByLabel('Day').fill('2027-01-15');
+    await editor.getByLabel('Date', { exact: true }).fill('2027-01-15');
     await expect.poll(() => storedTexts(page, '2026-12-09')).toContain('o 2027-01-15 dentist');
     await picker(page).fill('2027-01-15');
     await expect(page.getByTestId('scheduled').filter({ visible: true })).toContainText('dentist');

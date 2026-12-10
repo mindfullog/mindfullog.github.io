@@ -2,7 +2,7 @@ import { allRecords, blocksOfPage, getRecord } from './store.js';
 import { calendarEvents, eventText, rescheduleText } from './views.js';
 import { parseRoute } from './route.js';
 import { toDay } from './recurrence.js';
-import { pad } from './dates.js';
+import { pad, displayDate } from './dates.js';
 import { onRoute } from './shell.js';
 import { getClock, ensurePage, writer, commit, sync } from './session.js';
 import { newBlock, editRecord, orderBetween, pageId, journalTitle } from './records.js';
@@ -124,7 +124,7 @@ export function calendarScreen() {
                     if (jsEvent.cancelable) jsEvent.preventDefault();
                     const day = toDay(date);
                     const time = clockTime(date, allDay);
-                    this.edit({ label: 'New event', when: time ? `${day} ${meridiem(time)}` : day, day, time }, '');
+                    this.edit({ label: 'New event', when: time ? `${displayDate(day)} ${meridiem(time)}` : displayDate(day), day, time }, '');
                 },
                 eventClick: async ({ event, jsEvent }) => {
                     jsEvent.preventDefault();

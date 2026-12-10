@@ -37,7 +37,7 @@ test('slice 06 demo: dated chip, Scheduled here, Calendar week and month, chip r
     // 1. A chip shows the date of next Friday, and the block stays on today's page.
     await page.keyboard.type('o fri 14:30 dentist');
     await page.keyboard.press('Enter');
-    await expect(chips(page)).toHaveText('2026-12-11 14:30');
+    await expect(chips(page)).toHaveText('11/12/2026 14:30');
     await expect.poll(() => storedTexts(page, '2026-12-09')).toEqual(['o fri 14:30 dentist']);
     await expect(page.locator('[data-testid=day]')).toHaveAttribute('data-title', '2026-12-09');
 
@@ -95,7 +95,7 @@ test('slice 06 demo: dated chip, Scheduled here, Calendar week and month, chip r
     await cell.locator('.fc-daygrid-event:visible').first().click();
     await calendar(page).getByTestId('event-editor').getByRole('link', { name: 'Open page' }).click();
     await expect(page).toHaveURL(/#\/journal\/2026-12-11$/);
-    await expect(page.getByTestId('page-title')).toHaveText('2026-12-11');
+    await expect(page.getByTestId('page-title')).toHaveText('11/12/2026');
     await expect(page.getByTestId('scheduled').filter({ visible: true })).toHaveCount(5);
 
     // 5. "march planning" gets a chip from chrono; removing it leaves the block undated, also after a reload.
@@ -106,7 +106,7 @@ test('slice 06 demo: dated chip, Scheduled here, Calendar week and month, chip r
     await page.keyboard.press('Enter');
     await expect.poll(() => storedTexts(page, '2026-12-09')).toContain('. march planning');
     const march = page.getByTestId('block').filter({ hasText: 'planning' });
-    await expect(march.locator('.date-chip')).toHaveText('2027-03');
+    await expect(march.locator('.date-chip')).toHaveText('03/2027');
     await march.locator('.date-chip').click();
     await page.getByRole('button', { name: 'Remove date' }).click();
     await expect(march.locator('.date-chip')).toHaveCount(0);
@@ -129,8 +129,8 @@ test('slice 06 demo: dated chip, Scheduled here, Calendar week and month, chip r
     await expect.poll(() => storedTexts(page, '2026-12-09')).toContain('. 2026-12-01 pay rent');
     await navLink(page, 'Tasks').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tasks');
-    await expect(group(page, 'upcoming').getByTestId('task').locator('.block-view')).toHaveText(['2027-03-14renew passport']);
-    await expect(group(page, 'overdue').getByTestId('task').locator('.block-view')).toHaveText(['2026-12-01pay rent']);
+    await expect(group(page, 'upcoming').getByTestId('task').locator('.block-view')).toHaveText(['14/03/2027renew passport']);
+    await expect(group(page, 'overdue').getByTestId('task').locator('.block-view')).toHaveText(['01/12/2026pay rent']);
     await expect(group(page, 'undated').getByTestId('task').filter({ hasText: 'march planning' }).locator('.block-view')).toHaveText(['march planning']);
 
     // 8. At 390px wide the Calendar opens in day view.

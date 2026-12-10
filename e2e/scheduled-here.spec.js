@@ -21,13 +21,13 @@ test('an event typed today shows under Scheduled here on its day, editable in pl
     await expect(section(page).filter({ visible: true })).toHaveCount(0);
 
     await openPage(page, '2026-12-11');
-    await expect(page.getByTestId('page-title')).toHaveText('2026-12-11');
+    await expect(page.getByTestId('page-title')).toHaveText('11/12/2026');
     await expect(section(page).filter({ visible: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Scheduled here' }).filter({ visible: true })).toBeVisible();
     await expect(items(page).filter({ visible: true })).toHaveCount(1);
     await expect(items(page).filter({ visible: true })).toContainText('dentist');
-    await expect(items(page).filter({ visible: true }).locator('.date-chip')).toHaveText('2026-12-11 14:30');
-    await expect(items(page).filter({ visible: true }).getByTestId('scheduled-page')).toHaveText('2026-12-09');
+    await expect(items(page).filter({ visible: true }).locator('.date-chip')).toHaveText('11/12/2026 14:30');
+    await expect(items(page).filter({ visible: true }).getByTestId('scheduled-page')).toHaveText('09/12/2026');
 
     await items(page).filter({ visible: true }).locator('.block-view').click();
     const editor = items(page).locator('textarea');
@@ -45,7 +45,7 @@ test('the section is hidden on a day with nothing scheduled', async ({ page }) =
     await page.keyboard.press('Enter');
     await expect.poll(() => storedTexts(page, '2026-12-09')).toEqual(['o fri dentist']);
     await openPage(page, '2026-12-12');
-    await expect(page.getByTestId('page-title')).toHaveText('2026-12-12');
+    await expect(page.getByTestId('page-title')).toHaveText('12/12/2026');
     await expect(section(page).filter({ visible: true })).toHaveCount(0);
 });
 
@@ -56,7 +56,7 @@ test('today\'s header lists blocks from other days dated today, on a screen with
     const header = day(page, '2026-12-09');
     await expect(header.getByTestId('scheduled')).toHaveCount(1);
     await expect(header.getByTestId('scheduled')).toContainText('pay rent');
-    await expect(header.getByTestId('scheduled-page')).toHaveText('2026-12-08');
+    await expect(header.getByTestId('scheduled-page')).toHaveText('08/12/2026');
     await expect(day(page, '2026-12-08').getByTestId('scheduled')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });

@@ -15,6 +15,7 @@ import { habitsScreen } from './habits-screen.js';
 import { palette } from './palette.js';
 import { allRecords } from './store.js';
 import { buildSearch } from './search.js';
+import { displayDate } from './dates.js';
 
 Alpine.data('journalApp', journalApp);
 Alpine.data('toastHost', toastHost);
@@ -29,6 +30,7 @@ Alpine.data('routinesPanel', routinesPanel);
 Alpine.data('calendarScreen', calendarScreen);
 Alpine.data('habitsScreen', habitsScreen);
 Alpine.data('palette', palette);
+Alpine.magic('displayDate', () => displayDate);
 
 window.Alpine = Alpine;
 Alpine.start();

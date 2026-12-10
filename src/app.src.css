@@ -124,7 +124,7 @@
     .day-picker input { @apply rounded-ctl border bg-surface px-2 py-1 text-sm; }
     .day-picker button { @apply min-h-11 rounded-ctl border px-3 text-sm; }
     .date-editor { @apply absolute left-0 top-full z-20 flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2 rounded-ctl border bg-surface p-2 shadow-lg; }
-    .date-editor input { @apply rounded-ctl border bg-surface px-1 text-sm; }
+    .date-editor input, .date-editor select { @apply rounded-ctl border bg-surface px-1 text-sm; }
     .date-editor button { @apply rounded-ctl border px-2 py-1 text-sm; }
     .filter-item { @apply rounded-ctl border px-2 py-1 text-sm text-muted; }
     .filter-item-current { @apply border-accent bg-accent-soft font-semibold text-accent; }

@@ -1,5 +1,6 @@
 import { allRecords } from './store.js';
 import { habitDashboard } from './habit-dashboard.js';
+import { displayDate } from './dates.js';
 import { parseRoute } from './route.js';
 import { toDay } from './recurrence.js';
 import { onRoute } from './shell.js';
@@ -48,7 +49,7 @@ export function habitsScreen() {
                 if (card.goal !== null) {
                     datasets.push({ type: 'line', label: 'Goal', data: card.values.map(() => card.goal), borderColor: color('danger'), borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false, order: 1 });
                 }
-                const data = { labels: card.labels, datasets };
+                const data = { labels: card.labels.map(displayDate), datasets };
                 const chart = charts.get(card.name);
                 if (chart?.canvas === canvas) {
                     chart.data = data;

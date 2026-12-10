@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDate, effectiveDate, isDateValue, rangePhrase, rangeText } from '../src/dates.js';
+import { parseDate, effectiveDate, isDateValue, rangePhrase, rangeText, displayDate, futureMonths } from '../src/dates.js';
 
 // Wednesday 2026-12-09, local time.
 const REF = new Date(2026, 11, 9, 10, 0);
@@ -202,4 +202,17 @@ test('through, until, till and ~ join a range too', () => {
 
 test('an end time needs a start time', () => {
     assert.deepEqual(range('2027 Mar 14 - 2027 Mar 16 17:00 conf'), { date: '2027-03-14', time: null, endDate: '2027-03-16', endTime: null, phrase: '2027 Mar 14 - 2027 Mar 16 17:00' });
+});
+
+test('displayDate shows a day as DD/MM/YYYY, a month as MM/YYYY and anything else as it is', () => {
+    assert.equal(displayDate('2026-12-09'), '09/12/2026');
+    assert.equal(displayDate('2027-03'), '03/2027');
+    assert.equal(displayDate('2027'), '2027');
+    assert.equal(displayDate('projects/home'), 'projects/home');
+    assert.equal(displayDate(null), null);
+});
+
+test('futureMonths lists the months after the month of today, across the year end', () => {
+    const months = futureMonths(new Date(2026, 11, 10), 3).map(month => month.value);
+    assert.deepEqual(months, ['2027-01', '2027-02', '2027-03']);
 });
