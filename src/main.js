@@ -14,7 +14,7 @@ import { calendarScreen } from './calendar.js';
 import { habitsScreen } from './habits-screen.js';
 import { palette } from './palette.js';
 import { allRecords, getFixed, getMeta, getDeviceId } from './store.js';
-import { startSync } from './sync.js';
+import { startTabs } from './sync.js';
 import { accountScreen, getAccount } from './account.js';
 import { buildSearch } from './search.js';
 import { displayDate } from './dates.js';
@@ -56,6 +56,6 @@ Alpine.start();
 if (shown === 'app') {
     allRecords().then(buildSearch, () => {});
     watchIdle();
-    startSync({ account: await getAccount(), deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] }).catch(() => {});
+    startTabs({ account: await getAccount(), deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] });
 }
 registerServiceWorker();
