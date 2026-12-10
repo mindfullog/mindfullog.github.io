@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { addDevice, newNode, pair } from './helpers.js';
+import { addDevice, newNode, pair, peerGone } from './helpers.js';
 
 test.setTimeout(420_000);
 
@@ -51,7 +51,7 @@ test('slice 14 demo: remove an online device, strand and re-pair another, remove
     await setRelays(c, OFFLINE);
     await c.reload();
     await addBlock(c, 'c-offline', 'written offline on C');
-    await a.waitForTimeout(2000);
+    await peerGone(a, c);
 
     // 2. A removes B while B is online: B is wiped.
     await remove(a, 'B');
@@ -77,7 +77,7 @@ test('slice 14 demo: remove an online device, strand and re-pair another, remove
     await expect.poll(() => c.evaluate(async () => (await (await import('/src/store.js')).allRecords('device')).length), { timeout: 60_000 }).toBe(3);
     await setRelays(c, OFFLINE);
     await c.reload();
-    await a.waitForTimeout(2000);
+    await peerGone(a, c);
     await remove(a, 'C');
     await expect(c.getByTestId('removed-message')).toHaveCount(0);
     await setRelays(c, [process.env.RELAY_URL]);

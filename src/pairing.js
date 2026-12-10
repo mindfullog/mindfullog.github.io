@@ -1,15 +1,15 @@
 import { generateSecretKey, getPublicKey } from '../vendor/nostr-tools.js';
 import { pairingKeys, pairingMac, verifyPairingMac, encryptBundle, decryptBundle } from './crypto.js';
 import { generateCode, parseCode } from './pairing-code.js';
-import { roomConfig, isLeader } from './sync.js';
-import { getDeviceId, getMeta, putRecord } from './store.js';
+import { roomConfig, requireLeader, isLeader, otherTabError } from './sync.js';
+import { connectionTranscript } from './dtls.js';
+import { getDeviceId, getMeta, getRecord, putRecord } from './store.js';
 import { getClock } from './session.js';
 import { validate } from './records.js';
 
 // SPEC §6.2. E is the existing node, N the new one.
 export const FAILED = 'Pairing failed: start again';
 export const NO_DEVICE = 'No device found with this code. Check it and try again.';
-export const OTHER_TAB = 'Pairing runs in one tab only. Close the other Mindfullog tabs and try again.';
 const TTL_MS = 5 * 60 * 1000;
 const PEER_MS = 30 * 1000;
 
@@ -18,13 +18,7 @@ const bytes = (list, length) => {
     return Uint8Array.from(list);
 };
 
-export const transcript = (a, b) => [a, b].sort().join('|');
-
-export function fingerprint(sdp) {
-    const found = /^a=fingerprint:(\S+) (\S+)/m.exec(sdp ?? '');
-    if (!found) throw new Error('No fingerprint in SDP');
-    return `${found[1].toLowerCase()} ${found[2].toUpperCase()}`;
-}
+export { transcript, fingerprint } from './dtls.js';
 
 export function validateMac(message, role) {
     if (message?.role !== role || typeof message.nonce !== 'string' || !message.nonce || message.nonce.length > 64) throw new Error('Bad MAC message');
@@ -120,10 +114,7 @@ async function meet({ code, role, ttlMs, peerMs, handlers, onSecure, onEnd }) {
         if (peer) return fail();
         peer = peerId;
         clearTimeout(peerTimer);
-        local = (async () => {
-            const connection = room.getPeers()[peerId];
-            return transcript(fingerprint(connection.localDescription.sdp), fingerprint(connection.remoteDescription.sdp));
-        })();
+        local = (async () => connectionTranscript(room.getPeers()[peerId]))();
         local.then(async value => {
             const mac = hook('__pairingBadMac') ? new Uint8Array(32) : await pairingMac(keys.kmac, role, nonce, value);
             await send('mac', { role, nonce, mac: Array.from(mac) });
@@ -139,7 +130,7 @@ async function meet({ code, role, ttlMs, peerMs, handlers, onSecure, onEnd }) {
 
 // E: the code is valid for 5 minutes. onDone() runs once N holds the account, onFail() on any failure or expiry.
 export async function addDevice({ onDone, onFail } = {}) {
-    if (!isLeader()) throw new Error(OTHER_TAB);
+    requireLeader('Pairing');
     const code = generateCode();
     const ttlMs = ttl();
     const expiresAt = Date.now() + ttlMs;
@@ -152,6 +143,7 @@ export async function addDevice({ onDone, onFail } = {}) {
         handlers: {
             async device(message, send) {
                 const device = validateDevice(message);
+                if ((await getRecord(`device:${device.deviceId}`))?.data.revokedAt) throw new Error('Device was removed');
                 const record = { id: `device:${device.deviceId}`, type: 'device', hlc: (await getClock()).tick(), base: null, deleted: false, data: device };
                 validate(record);
                 const bundle = {
@@ -177,7 +169,7 @@ export async function pairWithCode(text, name) {
     const code = parseCode(text);
     if (!navigator.locks) return pairing(code, name);
     return navigator.locks.request('mindfullog-sync', { ifAvailable: true }, lock => {
-        if (!lock) throw new Error(OTHER_TAB);
+        if (!lock) throw otherTabError('Pairing');
         return pairing(code, name);
     });
 }
