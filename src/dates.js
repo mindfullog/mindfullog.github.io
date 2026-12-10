@@ -6,7 +6,10 @@ export const pad = n => String(n).padStart(2, '0');
 const MONTH = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
 const monthNumber = name => ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(name.slice(0, 3).toLowerCase()) + 1;
 const END = String.raw`(?=\s|$)`;
-const TIME = String.raw`(\d{1,2}):(\d{2})${END}`;
+const TIME = String.raw`(\d{1,2}):(\d{2})(?=\s|$|[-–—])`;
+const RANGE = /^[ \t]*(?:-|–|—|to(?=[ \t]))[ \t]*/i;
+const RANGE_IN = /[ \t]*(?:-|–|—|\bto\b)[ \t]*/gi;
+const CLOCK = /^(\d{1,2})(?::(\d{2}))?[ \t]*([ap]m)?(?=\s|$)/i;
 const AFTER_DATE = new RegExp(String.raw`^[ \t]+${TIME}`);
 const TIME_ALONE = new RegExp(`^${TIME}`);
 
@@ -30,13 +33,39 @@ const CUSTOM = [
 
 const clock = (hours, minutes) => (hours <= 23 && minutes <= 59 ? `${pad(hours)}:${pad(minutes)}` : null);
 
+// A time such as 15:30, 3pm or 3:30pm at the start of `text`, as { time, end }, or null.
+function readClock(text) {
+    const match = CLOCK.exec(text);
+    if (!match || (match[2] === undefined && !match[3])) return null;
+    let hours = Number(match[1]);
+    if (match[3]) {
+        if (hours < 1 || hours > 12) return null;
+        hours = (hours % 12) + (match[3].toLowerCase() === 'pm' ? 12 : 0);
+    }
+    const time = clock(hours, Number(match[2] ?? 0));
+    return time && { time, end: match[0].length };
+}
+
+// chrono's reading of the start of `line`. A range it reads is cut back to its start: the range is read by readEnd, the
+// same way for every format.
+function chronoStart(line, ref) {
+    const at = text => chrono(text, ref, { forwardDate: true }).find(result => result.index === 0);
+    const found = at(line);
+    if (!found?.end) return found;
+    for (const { index } of [...found.text.matchAll(RANGE_IN)].reverse()) {
+        const start = at(line.slice(0, index));
+        if (start && !start.end && start.text.length === index) return start;
+    }
+    return null;
+}
+
 function readDate(line, ref) {
     for (const [pattern, build] of CUSTOM) {
         const match = pattern.exec(line);
         const found = match && build(...match, ref);
         if (found) return { ...found, end: match[0].length, time: null };
     }
-    const found = chrono(line, ref, { forwardDate: true }).find(result => result.index === 0);
+    const found = chronoStart(line, ref);
     if (!found) return null;
     const { start } = found;
     const precision = start.isCertain('day') || start.isCertain('weekday') ? 'day' : start.isCertain('month') ? 'month' : start.isCertain('year') ? 'year' : null;
@@ -46,11 +75,46 @@ function readDate(line, ref) {
     return { date, precision, end: found.text.length, time };
 }
 
+// The end of a range that starts with `start`, as { endDate, endTime }, or null when it does not end after it starts. An end
+// on the start's day is a time on that day.
+export function rangeOf({ date, precision, time }, { endDate, endTime }) {
+    const last = endDate === date ? null : endDate;
+    if (last) return date && precision === 'day' && last > date ? { endDate: last, endTime: endTime ?? null } : null;
+    return endTime && time && endTime > time ? { endDate: null, endTime } : null;
+}
+
+// The range after the start phrase, from the start of `tail`: `-`, `–` or `to`, then a time or a day with an optional time.
+function readEnd(tail, start, ref) {
+    const dash = RANGE.exec(tail);
+    if (!dash) return null;
+    const rest = tail.slice(dash[0].length);
+    const time = readClock(rest);
+    const day = !time && start.precision === 'day' ? readStart(rest, ref, false) : null;
+    const until = time ? { endTime: time.time, length: time.end } : day?.precision === 'day' ? { endDate: day.date, endTime: day.time, length: day.end } : null;
+    const range = until && rangeOf(start, until);
+    return range && { ...range, length: dash[0].length + until.length };
+}
+
+// The phrase of a date with its range, as it is written in a block's text, or with `dash` as it is shown on a chip.
+export function rangePhrase({ date, time, endDate, endTime }, dash = '-') {
+    const start = [date, time].filter(Boolean).join(' ');
+    if (endDate) return `${start} ${dash} ${[endDate, endTime].filter(Boolean).join(' ')}`;
+    return endTime ? `${start}${dash}${endTime}` : start;
+}
+
 // Reads the date at the start of the first line of `text`, which is the text after a block's signifier. Gives
-// { date: 'YYYY-MM-DD' | 'YYYY-MM' | 'YYYY', precision: 'day' | 'month' | 'year', time: 'HH:MM' | null, start, end } with the span
-// of the phrase, or null. A time counts after the date, or on its own when `event` is set; its date is then null.
+// { date: 'YYYY-MM-DD' | 'YYYY-MM' | 'YYYY', precision: 'day' | 'month' | 'year', time: 'HH:MM' | null, endDate, endTime, start, end }
+// with the span of the phrase, or null. A time counts after the date, or on its own when `event` is set; its date is then null.
+// A range (`fri 14:30-15:30`, `2027 Mar 14 - 2027 Mar 16`) gives `endDate` (null on the same day) and `endTime`; they are null without one.
 export function parseDate(text, ref, { event = false } = {}) {
     const line = text.split('\n', 1)[0];
+    const found = readStart(line, ref, event);
+    if (!found) return null;
+    const range = readEnd(line.slice(found.end), found, ref);
+    return { ...found, endDate: range?.endDate ?? null, endTime: range?.endTime ?? null, end: found.end + (range?.length ?? 0) };
+}
+
+function readStart(line, ref, event) {
     const alone = event && TIME_ALONE.exec(line);
     const only = alone && clock(Number(alone[1]), Number(alone[2]));
     if (only) return { date: null, precision: null, time: only, start: 0, end: alone[0].length };
@@ -95,7 +159,8 @@ export function effectiveDate(block, fallback = new Date()) {
     const found = parseDate(body, writtenAt(block, fallback), { event: signifier === 'o' });
     if (!found) return null;
     const offset = text.length - body.length;
-    return { ...found, ...overrideDate(dateOverride), start: found.start + offset, end: found.end + offset };
+    const date = { ...found, ...overrideDate(dateOverride), start: found.start + offset, end: found.end + offset };
+    return date.endDate && !rangeOf(date, date) ? { ...date, endDate: null, endTime: null } : date;
 }
 
 // A recurring block (SPEC §8.4) as { rule, anchor, time }: the rule, the day its occurrences start from (its own date, or the
