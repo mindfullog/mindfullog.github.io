@@ -176,13 +176,13 @@ test('detectTrigger reads the slash nearest the caret', () => {
 });
 
 test('suggest lists every alias for an empty query, in the documented order', () => {
-    assert.deepEqual(suggest('actions', '').map(item => item.name), ['note', 'task', 'done', 'migrate', 'schedule', 'cancel', 'event', 'idea', 'priority', 'habit', 'move', 'pomo', 'med', 'date']);
+    assert.deepEqual(suggest('actions', '').map(item => item.name), ['note', 'task', 'done', 'migrate', 'schedule', 'cancel', 'event', 'idea', 'priority', 'habit', 'move', 'pomo', 'med', 'date', 'future']);
 });
 
 test('suggest matches the alias name case-insensitively, prefix matches before substring matches', () => {
     assert.deepEqual(suggest('actions', 'ta').map(item => item.name), ['task']);
     assert.deepEqual(suggest('actions', 'TA').map(item => item.name), ['task']);
-    assert.deepEqual(suggest('actions', 'e').map(item => item.name), ['event', 'note', 'done', 'migrate', 'schedule', 'cancel', 'idea', 'move', 'med', 'date']);
+    assert.deepEqual(suggest('actions', 'e').map(item => item.name), ['event', 'note', 'done', 'migrate', 'schedule', 'cancel', 'idea', 'move', 'med', 'date', 'future']);
 });
 
 test('accepting /pomo or /med leaves the command to finish typing', () => {
@@ -195,7 +195,13 @@ test('accepting /pomo or /med leaves the command to finish typing', () => {
 test('accepting /date removes the command and asks for the date editor', () => {
     const [date] = suggest('actions', 'date');
     assert.equal(date.name, 'date');
-    assert.deepEqual(accept('o dentist /da', { mode: 'actions', start: 10, query: 'da' }, 13, date), { text: 'o dentist', caret: 9, editDate: true });
+    assert.deepEqual(accept('o dentist /da', { mode: 'actions', start: 10, query: 'da' }, 13, date), { text: 'o dentist', caret: 9, editDate: 'day' });
+});
+
+test('accepting /future removes the command and asks for the month editor', () => {
+    const [future] = suggest('actions', 'fut');
+    assert.equal(future.name, 'future');
+    assert.deepEqual(accept('. renew passport /fut', { mode: 'actions', start: 17, query: 'fut' }, 21, future), { text: '. renew passport', caret: 16, editDate: 'month' });
 });
 
 test('suggest returns nothing when no alias matches', () => {

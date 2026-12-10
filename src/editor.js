@@ -79,7 +79,8 @@ const ALIASES = [
     { name: 'move', move: true },
     { name: 'pomo', command: true },
     { name: 'med', command: true },
-    { name: 'date', date: true },
+    { name: 'date', date: 'day' },
+    { name: 'future', date: 'month' },
 ].map(alias => ({ ...alias, label: `/${alias.name}`, glyph: alias.move ? '\u2192' : alias.command ? '\u23F1' : alias.date ? GLYPHS['<'] : alias.priority ? PRIORITY_GLYPH : GLYPHS[alias.signifier] }));
 
 // Page search for `[[` and `#`: the pages `sources.pages(query)` finds, then "Create page" for the query itself. An item is
@@ -142,7 +143,7 @@ const MODES = {
             }
             if (alias.date) {
                 const before = text.slice(0, start).replace(/ $/, '');
-                return { text: before + text.slice(caret), caret: before.length, editDate: true };
+                return { text: before + text.slice(caret), caret: before.length, editDate: alias.date };
             }
             const without = text.slice(0, start) + text.slice(caret);
             const result = alias.priority ? togglePriority(without) : withSignifier(without, alias.signifier);

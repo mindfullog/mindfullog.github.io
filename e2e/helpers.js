@@ -5,7 +5,7 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 export function today() {
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
-    return { title: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, weekday: WEEKDAYS[now.getDay()] };
+    return { title: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, shown: `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`, weekday: WEEKDAYS[now.getDay()] };
 }
 
 // The Journal ends today's page with an empty block waiting for input; texts and depths leave that one out.

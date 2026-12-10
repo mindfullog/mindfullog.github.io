@@ -1,7 +1,7 @@
 import { editRecord, deleteRecord, pageId } from './records.js';
 import { parse, withDate, linkedTitles, toggleTask, openSubtasks, changesSignifier, completes, glyphOf } from './signifiers.js';
 import { renderBlock } from './markdown.js';
-import { effectiveDate, isDateValue, rangeText } from './dates.js';
+import { effectiveDate, isDateValue, rangeText, displayDate, futureMonths } from './dates.js';
 import { keyAction, focusAfterDelete, autosize, focusEditor, restoreCaret, detectTrigger, suggest, accept, bracketEdit, completionKey, moveSelection, caretPlacement } from './editor.js';
 import { descendantIds, moveToPage } from './outline.js';
 import { searchIndex } from './search.js';
@@ -39,6 +39,7 @@ export function blockEditor() {
         saveError: false,
         completion: null,
         dateEditKey: null,
+        dateEditMode: null,
 
         async adopt(records) {
             clock = await session.getClock(records);
@@ -77,8 +78,10 @@ export function blockEditor() {
         },
 
         // The date chip opens a small editor: a corrected date or none, kept as the block's `dateOverride` (SPEC §7.2).
-        editDate(key) {
+        // `mode` is 'day' (`/date`, `/schedule`) or 'month' (`/future`); a chip picks the one that fits its date.
+        editDate(key, mode = null) {
             this.dateEditKey = key;
+            this.dateEditMode = mode;
         },
 
         // A click outside closes it, except the click on the chip that opened it, which is still on its way up the page.
@@ -88,14 +91,33 @@ export function blockEditor() {
             this.dateEditKey = null;
         },
 
-        // The input is a day picker, or plain text for a chip of a month or a year, which a picker cannot show, or for a block
-        // with no date yet, which may get any of them.
-        dateEditType(entry) {
-            return this.editedDate(entry)?.precision === 'day' ? 'date' : 'text';
+        // A day picker, or a list of the coming months for a date of a month or a year, which a day picker cannot show.
+        dateEditKind(entry) {
+            if (this.dateEditMode) return this.dateEditMode;
+            const precision = this.editedDate(entry)?.precision;
+            return precision === 'month' || precision === 'year' ? 'month' : 'day';
         },
 
         dateEditValue(entry) {
             return this.editedDate(entry)?.date ?? '';
+        },
+
+        dateEditDay(entry) {
+            const found = this.editedDate(entry);
+            return found?.precision === 'day' ? found.date : '';
+        },
+
+        // A scheduled task can have a time on its day.
+        dateEditTime(entry) {
+            return this.dateEditKind(entry) === 'day' && parse(entry.text).signifier === '<';
+        },
+
+        // The coming months, after the block's own month or year when it is not one of them.
+        monthOptions(entry) {
+            const options = futureMonths(new Date());
+            const value = this.dateEditValue(entry);
+            if (!value || value.length === 10 || options.some(option => option.value === value)) return options;
+            return [{ value, label: displayDate(value) }, ...options];
         },
 
         editedDate(entry) {
@@ -105,9 +127,14 @@ export function blockEditor() {
         // A block with no date phrase gets the date written into its text after the signifier: an override needs a phrase to correct.
         setDate(entry, date) {
             if (!isDateValue(date)) return;
+            const { key } = entry;
+            const mode = this.dateEditMode;
+            // A scheduled task's time is picked after its day, so the editor stays open for it.
+            const stay = date.length === 10 && this.dateEditTime(entry);
             // A phrase whose date was removed is still there to correct.
-            if (effectiveDate({ data: { text: entry.text, createdAt: entry.createdAt } })) return this.overrideDate(entry, date);
-            this.writeText(entry, withDate(entry.text, date));
+            if (effectiveDate({ data: { text: entry.text, createdAt: entry.createdAt } })) this.overrideDate(entry, date);
+            else this.writeText(entry, withDate(entry.text, date));
+            if (stay) this.editDate(key, mode);
         },
 
         // An event on a day, or at a time on its journal day, can have a range: its start and end are edited from the chip.
@@ -384,7 +411,7 @@ export function blockEditor() {
             this.rewrite(entry, textarea, result.text);
             textarea.setSelectionRange(result.caret, result.caret);
             // Scheduling needs a date, so its chip opens straight away (SPEC §8.5).
-            if (items[index].signifier === '<' || result.editDate) this.editDate(entry.key);
+            if (items[index].signifier === '<' || result.editDate) this.editDate(entry.key, result.editDate ?? 'day');
         },
 
         // An accepted action that wants more typed after it (`/move `): the text changes as if it were typed, and the popup follows.

@@ -85,7 +85,7 @@ test('slice 03 demo: the Tasks screen lists open tasks from today and yesterday,
 
     await page.clock.setFixedTime(new Date(2026, 5, 15, 10, 0));
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^2026-06-15/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^15\/06\/2026/);
     await expect(page.locator('textarea')).toBeFocused();
     await outline(page, [['. task today', 0], ['today note', 0]]);
     await expect.poll(() => storedTexts(page, '2026-06-15')).toEqual(['. task today', 'today note']);
@@ -95,7 +95,7 @@ test('slice 03 demo: the Tasks screen lists open tasks from today and yesterday,
     const tasks = page.getByTestId('task');
     await expect(tasks).toHaveCount(2);
     await expect(tasks.locator('.block-view')).toHaveText(['task today', 'task yesterday']);
-    await expect(tasks.getByTestId('task-page')).toHaveText(['2026-06-15', '2026-06-14']);
+    await expect(tasks.getByTestId('task-page')).toHaveText(['15/06/2026', '14/06/2026']);
 
     await tasks.filter({ hasText: 'task yesterday' }).locator('.block-view').click();
     await expect(tasks.locator('textarea')).toBeFocused();

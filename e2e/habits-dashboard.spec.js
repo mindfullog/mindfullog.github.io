@@ -62,7 +62,7 @@ test('three water entries today draw a 750 bar and a goal line at 2000', async (
         datasets: [{ type: 'bar' }, { type: 'line' }],
     });
     const chart = await drawn(page, 'water');
-    expect(chart.labels.at(-1)).toBe('2026-12-09');
+    expect(chart.labels.at(-1)).toBe('09/12/2026');
     expect(chart.datasets[0].data.at(-1)).toBe(750);
     expect(chart.datasets[0].data.slice(0, -1).every(value => value === 0)).toBe(true);
     expect(new Set(chart.datasets[1].data)).toEqual(new Set([2000]));
@@ -86,7 +86,7 @@ test('the day, week and month toggle redraws the chart', async ({ page }) => {
     await expect(water).toHaveAttribute('data-scale', 'week');
     await expect.poll(async () => (await drawn(page, 'water'))?.labels.length).toBe(12);
     let chart = await drawn(page, 'water');
-    expect(chart.labels.at(-1)).toBe('2026-12-07');
+    expect(chart.labels.at(-1)).toBe('07/12/2026');
     expect(chart.datasets[0].data.at(-1)).toBe(100);
     expect(chart.datasets[1].data.length).toBe(12);
     await expect(screen(page).getByTestId('scale-week')).toHaveAttribute('aria-pressed', 'true');
@@ -94,7 +94,7 @@ test('the day, week and month toggle redraws the chart', async ({ page }) => {
 
     await screen(page).getByTestId('scale-month').click();
     await expect(water).toHaveAttribute('data-scale', 'month');
-    await expect.poll(async () => (await drawn(page, 'water'))?.labels.at(-1)).toBe('2026-12');
+    await expect.poll(async () => (await drawn(page, 'water'))?.labels.at(-1)).toBe('12/2026');
     chart = await drawn(page, 'water');
     expect(chart.labels).toHaveLength(12);
     expect(chart.datasets[0].data.at(-1)).toBeCloseTo(300 / 9);

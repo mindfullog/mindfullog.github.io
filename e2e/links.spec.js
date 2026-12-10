@@ -34,7 +34,7 @@ test('slice 05: a link opens its page, blocks typed there persist, and the linki
     await expect(page.getByTestId('page-title')).toHaveText('reading/books');
     await expect(page.getByTestId('reference')).toHaveCount(1);
     await expect(page.getByTestId('reference').locator('.block-view')).toHaveText('Dune [[reading/books]]');
-    await expect(page.getByTestId('reference-source')).toHaveText(today().title);
+    await expect(page.getByTestId('reference-source')).toHaveText(today().shown);
 
     // Typing a block there persists after reload.
     await expect(pageBlocks(page)).toHaveCount(1);

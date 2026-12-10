@@ -27,7 +27,7 @@ test('Cmd-K, then "dune": the Dune block is found and opens its page with the ca
     await openPalette(page);
     await page.keyboard.type('dune');
     await expect(labels(page)).toHaveText(['Dune [[reading/books]]', "Create page 'dune'"]);
-    await expect(dialog(page).getByRole('option').first()).toContainText(today().title);
+    await expect(dialog(page).getByRole('option').first()).toContainText(today().shown);
     await page.keyboard.press('Enter');
     await expect(dialog(page)).toBeHidden();
     await expect(page).toHaveURL(/#\/journal\/\d{4}-\d{2}-\d{2}$/);

@@ -22,8 +22,8 @@ test('slice 20 demo: events with a start and an end', async ({ page }) => {
 
     // 1. The chip shows Friday 14:30–15:30.
     await goTo(page, '#/journal/2027-03-14');
-    await expect(chipOf(page, 'dentist')).toHaveText('2027-03-19 14:30–15:30');
-    await expect(chipOf(page, 'conference')).toHaveText('2027-03-14 – 2027-03-16');
+    await expect(chipOf(page, 'dentist')).toHaveText('19/03/2027 14:30–15:30');
+    await expect(chipOf(page, 'conference')).toHaveText('14/03/2027 – 16/03/2027');
 
     // 2. The day view draws the dentist from 14:30 to 15:30.
     await view(page, 'Week');
@@ -50,7 +50,7 @@ test('slice 20 demo: events with a start and an end', async ({ page }) => {
     await chipOf(page, 'dentist').click();
     await page.getByLabel('End time').filter({ visible: true }).fill('16:00');
     await expect.poll(() => storedTexts(page, '2027-03-14')).toContain('o 2027-03-19 14:30-16:00 dentist');
-    await expect(chipOf(page, 'dentist')).toHaveText('2027-03-19 14:30–16:00');
+    await expect(chipOf(page, 'dentist')).toHaveText('19/03/2027 14:30–16:00');
     await view(page, 'Week');
     await expect(calendar(page).locator('.fc-timegrid-event', { hasText: 'dentist' })).toContainText(/2:30\s*(pm)?\s*[-–]\s*4:00/);
 

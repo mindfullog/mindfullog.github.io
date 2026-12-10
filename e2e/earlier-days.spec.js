@@ -15,7 +15,7 @@ test('a block written on yesterday\'s page shows below today after scrolling', a
 
     await page.clock.setFixedTime(TODAY);
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^2026-06-15/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^15\/06\/2026/);
     await seedDay(page, '2026-06-15', fillers, 1700000000000);
     await page.reload();
     await expect(page.getByTestId('block')).toHaveCount(fillers.length + 1);
@@ -23,7 +23,7 @@ test('a block written on yesterday\'s page shows below today after scrolling', a
     await page.mouse.wheel(0, 100000);
     await expect(day(page, '2026-06-14')).toHaveCount(1);
     await expandDay(page, '2026-06-14');
-    await expect(day(page, '2026-06-14').getByRole('heading', { level: 2 })).toHaveText(/^2026-06-14/);
+    await expect(day(page, '2026-06-14').getByRole('heading', { level: 2 })).toHaveText(/^14\/06\/2026/);
     await expect(day(page, '2026-06-14').getByTestId('weekday')).toHaveText('Sunday');
     await expect(day(page, '2026-06-14').getByTestId('block')).toHaveText('written yesterday');
     const order = await page.locator('[data-testid=day]').evaluateAll(days => days.map(el => el.dataset.title));

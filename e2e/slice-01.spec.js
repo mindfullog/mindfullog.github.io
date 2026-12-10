@@ -8,8 +8,8 @@ test('slice 01 demo: type, edit, delete, reload, then reload offline', async ({ 
     await loadControlled(page);
     await expect(page.locator('textarea')).toBeFocused();
 
-    const { title } = today();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${title}`));
+    const { shown } = today();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${shown}`));
 
     await page.keyboard.type('one');
     await page.keyboard.press('Enter');
@@ -33,7 +33,7 @@ test('slice 01 demo: type, edit, delete, reload, then reload offline', async ({ 
 
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${title}`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${shown}`));
     await expect(page.getByTestId('block')).toHaveCount(3);
     expect(await texts(page)).toEqual(['one', 'two edited']);
     expect(problems).toEqual([]);

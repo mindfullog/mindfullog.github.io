@@ -80,7 +80,7 @@ test('slice 10 demo 2: three "= water 250" entries show 750 for the day and the 
     await expect(water).toBeVisible();
     await expect.poll(() => drawn(page, 'water')).toMatchObject({ datasets: [{ type: 'bar' }, { type: 'line' }] });
     const chart = await drawn(page, 'water');
-    expect(chart.labels.at(-1)).toBe(TITLE);
+    expect(chart.labels.at(-1)).toBe('09/12/2026');
     expect(chart.datasets[0].data.at(-1)).toBe(750);
     expect(new Set(chart.datasets[1].data)).toEqual(new Set([2000]));
     await expect(water).toHaveAttribute('data-goal', '2000');
@@ -114,7 +114,7 @@ test('slice 10 demo 4: "= workout 60x10" on a two-param habit charts a volume of
     await expect(workout).toBeVisible();
     await expect.poll(() => drawn(page, 'workout')).toMatchObject({ datasets: [{ type: 'bar' }] });
     const chart = await drawn(page, 'workout');
-    expect(chart.labels.at(-1)).toBe(TITLE);
+    expect(chart.labels.at(-1)).toBe('09/12/2026');
     expect(chart.datasets[0].data.at(-1)).toBe(600);
     expect(JSON.parse(await workout.getAttribute('data-values')).at(-1)).toBe(600);
     expect(problems).toEqual([]);

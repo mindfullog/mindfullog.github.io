@@ -84,7 +84,7 @@ test('slice 19 demo: create, edit and drag events on the calendar', async ({ pag
     await expect.poll(() => storedTexts(page, '2026-12-08')).toEqual(['o 2026-12-10 09:00 dentist']);
     await expect(calendar(page).locator('.fc-timegrid-col[data-date="2026-12-10"] .fc-timegrid-event', { hasText: 'dentist' })).toContainText('9:00');
     await goTo(page, '#/journal/2026-12-08');
-    await expect(page.locator('.date-chip').filter({ visible: true })).toHaveText('2026-12-10 09:00');
+    await expect(page.locator('.date-chip').filter({ visible: true })).toHaveText('10/12/2026 09:00');
 
     // 4. A reload keeps the changes.
     await page.reload();

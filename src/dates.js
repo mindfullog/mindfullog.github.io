@@ -200,3 +200,19 @@ export function datePhrase(text, createdAt) {
     const found = effectiveDate({ data: { text, createdAt } });
     return found && text.slice(found.start, found.end).replace(CLOCK_TIME, '').replace(/\s+/g, ' ').trim();
 }
+
+// An ISO day or month as it is shown: DD/MM/YYYY or MM/YYYY. Anything else, such as a page title, is shown as it is.
+export function displayDate(value) {
+    const match = typeof value === 'string' && /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(value);
+    if (!match) return value;
+    const [, year, monthPart, dayPart] = match;
+    return dayPart ? `${dayPart}/${monthPart}/${year}` : `${monthPart}/${year}`;
+}
+
+// The `count` months after the month of `today`, as { value: 'YYYY-MM', label: 'January 2027' }.
+export function futureMonths(today, count = 24) {
+    return Array.from({ length: count }, (_, index) => {
+        const first = new Date(today.getFullYear(), today.getMonth() + index + 1, 1);
+        return { value: `${first.getFullYear()}-${pad(first.getMonth() + 1)}`, label: first.toLocaleString('en-IN', { month: 'long', year: 'numeric' }) };
+    });
+}
