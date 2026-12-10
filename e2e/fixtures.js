@@ -19,7 +19,17 @@ export async function setUpVault(page, passphrase = PASSPHRASE) {
         await Promise.all([page.waitForEvent('load'), page.getByTestId('vault-submit').click()]);
         await booted(page);
     }
+    await useTestRelay(page);
     await createAccount(page);
+}
+
+// Without a Relays setting Trystero would dial public relays: point a fresh node at the local one (set page.autoRelay = false to keep the setting empty).
+async function useTestRelay(page) {
+    if (page.autoRelay === false || !process.env.RELAY_URL) return;
+    await page.evaluate(async url => {
+        const { getMeta, setMeta } = await import('/src/store.js');
+        if (!await getMeta('relays')) await setMeta('relays', [url]);
+    }, process.env.RELAY_URL);
 }
 
 // A node with an open vault and no account shows the account screen (slice 13); creates one named 'Test device'.
