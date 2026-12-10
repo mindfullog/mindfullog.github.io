@@ -3,10 +3,10 @@ import { pageId } from './records.js';
 import { titleHref } from './route.js';
 import { readRecurrence } from './recurrence.js';
 
-const SIGNIFIERS = '-.x><~o!';
+const SIGNIFIERS = '-.x><~o!=';
 
 // What a block shows in its bullet position when it has no focus. A cancelled block keeps the task bullet and is struck through by its style.
-export const GLYPHS = { '-': '–', '.': '•', x: '×', '>': '›', '<': '‹', '~': '•', o: '○', '!': '!' };
+export const GLYPHS = { '-': '–', '.': '•', x: '×', '>': '›', '<': '‹', '~': '•', o: '○', '!': '!', '=': '=' };
 export const PRIORITY_GLYPH = '★';
 
 // The first line of a block is `[ '* ' ] [ sig ' ' ] rest`; a signifier counts only as the first character, followed by a space.

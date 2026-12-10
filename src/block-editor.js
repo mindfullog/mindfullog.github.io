@@ -35,6 +35,7 @@ export function blockEditor() {
 
     return {
         focusedKey: null,
+        habits: null,
         saveError: false,
         completion: null,
         dateEditKey: null,
@@ -72,7 +73,7 @@ export function blockEditor() {
         },
 
         render(entry) {
-            return renderBlock(entry.text, entry.createdAt, entry.dateOverride);
+            return renderBlock(entry.text, entry.createdAt, entry.dateOverride, this.habits);
         },
 
         // The date chip opens a small editor: a corrected date or none, kept as the block's `dateOverride` (SPEC §7.2).

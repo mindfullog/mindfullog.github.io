@@ -46,3 +46,59 @@ test('slice 10: properties are read only from the first top-level block', async 
     await expect(page.getByTestId('property-row')).toHaveCount(0);
     await expect(pageBlocks(page).nth(1).locator('.block-view')).toHaveText('type:: boolean');
 });
+
+const seedPage = (page, title, text) => page.evaluate(async ([title, text]) => {
+    const { putRecord } = await import('/src/store.js');
+    const id = `page:${title}`;
+    await putRecord({ id, type: 'page', hlc: '0000000001000-0000-seed', base: null, deleted: false, data: { title, kind: 'named', createdAt: '2026-12-09T09:00:00.000Z' } });
+    await putRecord({ id: `B-${title}`, type: 'block', hlc: '0000000002000-0000-seed', base: null, deleted: false, data: { pageId: id, parentId: null, order: 'n', text, createdAt: '2026-12-09T09:00:00.000Z' } });
+}, [title, text]);
+
+const storedBlocks = (page, title) => page.evaluate(async title => {
+    const { blocksOfPage } = await import('/src/store.js');
+    return (await blocksOfPage(`page:${title}`)).map(block => block.data.text);
+}, title);
+
+test('slice 10: an entry for a known habit shows its name and values with no warning', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('textarea')).toBeFocused();
+    await seedPage(page, 'habits/water', 'type:: quantified\nparams:: amount ml\ngoal:: 2000');
+    await seedPage(page, 'habits/workout', 'type:: quantified\nparams:: weight kg, reps');
+    await seedPage(page, 'habits/read', 'type:: boolean');
+    await page.reload();
+    await expect(page.locator('textarea')).toBeFocused();
+    await page.keyboard.type('= water 250');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('= workout 60x10');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('= read');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('habit-entry')).toHaveText(['water 250 ml', 'workout 60 kg × 10', 'read']);
+    await expect(page.getByTestId('habit-warning')).toHaveCount(0);
+    await expect(page.getByTestId('create-habit')).toHaveCount(0);
+});
+
+test('slice 10: an entry for an unknown habit warns, and Create habit makes the habit page', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('textarea')).toBeFocused();
+    await page.keyboard.type('= unknownhabit');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('habit-warning')).toHaveCount(1);
+    await page.getByTestId('create-habit').click();
+    await expect(page.getByTestId('habit-warning')).toHaveCount(0);
+    await expect(page.getByTestId('create-habit')).toHaveCount(0);
+    await expect(page.getByTestId('habit-entry')).toHaveText('unknownhabit');
+    await expect.poll(() => storedBlocks(page, 'habits/unknownhabit')).toEqual(['type:: boolean\nparams::\ngoal::']);
+    await page.evaluate(() => { location.hash = '#/page/habits/unknownhabit'; });
+    await expect(page.getByTestId('page-title')).toHaveText('habits/unknownhabit');
+    await expect(page.getByTestId('property-row')).toHaveCount(3);
+});
+
+test('slice 10: a value that is not numbers is flagged', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('textarea')).toBeFocused();
+    await page.keyboard.type('= water lots');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('habit-entry')).toHaveText('water lots');
+    await expect(page.getByTestId('habit-invalid')).toHaveCount(1);
+});
