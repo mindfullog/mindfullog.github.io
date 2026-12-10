@@ -1,6 +1,7 @@
 import { parse } from './signifiers.js';
 import { parseProperties } from './properties.js';
 import { visibleOrder } from './outline.js';
+import { pageId } from './records.js';
 
 const VALUE = /^\d+(?:\.\d+)?(?:x\d+(?:\.\d+)?)*$/;
 export const HABIT_TEMPLATE = 'type:: boolean\nparams::\ngoal::';
@@ -43,6 +44,15 @@ export function habitDefinitions(blocks, pages) {
         definitions.set(page.id, { name, ...parseHabit(first?.data.text ?? '') });
     }
     return definitions;
+}
+
+// The chips of today's header: boolean habits (from `habitDefinitions`) that none of today's block texts has an entry for, by name.
+export function habitChips(definitions, texts) {
+    const entered = new Set(texts.map(text => parseEntry(text)).filter(Boolean).map(({ habit }) => pageId(`habits/${habit}`)));
+    return [...(definitions ?? [])]
+        .filter(([id, { type }]) => type === 'boolean' && !entered.has(id))
+        .map(([id, { name }]) => ({ id, name }))
+        .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 // Values as they are shown: each with the unit of its param, joined by ×.

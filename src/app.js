@@ -4,7 +4,7 @@ import { previousMonth, openFromEarlier } from './migrate.js';
 import { pageHref } from './route.js';
 import { withSignifier } from './signifiers.js';
 import { parseProperties } from './properties.js';
-import { parseEntry, parseHabit, habitDefinitions, HABIT_TEMPLATE } from './habits.js';
+import { parseEntry, parseHabit, habitDefinitions, habitChips, HABIT_TEMPLATE } from './habits.js';
 import { renderBlock } from './markdown.js';
 import { orderAfter, focusAfterDelete, gutterTime, restoreCaret } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, dropAt } from './outline.js';
@@ -120,9 +120,27 @@ export function journalApp(day) {
 
         // Habit pages tell which `=` entries have a habit. They are read again after a route change, which may have created one.
         async loadHabits() {
-            if (this.habits !== null && !this.blocks.some(block => parseEntry(block.text))) return;
+            if (this.habits !== null && !this.isToday && !this.blocks.some(block => parseEntry(block.text))) return;
             const [blocks, pages] = await Promise.all([allRecords('block'), allRecords('page')]);
             this.habits = habitDefinitions(blocks, pages);
+        },
+
+        // Today's header (SPEC §8.10): boolean habits with no entry on this page.
+        chips() {
+            return habitChips(this.habits, this.blocks.map(block => block.text));
+        },
+
+        // A tap fills the empty block at the end, or adds a block after the last top-level one.
+        addEntry(name) {
+            let entry = this.blocks.at(-1);
+            if (entry.text !== '') {
+                const last = rows.get(this.blocks.filter(block => block.depth === 0).at(-1).key);
+                entry = addRow({ parentId: null, order: orderBetween(last.order, null) });
+                this.blocks.push(entry);
+                this.refresh();
+            }
+            entry.text = `= ${name}`;
+            this.flush(entry.key, { force: true });
         },
 
         async createHabit(name) {
