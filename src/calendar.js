@@ -14,7 +14,9 @@ const clockTime = (date, allDay) => (allDay ? null : `${pad(date.getHours())}:${
 // Writes one block change as an undo step and shows it on the other screens.
 async function write(before, makeAfter) {
     const clock = await getClock(before ? [before] : []);
-    const save = writer(() => {});
+    const save = writer(failing => {
+        if (failing) window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Could not save the event.' } }));
+    });
     const after = await makeAfter(clock, save);
     commit(save, [[before, after]]);
     sync([after], null);
