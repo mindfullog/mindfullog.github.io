@@ -1,7 +1,7 @@
 # 04 — Habit chips in today's header
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Today's header shows boolean habits that have no entry today, as one row of chip
 
 ## Acceptance criteria
 
-- [ ] A boolean habit with no entry today shows a chip. A quantified habit does not.
-- [ ] Tapping the chip adds `= read` to today and hides the chip.
-- [ ] The section is hidden when it has no chips.
+- [x] A boolean habit with no entry today shows a chip. A quantified habit does not.
+- [x] Tapping the chip adds `= read` to today and hides the chip.
+- [x] The section is hidden when it has no chips.
 
 ## Blocked by
 
