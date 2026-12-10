@@ -16,6 +16,10 @@ test('"#/calendar" is the Calendar screen', () => {
     assert.deepEqual(parseRoute('#/calendar'), { screen: 'calendar', day: null });
 });
 
+test('"#/habits" is the Habits screen', () => {
+    assert.deepEqual(parseRoute('#/habits'), { screen: 'habits', day: null });
+});
+
 test('"#/journal/YYYY-MM-DD" is the Journal at that day', () => {
     assert.deepEqual(parseRoute('#/journal/2026-06-14'), { screen: 'journal', day: '2026-06-14' });
 });
