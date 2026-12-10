@@ -55,6 +55,12 @@ test('parseHabit reads type, params, goal and chart from properties', () => {
     });
 });
 
+test('parseHabit keeps the first of a duplicated property, as setProperty edits that one', () => {
+    const habit = parseHabit('type:: quantified\ngoal:: 8\ngoal:: 9\ntype:: boolean');
+    assert.equal(habit.type, 'quantified');
+    assert.equal(habit.goal, 8);
+});
+
 test('parseHabit defaults to a boolean habit with no params, goal or chart', () => {
     const none = { type: 'boolean', params: [], goal: null, chart: null };
     assert.deepEqual(parseHabit(''), none);

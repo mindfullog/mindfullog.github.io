@@ -38,8 +38,6 @@ export function renderMarkdown(text) {
     return DOMPurify.sanitize(markdownToHtml(text), { ALLOW_DATA_ATTR: false });
 }
 
-// A block's text as it is shown (`createdAt` is when the block was written, which relative dates count from): the signifier dropped, a date phrase replaced by its chip, markdown rendered and markers
-// linked. The markers are linked in sanitised HTML, so that result is sanitised again before it reaches the page.
 // A habit entry: its name, then its values with their units. `habits` maps page ids to definitions; a habit it lacks gets a warning
 // and a button to create it. With no `habits` (not loaded, or a screen without them) nothing is checked.
 function renderEntry({ habit, values, value }, habits) {
@@ -50,9 +48,15 @@ function renderEntry({ habit, values, value }, habits) {
         + (habits && !definition ? ` <span class="habit-warning" data-testid="habit-warning">No habit page</span> <button type="button" class="create-habit" data-testid="create-habit" data-habit="${escapeHtml(habit)}">Create habit</button>` : '');
 }
 
+// A block's text as it is shown (`createdAt` is when the block was written, which relative dates count from): the signifier dropped, a date phrase replaced by its chip, markdown rendered and markers
+// linked. The markers are linked in sanitised HTML, so that result is sanitised again before it reaches the page.
 export function renderBlock(text, createdAt, dateOverride, habits = null) {
     const entry = parseEntry(text);
-    if (entry) return renderEntry(entry, habits);
+    if (entry) {
+        const html = renderEntry(entry, habits);
+        // The data attributes are what the entry's tests and the Create habit button read, so they stay.
+        return DOMPurify.isSupported ? DOMPurify.sanitize(html) : html;
+    }
     const { rest } = parse(text);
     const date = effectiveDate({ data: { text, createdAt, dateOverride } });
     const body = date ? rest.slice(date.end - (text.length - rest.length)).replace(/^[ \t]+/, '') : rest;

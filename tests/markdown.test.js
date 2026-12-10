@@ -83,6 +83,13 @@ test('renderBlock resolves a relative date against the createdAt given instead o
     assert.equal(renderBlock('o fri dentist', written), '<button type="button" class="date-chip">2026-12-04</button>dentist');
 });
 
+test('renderBlock sanitises a habit entry, so no script-carrying element or attribute survives', () => {
+    for (const habits of [null, new Map()]) {
+        const html = renderBlock('= <img src=x onerror=alert(1)>', REF, undefined, habits);
+        assert.doesNotMatch(html, /<img|<[^>]*onerror/i);
+    }
+});
+
 test('renderBlock never puts an invalid dateOverride into the chip', () => {
     assert.equal(renderBlock('. march planning', REF, '<img src=x onerror=alert(1)>'), '<button type="button" class="date-chip">2027-03</button>planning');
 });

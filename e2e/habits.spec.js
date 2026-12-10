@@ -94,6 +94,24 @@ test('slice 10: an entry for an unknown habit warns, and Create habit makes the 
     await expect(page.getByTestId('property-row')).toHaveCount(3);
 });
 
+test('slice 10: an entry in a block with properties is checked against the habit pages too', async ({ page }) => {
+    await openPage(page, 'scratch');
+    await writeFirstBlock(page, ['note:: x', '= unknownhabit']);
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('property-row')).toHaveCount(1);
+    await expect(page.getByTestId('habit-warning')).toHaveCount(1);
+});
+
+test('slice 10: tapping Create habit twice at once makes one template block', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('textarea')).toBeFocused();
+    await page.keyboard.type('= twice');
+    await page.keyboard.press('Enter');
+    await page.getByTestId('create-habit').evaluate(button => { button.click(); button.click(); });
+    await expect(page.getByTestId('create-habit')).toHaveCount(0);
+    await expect.poll(() => storedBlocks(page, 'habits/twice')).toEqual(['type:: boolean\nparams::\ngoal::']);
+});
+
 test('slice 10: a value that is not numbers is flagged', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('textarea')).toBeFocused();

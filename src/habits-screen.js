@@ -7,7 +7,7 @@ import { onRoute } from './shell.js';
 const color = name => `rgb(${getComputedStyle(document.documentElement).getPropertyValue(`--c-${name}`).trim().replace(/ /g, ',')})`;
 
 // The Habits screen: one card for each habit page with its streaks and a Chart.js chart (loaded by a script tag in
-// index.html) at a day, week or month scale. Each card carries its series in data attributes, which are what the chart is drawn from.
+// index.html) at a day, week or month scale. The chart is drawn from the cards; each card also carries its series in data attributes for the e2e tests.
 export function habitsScreen() {
     const charts = new Map();
 
