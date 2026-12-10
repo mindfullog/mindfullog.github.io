@@ -244,10 +244,10 @@ test('calendarEvents leaves out an undated event on a page that is not a journal
     assert.deepEqual(shownEvents(calendarEvents(blocks, pages, REF)), [{ id: 'c', title: 'flight', start: '2026-12-20', allDay: true }]);
 });
 
-test('calendarEvents leaves out blocks that are not events, deleted blocks and blocks on deleted pages', () => {
+test('calendarEvents leaves out notes, undated tasks, deleted blocks and blocks on deleted pages', () => {
     const pages = [page('2026-12-09'), page('2026-12-08', 'journal', true)];
     const blocks = [
-        block('task', '2026-12-09', '. fri dentist'),
+        block('task', '2026-12-09', '. dentist'),
         block('note', '2026-12-09', 'fri 14:30 dentist', 'c'),
         block('done', '2026-12-09', 'x party', 'd'),
         block('gone', '2026-12-09', '', 'e', null, true),
@@ -255,6 +255,27 @@ test('calendarEvents leaves out blocks that are not events, deleted blocks and b
         block('event', '2026-12-09', 'o party', 'f'),
     ];
     assert.deepEqual(calendarEvents(blocks, pages, REF).map(event => event.id), ['event']);
+});
+
+test('calendarEvents shows tasks, scheduled tasks and ideas dated on a day, marked by kind, and not migrated ones or a month', () => {
+    const pages = [page('2026-12-09')];
+    const blocks = [
+        block('task', '2026-12-09', '. fri pay rent'),
+        block('scheduled', '2026-12-09', '< 2026-12-14 10:30 call bank', 'b'),
+        block('done', '2026-12-09', 'x 2026-12-10 file taxes', 'c'),
+        block('migrated', '2026-12-09', '> 2026-12-10 moved on', 'd'),
+        block('month', '2026-12-09', '. 2027 Mar renew passport', 'e'),
+        block('undated', '2026-12-09', '! an idea', 'f'),
+        block('timed-task', '2026-12-09', '.  tomorrow 2pm call doctor', 'g'),
+        block('untimed', '2026-12-09', '< 2026-12-16 book tickets', 'h'),
+    ];
+    assert.deepEqual(calendarEvents(blocks, pages, REF).map(({ id, start, allDay, classNames }) => ({ id, start, allDay, classNames })), [
+        { id: 'task', start: '2026-12-11', allDay: true, classNames: ['cal-task'] },
+        { id: 'scheduled', start: '2026-12-14T10:30', allDay: false, classNames: ['cal-scheduled'] },
+        { id: 'done', start: '2026-12-10', allDay: true, classNames: ['cal-done'] },
+        { id: 'timed-task', start: '2026-12-10T14:00', allDay: false, classNames: ['cal-task'] },
+        { id: 'untimed', start: '2026-12-16', allDay: true, classNames: ['cal-scheduled'] },
+    ]);
 });
 
 test('calendarEvents honours dateOverride: a replaced date moves the event, a removed one puts it on its page day', () => {

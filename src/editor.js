@@ -1,7 +1,7 @@
 import { journalTitle, orderBetween } from './records.js';
 import { compare } from './hlc.js';
 import getCaretCoordinates from '../vendor/textarea-caret.esm.js';
-import { GLYPHS, PRIORITY_GLYPH, withSignifier, togglePriority, toggleTask, holdsOnlySignifier, findLinks } from './signifiers.js';
+import { GLYPHS, PRIORITY_GLYPH, parse, withSignifier, togglePriority, toggleTask, holdsOnlySignifier, findLinks } from './signifiers.js';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -60,7 +60,7 @@ export function restoreCaret(textarea, start, end) {
 
 export function focusEditor(textarea, caret = 'end') {
     textarea.focus();
-    const at = caret === 'end' ? textarea.value.length : 0;
+    const at = caret === 'end' ? textarea.value.length : typeof caret === 'number' ? Math.min(caret, textarea.value.length) : 0;
     textarea.setSelectionRange(at, at);
     autosize(textarea);
 }
@@ -141,9 +141,13 @@ const MODES = {
                 const typed = `/${alias.name} `;
                 return { text: `${text.slice(0, start)}${typed}${text.slice(caret)}`, caret: start + typed.length, continues: true };
             }
+            // A note has no date, so /date makes it a task, and /future always makes a `<` block for the Future Log.
             if (alias.date) {
                 const before = text.slice(0, start).replace(/ $/, '');
-                return { text: before + text.slice(caret), caret: before.length, editDate: alias.date };
+                const without = before + text.slice(caret);
+                const signifier = alias.date === 'month' ? '<' : parse(without).signifier === '-' ? '.' : null;
+                const result = signifier ? withSignifier(without, signifier) : without;
+                return { text: result, caret: before.length + result.length - without.length, editDate: alias.date };
             }
             const without = text.slice(0, start) + text.slice(caret);
             const result = alias.priority ? togglePriority(without) : withSignifier(without, alias.signifier);

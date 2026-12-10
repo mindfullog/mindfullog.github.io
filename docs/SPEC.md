@@ -429,7 +429,7 @@ sig     := '-' | '.' | 'x' | '>' | '<' | '~' | 'o' | '!' | '='
 
 - A block with a date **stays on the page where it was typed**. It also appears, and can be edited in place, in:
   - "Scheduled here" on the page of the target day, month or `future/YYYY`;
-  - the Calendar (events);
+  - the Calendar (events, and tasks, `<` blocks and ideas dated on a day);
   - the Future Log (`<` blocks, and any block dated in a later month or year);
   - the Tasks screen, grouped by due date (tasks).
 - **Recurring task** (`. every …`):

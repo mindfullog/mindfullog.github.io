@@ -40,6 +40,7 @@ export function blockEditor() {
         completion: null,
         dateEditKey: null,
         dateEditMode: null,
+        dateEditRefocus: false,
 
         async adopt(records) {
             clock = await session.getClock(records);
@@ -78,17 +79,37 @@ export function blockEditor() {
         },
 
         // The date chip opens a small editor: a corrected date or none, kept as the block's `dateOverride` (SPEC §7.2).
-        // `mode` is 'day' (`/date`, `/schedule`) or 'month' (`/future`); a chip picks the one that fits its date.
-        editDate(key, mode = null) {
+        // `mode` is 'day' (`/date`, `/schedule`) or 'month' (`/future`); a chip picks the one that fits its date. With `refocus`,
+        // opened while typing, the block takes the caret back when the editor closes.
+        editDate(key, mode = null, { refocus = false } = {}) {
             this.dateEditKey = key;
             this.dateEditMode = mode;
+            this.dateEditRefocus = refocus;
         },
 
         // A click outside closes it, except the click on the chip that opened it, which is still on its way up the page.
+        // Escape (no event) gives the caret back; a click elsewhere keeps the focus where it went.
         closeDateEditor(event) {
             const opener = event?.target.closest('.date-chip')?.closest('[data-key]');
             if (opener?.dataset.key === this.dateEditKey) return;
+            const key = this.dateEditKey;
             this.dateEditKey = null;
+            if (event) this.dateEditRefocus = false;
+            else this.returnFromDateEditor(key);
+        },
+
+        // Typing goes on in the block, with the caret after its date phrase.
+        returnFromDateEditor(key) {
+            if (!this.dateEditRefocus) return;
+            this.dateEditRefocus = false;
+            const entry = this.entry(key);
+            if (!entry) return;
+            const found = effectiveDate({ data: { text: entry.text, createdAt: entry.createdAt } });
+            const at = found ? found.end : 'end';
+            // A textarea still on screen takes the caret now; one that is not is focused by editorReady when it is inserted.
+            const textarea = this.$root?.querySelector(`[data-key="${key}"] textarea`);
+            if (textarea) focusEditor(textarea, at);
+            this.setFocus(key, at);
         },
 
         // A day picker, or a list of the coming months for a date of a month or a year, which a day picker cannot show.
@@ -129,12 +150,14 @@ export function blockEditor() {
             if (!isDateValue(date)) return;
             const { key } = entry;
             const mode = this.dateEditMode;
+            const refocus = this.dateEditRefocus;
             // A scheduled task's time is picked after its day, so the editor stays open for it.
             const stay = date.length === 10 && this.dateEditTime(entry);
             // A phrase whose date was removed is still there to correct.
             if (effectiveDate({ data: { text: entry.text, createdAt: entry.createdAt } })) this.overrideDate(entry, date);
             else this.writeText(entry, withDate(entry.text, date));
-            if (stay) this.editDate(key, mode);
+            if (stay) this.editDate(key, mode, { refocus });
+            else this.returnFromDateEditor(key);
         },
 
         // An event on a day, or at a time on its journal day, can have a range: its start and end are edited from the chip.
@@ -160,6 +183,8 @@ export function blockEditor() {
                 return;
             }
             if (text !== entry.text) this.writeText(entry, text);
+            this.dateEditKey = null;
+            this.returnFromDateEditor(entry.key);
         },
 
         writeText(entry, text) {
@@ -175,6 +200,7 @@ export function blockEditor() {
 
         removeDate(entry) {
             this.overrideDate(entry, false);
+            this.returnFromDateEditor(entry.key);
         },
 
         overrideDate(entry, dateOverride) {
@@ -411,7 +437,7 @@ export function blockEditor() {
             this.rewrite(entry, textarea, result.text);
             textarea.setSelectionRange(result.caret, result.caret);
             // Scheduling needs a date, so its chip opens straight away (SPEC §8.5).
-            if (items[index].signifier === '<' || result.editDate) this.editDate(entry.key, result.editDate ?? 'day');
+            if (items[index].signifier === '<' || result.editDate) this.editDate(entry.key, result.editDate ?? 'day', { refocus: true });
         },
 
         // An accepted action that wants more typed after it (`/move `): the text changes as if it were typed, and the popup follows.
