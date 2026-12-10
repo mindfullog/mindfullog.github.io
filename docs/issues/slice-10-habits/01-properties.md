@@ -1,7 +1,7 @@
 # 01 — Properties
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ A pure `properties.js` reads `key:: value` lines from a page's first top-level b
 
 ## Acceptance criteria
 
-- [ ] Unit tests: parse keys and values (trimmed, empty values allowed, a line without `:: ` is not a property); write a value back into a block's text.
-- [ ] A page whose first block holds `type:: quantified` and `goal:: 2000` renders a table with those rows.
-- [ ] Properties are read only from the first top-level block.
-- [ ] `npm test` passes.
+- [x] Unit tests: parse keys and values (trimmed, empty values allowed, a line without `:: ` is not a property); write a value back into a block's text.
+- [x] A page whose first block holds `type:: quantified` and `goal:: 2000` renders a table with those rows.
+- [x] Properties are read only from the first top-level block.
+- [x] `npm test` passes.
 
 ## Blocked by
 

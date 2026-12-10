@@ -1,7 +1,7 @@
 # 02 — Habit entries
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ Slice 10 README. Reference: SPEC §8.8, §8.2 (`=` signifier).
 
 ## Acceptance criteria
 
-- [ ] Unit tests: `= read`, `= water 250`, `= workout 60x10`, bad values, and parsing params/goal from properties.
-- [ ] `= unknownhabit` shows a warning and a "Create habit" button. Clicking the button creates `habits/unknownhabit` and the warning goes away.
-- [ ] A known habit entry renders without a warning.
-- [ ] `npm test` passes.
+- [x] Unit tests: `= read`, `= water 250`, `= workout 60x10`, bad values, and parsing params/goal from properties.
+- [x] `= unknownhabit` shows a warning and a "Create habit" button. Clicking the button creates `habits/unknownhabit` and the warning goes away.
+- [x] A known habit entry renders without a warning.
+- [x] `npm test` passes.
 
 ## Blocked by
 
