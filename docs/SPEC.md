@@ -542,7 +542,7 @@ Blocks show their `createdAt` time (`HH:MM`) in the gutter. The time is not part
 - Notifications fire when:
   - a timer phase ends;
   - the app opens or comes to the foreground, with a summary of tasks due today and events in the next hour;
-  - a timed event starts, if the app is running.
+  - a timed event is about to start, if the app is running: a set number of minutes before its start time (Settings, "Notify before events", 0 to 1440, default 10). All-day events do not notify.
 - The Settings page says: "Phones only notify while Mindful Log is open. There are no background push notifications."
 
 ### 8.13 Review and palette actions

@@ -82,7 +82,7 @@ test('phaseEndNotice tag is unique per phase of a block', () => {
     assert.equal(a, phaseEndNotice({ kind: 'pomodoro', phase: 'focus', startedAt: 5 }, 'b1').tag);
 });
 
-const alerts = (records, now, lead = 10, window = 5 * MIN) => upcomingAlerts([PAGE, ...records], { now, lead, window });
+const alerts = (records, now, lead = 10, grace = 5 * MIN) => upcomingAlerts([PAGE, ...records], { now, lead, grace });
 
 test('upcomingAlerts is due from lead minutes before the start', () => {
     const records = [block('a', 'o 13:10 call')];
@@ -113,7 +113,7 @@ test('upcomingAlerts drops an event that started longer ago than the window', ()
 test('upcomingAlerts gives each recurring occurrence its own key', () => {
     const records = [block('a', 'o every day 13:05 stretch')];
     const today = alerts(records, at(13, 0));
-    const tomorrow = upcomingAlerts([PAGE, ...records], { now: new Date(2026, 11, 11, 13, 0), lead: 10, window: 5 * MIN });
+    const tomorrow = upcomingAlerts([PAGE, ...records], { now: new Date(2026, 11, 11, 13, 0), lead: 10, grace: 5 * MIN });
     assert.equal(today.length, 1);
     assert.equal(tomorrow.length, 1);
     assert.notEqual(today[0].key, tomorrow[0].key);
@@ -122,4 +122,9 @@ test('upcomingAlerts gives each recurring occurrence its own key', () => {
 
 test('upcomingAlerts ignores deleted events', () => {
     assert.deepEqual(alerts([block('a', 'o 13:05 gone', { deleted: true })], at(13, 0)), []);
+});
+
+test('a lead longer than a day keeps the default', () => {
+    assert.equal(notifySettings({ enabled: true, lead: 1441 }).lead, 10);
+    assert.equal(notifySettings({ enabled: true, lead: 1440 }).lead, 1440);
 });

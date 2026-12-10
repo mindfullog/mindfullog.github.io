@@ -25,6 +25,10 @@ import * as session from './session.js';
 //   draft(key, force)  a first record for an entry that has none, or null
 //   discard(key)       forget a block that was deleted
 //   onStructureKey(entry, action, event)  keys that change the outline
+
+// A changed signifier is stamped with `stateAt`, however it was changed.
+const stateFields = (before, after, now) => (changesSignifier(before, after) ? { stateAt: now.toISOString() } : {});
+
 export function blockEditor() {
     let clock;
     let writer;
@@ -284,7 +288,7 @@ export function blockEditor() {
             const before = this.recordOf(key);
             if (!entry || before?.deleted) return;
             const after = before
-                ? (before.data.text === entry.text ? null : editRecord(before, { text: entry.text, ...(changesSignifier(before.data.text, entry.text) ? { stateAt: new Date().toISOString() } : {}) }, clock.tick()))
+                ? (before.data.text === entry.text ? null : editRecord(before, { text: entry.text, ...stateFields(before.data.text, entry.text, new Date()) }, clock.tick()))
                 : this.draft?.(key, force) ?? null;
             if (after) this.commit([[before, after]], `text:${key}`);
             if (!typing) this.linkPages(entry.text);
@@ -320,8 +324,7 @@ export function blockEditor() {
             textarea.setSelectionRange(selectionStart, selectionEnd);
             autosize(textarea);
             const now = new Date();
-            const fields = changesSignifier(before.data.text, text) ? { stateAt: now.toISOString() } : {};
-            const after = editRecord(before, { text, ...fields }, clock.tick());
+            const after = editRecord(before, { text, ...stateFields(before.data.text, text, now) }, clock.tick());
             // Completing a recurring task adds its next occurrence in the same undo step (SPEC §8.4).
             const next = completes(before.data.text, text) ? recurPlan(this.outlineOf(entry.key).map(block => ({ ...block, data: { ...this.recordOf(block.id)?.data, ...block.data } })), after, { tick: () => clock.tick(), now }) : [];
             this.commit([[before, after], ...next]);

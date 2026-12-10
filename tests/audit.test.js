@@ -47,3 +47,11 @@ test('suggestions pair named pages that share 2+ tags and do not link each other
     ];
     assert.deepEqual(linkAudit(records).suggestions, [{ a: 'p', b: 'q', tags: ['#x', '#y'] }]);
 });
+
+test('a tag alone does not list an empty page, and blocks on a deleted page do not fill it', () => {
+    const records = [
+        page('a'), block('x', 'a', 'about #someday and [[gone]]'),
+        page('gone', 'named', true), block('y', 'gone', 'left behind'),
+    ];
+    assert.deepEqual(linkAudit(records).emptyLinks, [{ title: 'gone', from: ['a'] }]);
+});

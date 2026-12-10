@@ -16,6 +16,7 @@ A weekly or monthly look back, a tidy link graph, and timely nudges. Spec: [slic
 
 - Stats are pure functions over all records, so they are unit-tested without a browser; the overlay and the audit only render them.
 - A task counts as completed in a period when it is `x` and its `stateAt` (time of the last signifier change) falls in it; with no `stateAt`, the wall time of its last edit (HLC). Blocks migrated count the same way by `>`. A signifier typed by hand now sets `stateAt` too, as Ctrl-Enter and the chip already do.
+- The audit lists an empty page only when it is linked with `[[ ]]`: a `#tag` page is often empty by design. Tags still count as links for orphans.
 - Notifications are a per-device setting (meta store), like the timer settings. Permission is asked only when the setting is turned on.
 - Event notifications fire for timed events (an event with a time, recurring ones included) `minutes before` the start, set in Settings (default 10). They fire only while the app is open; each event occurrence notifies once per tab.
 

@@ -6,13 +6,14 @@ import { openTasks, groupTasks, calendarEvents } from './views.js';
 // Local notifications (SPEC §8.12). Pure rules live here; src/notify.js touches the Notification API.
 
 export const NOTIFY_DEFAULTS = { enabled: false, lead: 10 };
+const MAX_LEAD = 1440;
 
-// Node setting, kept in `meta`. A lead that is not a number of minutes of 0 or more keeps the default.
+// Node setting, kept in `meta`. A lead that is not a number of minutes from 0 to a day keeps the default: alerts look a day ahead.
 export function notifySettings(stored) {
     const lead = typeof stored?.lead === 'number' ? stored.lead : NaN;
     return {
         enabled: stored?.enabled === true,
-        lead: Number.isFinite(lead) && lead >= 0 ? lead : NOTIFY_DEFAULTS.lead,
+        lead: Number.isFinite(lead) && lead >= 0 && lead <= MAX_LEAD ? lead : NOTIFY_DEFAULTS.lead,
     };
 }
 
@@ -78,10 +79,10 @@ export function dueSummary(records, now) {
 }
 
 // The timed event occurrences whose alert (`lead` minutes before the start) has come, as { key, title, start (ms), at }, until
-// `window` ms after the start. Each occurrence has its own key, for the caller to notify once.
-export function upcomingAlerts(records, { now, lead, window }) {
+// `grace` ms after the start. Each occurrence has its own key, for the caller to notify once.
+export function upcomingAlerts(records, { now, lead, grace }) {
     const time = now.getTime();
     return timedEvents(records, now)
-        .filter(event => event.start - lead * MINUTE <= time && time < event.start + window)
+        .filter(event => event.start - lead * MINUTE <= time && time < event.start + grace)
         .sort((a, b) => a.start - b.start);
 }

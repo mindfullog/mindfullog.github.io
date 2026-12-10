@@ -1,4 +1,4 @@
-const VERSION = 'bf6ea19c2513';
+const VERSION = '734a7fab6d8b';
 const CACHE = `mindfullog-${VERSION}`;
 
 // Every file the app loads. tests/precache.test.js fails if a file under src/, vendor/ or icons/ is missing here.

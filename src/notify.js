@@ -51,7 +51,7 @@ async function summarise() {
 }
 
 const ALERT_CHECK = 30_000;
-const ALERT_WINDOW = 5 * 60_000;
+const ALERT_GRACE = 5 * 60_000;
 // Each event occurrence notifies once per tab.
 const alerted = new Set();
 
@@ -59,7 +59,7 @@ async function alertEvents() {
     try {
         const settings = await loadNotifySettings();
         if (!canNotify(settings, permission())) return;
-        const due = upcomingAlerts(await allRecords(), { now: new Date(), lead: settings.lead, window: ALERT_WINDOW }).filter(alert => !alerted.has(alert.key));
+        const due = upcomingAlerts(await allRecords(), { now: new Date(), lead: settings.lead, grace: ALERT_GRACE }).filter(alert => !alerted.has(alert.key));
         for (const alert of due) {
             alerted.add(alert.key);
             await notify({ title: alert.title, body: `Starts at ${alert.at}`, tag: alert.key });

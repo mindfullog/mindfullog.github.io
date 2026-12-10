@@ -348,11 +348,12 @@ Slices 01–11 are done. Daily use on this computer moves to mindfullog, and `~/
 - **Scope**:
   - `/review week` and `/review month` as an overlay (§8.13).
   - `/audit` for orphans, links to empty pages, and shared-tag suggestions (§8.7).
-  - Opt-in local notifications when a timer ends, a summary when the app is opened or comes to the foreground, and when a timed event starts (§8.12).
+  - Opt-in local notifications when a timer ends, a summary when the app is opened or comes to the foreground, and before a timed event starts, with the minutes before set in Settings (§8.12).
 - **Demo**:
   1. With seeded data, `/review week` shows the correct counts for tasks done, habit completion and the top tags.
   2. `/audit` lists a seeded orphan page and a link to an empty page.
   3. Turn notifications on. A one-minute `/pomo` raises a notification. Opening the app shows a summary of what is due today.
+  4. With "Notify before events" at 10 minutes, an event 10 minutes from now raises a notification.
 
 ## 17 — Phone
 

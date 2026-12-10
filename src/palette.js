@@ -132,7 +132,7 @@ export function palette() {
             if (item.type === 'goal') await addGoal(item);
             this.hide();
             if (item.type === 'review' || item.type === 'audit') {
-                window.dispatchEvent(new CustomEvent(`open-${item.type}`, { detail: { kind: item.kind } }));
+                window.dispatchEvent(new CustomEvent(`open-${item.type}`, item.kind ? { detail: { kind: item.kind } } : undefined));
                 return;
             }
             if (location.hash !== item.href) location.hash = item.href;

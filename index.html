@@ -811,7 +811,7 @@
                     <label for="notify-enabled">Notifications</label>
                     <input id="notify-enabled" type="checkbox" class="h-5 w-5 justify-self-start" data-testid="notifications-toggle" x-model="notifications.enabled" @change="toggleNotifications()">
                     <label for="notify-lead">Notify before events (minutes)</label>
-                    <input id="notify-lead" type="number" min="0" step="1" class="rounded-ctl border px-2 py-1" data-testid="notify-lead-minutes" x-model.number="notifications.lead" @change="saveNotifications()">
+                    <input id="notify-lead" type="number" min="0" max="1440" step="1" class="rounded-ctl border px-2 py-1" data-testid="notify-lead-minutes" x-model.number="notifications.lead" @change="saveNotifications()">
                 </div>
                 <p class="mt-3 text-danger" role="alert" data-testid="notifications-denied" x-show="notifyDenied">Notifications are blocked. Allow them for this site in your browser settings, then turn this on again.</p>
             </section>
