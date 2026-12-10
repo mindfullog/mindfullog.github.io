@@ -124,7 +124,7 @@ export function calendarEvents(blocks, pages, ref, { from, to } = {}) {
             const { time } = recurrence;
             const href = titleHref(page.data.title);
             for (const day of occurrences(recurrence.rule, recurrence.anchor, from, to)) {
-                events.push({ id: `${block.id}:${day}`, title, start: time ? `${day}T${time}` : day, allDay: !time, href });
+                events.push({ id: `${block.id}:${day}`, blockId: block.id, title, start: time ? `${day}T${time}` : day, allDay: !time, href, editable: false });
             }
             continue;
         }
@@ -132,9 +132,24 @@ export function calendarEvents(blocks, pages, ref, { from, to } = {}) {
         const day = found?.date ?? (page.data.kind === 'journal' ? page.data.title : null);
         if (!day) continue;
         const time = found?.time ?? null;
-        events.push({ id: block.id, title, start: time ? `${day}T${time}` : day, allDay: !time, href: journalHref(day) });
+        events.push({ id: block.id, blockId: block.id, title, start: time ? `${day}T${time}` : day, allDay: !time, href: journalHref(day) });
     }
     return events;
+}
+
+// The text of an event block created on the calendar for `day` (YYYY-MM-DD) at `time` (HH:MM, or null for all day).
+export function eventText(title, day, time) {
+    return `o ${day}${time ? ` ${time}` : ''} ${title.trim()}`;
+}
+
+// The text of an event moved on the calendar to `day` at `time`: its date phrase (and time) is replaced by the new ones, or
+// the new ones go after the signifier when it had none. The override is ignored: the caller drops it.
+export function rescheduleText(text, createdAt, day, time) {
+    const phrase = `${day}${time ? ` ${time}` : ''}`;
+    const found = effectiveDate({ data: { text, createdAt } });
+    if (found) return text.slice(0, found.start) + phrase + text.slice(found.end);
+    const at = text.length - parse(text).rest.length;
+    return `${text.slice(0, at)}${phrase} ${text.slice(at)}`;
 }
 
 // `tasks` as openTasks gives them, grouped by their effective date against `today` as [{ name, tasks }], one per group in the

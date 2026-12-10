@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openTasks, groupTasks, linkedReferences, namespaceChildren, scheduledOn, calendarEvents, futureLog } from '../src/views.js';
+import { openTasks, groupTasks, linkedReferences, namespaceChildren, scheduledOn, calendarEvents, futureLog, eventText, rescheduleText } from '../src/views.js';
 
 const CREATED = new Date(2026, 11, 9, 10, 0).toISOString();
 let tick = 0;
@@ -398,4 +398,32 @@ test('calendarEvents shows a routine at its time each day from the day it was wr
     ]);
     assert.equal(events[0].href, '#/journal/2026-12-09');
     assert.equal(events[3].href, '#/page/habits');
+});
+
+test('calendarEvents marks a single event editable with its block id, and a recurring one not editable', () => {
+    const pages = [page('2026-12-09')];
+    const blocks = [block('once', '2026-12-09', 'o fri 14:30 dentist'), block('weekly', '2026-12-09', 'o every day 09:00 standup', 'c')];
+    const events = calendarEvents(blocks, pages, REF, { from: '2026-12-07', to: '2026-12-13' });
+    const once = events.find(event => event.id === 'once');
+    assert.equal(once.blockId, 'once');
+    assert.notEqual(once.editable, false);
+    const weekly = events.find(event => event.id.startsWith('weekly:'));
+    assert.equal(weekly.blockId, 'weekly');
+    assert.equal(weekly.editable, false);
+});
+
+test('eventText makes an event block for a day, with a time when it has one', () => {
+    assert.equal(eventText('standup', '2026-12-16', '10:00'), 'o 2026-12-16 10:00 standup');
+    assert.equal(eventText('  party ', '2026-12-24', null), 'o 2026-12-24 party');
+});
+
+test('rescheduleText replaces the date phrase and time of an event with the new day and time', () => {
+    assert.equal(rescheduleText('o fri 14:30 dentist', CREATED, '2026-12-10', '09:00'), 'o 2026-12-10 09:00 dentist');
+    assert.equal(rescheduleText('o 2026 Dec 24 party', CREATED, '2026-12-26', null), 'o 2026-12-26 party');
+    assert.equal(rescheduleText('o fri 14:30 dentist', CREATED, '2026-12-12', null), 'o 2026-12-12 dentist');
+});
+
+test('rescheduleText replaces a time-only phrase, and adds a phrase to an event dated by its journal page', () => {
+    assert.equal(rescheduleText('o 09:15 school run', CREATED, '2026-12-11', '08:30'), 'o 2026-12-11 08:30 school run');
+    assert.equal(rescheduleText('o standup', CREATED, '2026-12-11', '10:00'), 'o 2026-12-11 10:00 standup');
 });
