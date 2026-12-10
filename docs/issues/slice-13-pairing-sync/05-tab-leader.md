@@ -1,7 +1,7 @@
 # 05 — Tab leader
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ Only the tab holding the Web Lock `mindfullog-sync` runs the sync room (and pair
 
 ## Acceptance criteria
 
-- [ ] Two tabs on one node: only one joins the room.
-- [ ] An edit in the non-leader tab reaches the peer.
-- [ ] A record from the peer shows in both tabs.
-- [ ] Closing the leader tab makes the other tab join the room.
+- [x] Two tabs on one node: only one joins the room.
+- [x] An edit in the non-leader tab reaches the peer.
+- [x] A record from the peer shows in both tabs.
+- [x] Closing the leader tab makes the other tab join the room.
 
 ## Blocked by
 
