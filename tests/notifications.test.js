@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { notifySettings, canNotify, phaseEndNotice, dueSummary } from '../src/notifications.js';
+import { notifySettings, canNotify, phaseEndNotice, dueSummary, upcomingAlerts } from '../src/notifications.js';
 
 const CREATED = new Date(2026, 11, 10, 8, 0).toISOString();
 const PAGE = { id: 'page:2026-12-10', type: 'page', deleted: false, data: { title: '2026-12-10', kind: 'journal', createdAt: CREATED } };
@@ -80,4 +80,46 @@ test('phaseEndNotice tag is unique per phase of a block', () => {
     const b = phaseEndNotice({ kind: 'pomodoro', phase: 'break', startedAt: 9 }, 'b1').tag;
     assert.notEqual(a, b);
     assert.equal(a, phaseEndNotice({ kind: 'pomodoro', phase: 'focus', startedAt: 5 }, 'b1').tag);
+});
+
+const alerts = (records, now, lead = 10, window = 5 * MIN) => upcomingAlerts([PAGE, ...records], { now, lead, window });
+
+test('upcomingAlerts is due from lead minutes before the start', () => {
+    const records = [block('a', 'o 13:10 call')];
+    assert.equal(alerts(records, at(12, 59)).length, 0);
+    const [alert] = alerts(records, at(13, 0));
+    assert.equal(alert.title, 'call');
+    assert.equal(alert.start, at(13, 10).getTime());
+    assert.equal(alerts(records, at(13, 9)).length, 1);
+});
+
+test('upcomingAlerts follows the lead minutes', () => {
+    const records = [block('a', 'o 13:10 call')];
+    assert.equal(alerts(records, at(12, 55), 30).length, 1);
+    assert.equal(alerts(records, at(13, 0), 0).length, 0);
+    assert.equal(alerts(records, at(13, 10), 0).length, 1);
+});
+
+test('upcomingAlerts skips all-day events and tasks', () => {
+    assert.deepEqual(alerts([block('a', 'o 2026-12-10 party'), block('b', '. 2026-12-10 13:05 task')], at(13, 0)), []);
+});
+
+test('upcomingAlerts drops an event that started longer ago than the window', () => {
+    const records = [block('a', 'o 13:10 call')];
+    assert.equal(alerts(records, at(13, 14)).length, 1);
+    assert.equal(alerts(records, at(13, 16)).length, 0);
+});
+
+test('upcomingAlerts gives each recurring occurrence its own key', () => {
+    const records = [block('a', 'o every day 13:05 stretch')];
+    const today = alerts(records, at(13, 0));
+    const tomorrow = upcomingAlerts([PAGE, ...records], { now: new Date(2026, 11, 11, 13, 0), lead: 10, window: 5 * MIN });
+    assert.equal(today.length, 1);
+    assert.equal(tomorrow.length, 1);
+    assert.notEqual(today[0].key, tomorrow[0].key);
+    assert.equal(alerts(records, at(13, 1))[0].key, today[0].key);
+});
+
+test('upcomingAlerts ignores deleted events', () => {
+    assert.deepEqual(alerts([block('a', 'o 13:05 gone', { deleted: true })], at(13, 0)), []);
 });

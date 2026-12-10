@@ -76,3 +76,12 @@ export function dueSummary(records, now) {
     if (events.length) parts.push(`${plural(events.length, 'event')} in the next hour`);
     return { title: parts.join(', '), body: lines.join('\n') };
 }
+
+// The timed event occurrences whose alert (`lead` minutes before the start) has come, as { key, title, start (ms), at }, until
+// `window` ms after the start. Each occurrence has its own key, for the caller to notify once.
+export function upcomingAlerts(records, { now, lead, window }) {
+    const time = now.getTime();
+    return timedEvents(records, now)
+        .filter(event => event.start - lead * MINUTE <= time && time < event.start + window)
+        .sort((a, b) => a.start - b.start);
+}

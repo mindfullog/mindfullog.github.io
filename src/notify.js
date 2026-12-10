@@ -1,5 +1,5 @@
 import { allRecords, getMeta, setMeta } from './store.js';
-import { notifySettings, canNotify, dueSummary } from './notifications.js';
+import { notifySettings, canNotify, dueSummary, upcomingAlerts } from './notifications.js';
 
 export async function loadNotifySettings() {
     try {
@@ -50,9 +50,30 @@ async function summarise() {
     } catch {}
 }
 
-// Runs once the app is open and unlocked: a summary now and whenever the app comes back to the foreground.
+const ALERT_CHECK = 30_000;
+const ALERT_WINDOW = 5 * 60_000;
+// Each event occurrence notifies once per tab.
+const alerted = new Set();
+
+async function alertEvents() {
+    try {
+        const settings = await loadNotifySettings();
+        if (!canNotify(settings, permission())) return;
+        const due = upcomingAlerts(await allRecords(), { now: new Date(), lead: settings.lead, window: ALERT_WINDOW }).filter(alert => !alerted.has(alert.key));
+        for (const alert of due) {
+            alerted.add(alert.key);
+            await notify({ title: alert.title, body: `Starts at ${alert.at}`, tag: alert.key });
+        }
+    } catch {}
+}
+
+// Runs once the app is open and unlocked: a summary now and whenever the app comes back to the foreground, and event alerts
+// on an interval while the app stays open. A change in Settings applies at once.
 export function startNotifier() {
     summarise();
+    alertEvents();
+    setInterval(alertEvents, ALERT_CHECK);
+    window.addEventListener('notify-settings', alertEvents);
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) summarise();
     });
