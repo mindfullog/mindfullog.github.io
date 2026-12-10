@@ -1,7 +1,7 @@
 # 03 — `/habit` and `=` autocomplete
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Typing `= ` at the start of a block offers habit names. `/habit` is offered by `
 
 ## Acceptance criteria
 
-- [ ] `= wa` offers `water`. Choosing it gives `= water `.
-- [ ] `/habit` then a habit name gives `= <habit> `.
-- [ ] Existing autocomplete keeps working.
+- [x] `= wa` offers `water`. Choosing it gives `= water `.
+- [x] `/habit` then a habit name gives `= <habit> `.
+- [x] Existing autocomplete keeps working.
 
 ## Blocked by
 
