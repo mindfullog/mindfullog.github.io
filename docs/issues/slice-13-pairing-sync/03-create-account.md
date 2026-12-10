@@ -1,7 +1,7 @@
 # 03 — Create account
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ After the vault is open, a node with no account shows **Create account** or **Pa
 
 ## Acceptance criteria
 
-- [ ] A fresh node: set a passphrase, then Create account, then the app opens; reload keeps the app open.
-- [ ] The account key never appears in plaintext in IndexedDB, localStorage or the export.
-- [ ] The device record exists and syncs like any other record.
-- [ ] Import on a node without an account creates an account; the records keep their HLC and base.
+- [x] A fresh node: set a passphrase, then Create account, then the app opens; reload keeps the app open.
+- [x] The account key never appears in plaintext in IndexedDB, localStorage or the export.
+- [x] The device record exists and syncs like any other record.
+- [x] Import on a node without an account creates an account; the records keep their HLC and base.
 
 ## Blocked by
 
