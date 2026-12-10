@@ -31,7 +31,15 @@ export async function notify({ title, body, tag }) {
         new Notification(title, { body, tag });
         return true;
     } catch {
-        return false;
+        // Android Chrome refuses the constructor; only the service worker can show a notification there.
+        try {
+            const registration = await navigator.serviceWorker?.getRegistration();
+            if (!registration?.active) return false;
+            await registration.showNotification(title, { body, tag });
+            return true;
+        } catch {
+            return false;
+        }
     }
 }
 

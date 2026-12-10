@@ -9,7 +9,7 @@ Slice 17 README.
 
 ## What to build
 
-On the phone layout, while a block is being edited, a toolbar sits above the keyboard with `.` `o` `-` `<` `x` `!` `=` `[[` `/`, indent and outdent. A symbol button sets that signifier on the block (or inserts `[[`, `/` at the caret, opening their menus); indent and outdent act like Tab and Shift-Tab. Pressing a button keeps the focus and the keyboard open. The bottom bar is hidden while the toolbar shows. The `/` and `[[` popups are placed above the toolbar.
+On the phone layout, while a block is being edited, a toolbar sits above the keyboard with `.` `o` `-` `<` `x` `!` `=` `[[` `/`, indent and outdent. A symbol button sets that signifier on the block (or inserts `[[`, `/` at the caret, opening their menus); indent and outdent act like Tab and Shift-Tab. Pressing a button keeps the focus and the keyboard open. The toolbar sits on top of the bottom bar. The `/` and `[[` popups are placed above the toolbar.
 
 ## Acceptance criteria
 

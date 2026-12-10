@@ -1,5 +1,6 @@
 import Alpine from '../vendor/alpine.esm.js';
 import { registerServiceWorker } from './pwa.js';
+import { installToolbar, phoneSettings, requestPersist } from './phone.js';
 import { journalApp } from './app.js';
 import { journalFeed } from './feed.js';
 import { toastHost } from './toast.js';
@@ -33,6 +34,7 @@ Alpine.data('journalApp', journalApp);
 Alpine.data('toastHost', toastHost);
 Alpine.data('journalFeed', journalFeed);
 Alpine.data('shell', shell);
+Alpine.data('phoneSettings', phoneSettings);
 Alpine.data('tasksScreen', tasksScreen);
 Alpine.data('settingsScreen', settingsScreen);
 Alpine.data('pageScreen', pageScreen);
@@ -72,6 +74,8 @@ if (shown === 'app') {
     allRecords().then(buildSearch, () => {});
     watchIdle();
     startNotifier();
+    installToolbar();
+    requestPersist();
     if (!await getMeta('rotated')) startTabs({ deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] });
 }
 registerServiceWorker();

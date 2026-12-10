@@ -15,8 +15,9 @@ The Android phone works as a capture device and a second node. Spec: [slices.md 
 
 - Android only (Chrome). iPhone is not supported; iOS specifics are out of scope.
 - The keyboard is handled with `interactive-widget=resizes-content` in the viewport meta, so fixed elements at the bottom sit above the keyboard.
-- The symbol toolbar shows only on the phone layout (bottom bar), while a block is being edited. It replaces the bottom bar while shown.
-- Android Chrome refuses `new Notification()`; notifications go through the service worker registration (`showNotification`), with the constructor as the fallback on desktop.
+- The symbol toolbar shows only on the phone layout (bottom bar), while a block is being edited. It sits on top of the bottom bar, which stays usable.
+- Android Chrome refuses `new Notification()`; when the constructor throws, notifications go through the service worker registration (`showNotification`).
+- Navigation items and the main buttons get Heroicons outline icons, the same set as `~/diary`, from one SVG sprite in `index.html`.
 - The Settings wording about phone notifications already shipped in slice 16.
 
 ## Depends on slices

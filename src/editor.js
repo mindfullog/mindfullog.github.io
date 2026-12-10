@@ -232,10 +232,12 @@ export function placePopup({ caret, boxWidth, boxHeight, room, above, count }) {
     return { left, bottom: boxHeight - caret.top + POPUP_GAP, width };
 }
 
-// Space the navigation takes from the bottom of the visible area: its height on a phone, nothing when it is a sidebar.
+// Space the navigation and the symbol toolbar take from the bottom of the visible area: nothing when the navigation is a sidebar.
 function navReserve() {
     const nav = document.querySelector('.app-nav');
-    return nav && nav.offsetWidth === document.documentElement.clientWidth ? nav.offsetHeight : 0;
+    const toolbar = document.querySelector('[data-phone-toolbar]');
+    const navHeight = nav && nav.offsetWidth === document.documentElement.clientWidth ? nav.offsetHeight : 0;
+    return navHeight + (toolbar && !toolbar.hidden ? toolbar.offsetHeight : 0);
 }
 
 export function caretPlacement(textarea, caret, count) {
