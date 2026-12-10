@@ -16,6 +16,7 @@ import { devicesScreen, rotatedNotice } from './devices.js';
 import { listenForWipe } from './rotation.js';
 import { palette } from './palette.js';
 import { allRecords, getFixed, getMeta, getDeviceId } from './store.js';
+import { startNotifier } from './notify.js';
 import { syncedIndicator } from './synced-indicator.js';
 import { startTabs } from './sync.js';
 import { accountScreen } from './account.js';
@@ -66,6 +67,7 @@ Alpine.start();
 if (shown === 'app') {
     allRecords().then(buildSearch, () => {});
     watchIdle();
+    startNotifier();
     if (!await getMeta('rotated')) startTabs({ deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] });
 }
 registerServiceWorker();

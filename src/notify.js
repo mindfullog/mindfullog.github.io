@@ -1,5 +1,5 @@
-import { getMeta, setMeta } from './store.js';
-import { notifySettings, canNotify } from './notifications.js';
+import { allRecords, getMeta, setMeta } from './store.js';
+import { notifySettings, canNotify, dueSummary } from './notifications.js';
 
 export async function loadNotifySettings() {
     try {
@@ -33,4 +33,27 @@ export async function notify({ title, body, tag }) {
     } catch {
         return false;
     }
+}
+
+const SUMMARY_GAP = 30 * 60_000;
+
+// What is due today and soon, at most once per 30 minutes on this device.
+async function summarise() {
+    try {
+        const now = Date.now();
+        if (now - ((await getMeta('lastSummary')) ?? 0) < SUMMARY_GAP) return;
+        if (!canNotify(await loadNotifySettings(), permission())) return;
+        const summary = dueSummary(await allRecords(), new Date(now));
+        if (!summary) return;
+        await setMeta('lastSummary', now);
+        await notify({ ...summary, tag: 'summary' });
+    } catch {}
+}
+
+// Runs once the app is open and unlocked: a summary now and whenever the app comes back to the foreground.
+export function startNotifier() {
+    summarise();
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) summarise();
+    });
 }
