@@ -4,6 +4,8 @@ import { allRecords, getDeviceId, getMeta, setMeta } from './store.js';
 import { parseRelays, applyRemote } from './sync.js';
 import { loadTimerSettings } from './timer-blocks.js';
 import { TIMER_DEFAULTS } from './timers.js';
+import { NOTIFY_DEFAULTS } from './notifications.js';
+import { loadNotifySettings, saveNotifySettings, requestPermission } from './notify.js';
 import { TIMEOUTS, idleTimeout, setIdleTimeout, passphraseProblem, changePassphrase, resetNode } from './vault.js';
 
 const pad = n => String(n).padStart(2, '0');
@@ -45,6 +47,8 @@ export function settingsScreen() {
         errors: [],
         message: '',
         timers: { ...TIMER_DEFAULTS },
+        notifications: { ...NOTIFY_DEFAULTS },
+        notifyDenied: false,
         timeouts: TIMEOUTS,
         idleTimeout: 0,
         relays: '',
@@ -61,6 +65,7 @@ export function settingsScreen() {
                 sessionStorage.removeItem('mfl-imported');
             } catch {}
             this.timers = await loadTimerSettings();
+            this.notifications = await loadNotifySettings();
             this.idleTimeout = await idleTimeout();
             this.relays = ((await getMeta('relays')) ?? []).join('\n');
         },
@@ -93,6 +98,20 @@ export function settingsScreen() {
             this.timers = timers;
             try { await setMeta('timers', timers); } catch {}
             window.dispatchEvent(new CustomEvent('timer-settings', { detail: timers }));
+        },
+
+        // Permission is asked only when the toggle goes on; a refusal turns it back off.
+        async toggleNotifications() {
+            this.notifyDenied = false;
+            if (this.notifications.enabled && await requestPermission() !== 'granted') {
+                this.notifications.enabled = false;
+                this.notifyDenied = true;
+            }
+            await this.saveNotifications();
+        },
+
+        async saveNotifications() {
+            this.notifications = await saveNotifySettings(this.notifications);
         },
 
         async saveRelays() {
