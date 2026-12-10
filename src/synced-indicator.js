@@ -18,6 +18,7 @@ export function syncedIndicator() {
         init() {
             window.addEventListener('mindfullog:synced', async ({ detail }) => {
                 await record(detail.deviceId);
+                window.dispatchEvent(new CustomEvent('mindfullog:last-synced'));
                 this.refresh();
             });
             window.addEventListener('focus', () => this.refresh());
