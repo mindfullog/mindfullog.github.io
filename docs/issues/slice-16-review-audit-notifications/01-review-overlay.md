@@ -1,7 +1,7 @@
 # 01 — Review overlay
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ Slice 16 README.
 
 ## Acceptance criteria
 
-- [ ] A signifier changed by typing sets `stateAt`, as other signifier changes do.
-- [ ] A pure `reviewStats(records, { from, to, today })` gives every count above.
-- [ ] The palette offers "Review week" / "Review month" for `/review week|month`; choosing it opens the overlay.
-- [ ] Unit tests; `npm test` passes.
+- [x] A signifier changed by typing sets `stateAt`, as other signifier changes do.
+- [x] A pure `reviewStats(records, { from, to, today })` gives every count above.
+- [x] The palette offers "Review week" / "Review month" for `/review week|month`; choosing it opens the overlay.
+- [x] Unit tests; `npm test` passes.
 
 ## Blocked by
 

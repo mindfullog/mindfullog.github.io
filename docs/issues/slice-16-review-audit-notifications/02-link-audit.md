@@ -1,7 +1,7 @@
 # 02 — Link audit
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Slice 16 README.
 
 ## Acceptance criteria
 
-- [ ] A pure `linkAudit(records)` gives `{ orphans, emptyLinks, suggestions }`. Journal, month and future pages are not orphans.
-- [ ] The overlay lists all three, with an empty state for each.
-- [ ] Unit tests; `npm test` passes.
+- [x] A pure `linkAudit(records)` gives `{ orphans, emptyLinks, suggestions }`. Journal, month and future pages are not orphans.
+- [x] The overlay lists all three, with an empty state for each.
+- [x] Unit tests; `npm test` passes.
 
 ## Blocked by
 
