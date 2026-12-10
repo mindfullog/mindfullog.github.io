@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { addDevice, newNode, pair, peerGone } from './helpers.js';
+import { addDevice, newNode, pair, peerGone, ONLINE } from './helpers.js';
 
 test.setTimeout(420_000);
 
@@ -59,7 +59,7 @@ test('slice 14 demo: remove an online device, strand and re-pair another, remove
 
     // 3. A is in the new room. C comes back, is told to pair again, keeps its data, and its edit merges.
     expect(await epoch(a)).toBe(1);
-    await setRelays(c, [process.env.RELAY_URL]);
+    await setRelays(c, ONLINE);
     await c.reload();
     await expect(c.getByTestId('rotated-notice')).toContainText(ROTATED, { timeout: 60_000 });
     expect(await blockTexts(c)).toContain('written offline on C');
@@ -80,7 +80,7 @@ test('slice 14 demo: remove an online device, strand and re-pair another, remove
     await peerGone(a, c);
     await remove(a, 'C');
     await expect(c.getByTestId('removed-message')).toHaveCount(0);
-    await setRelays(c, [process.env.RELAY_URL]);
+    await setRelays(c, ONLINE);
     await c.reload();
     await expect(c.getByTestId('removed-message')).toHaveText(REMOVED, { timeout: 60_000 });
 });

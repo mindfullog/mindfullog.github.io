@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { addDevice, newNode, pair, peerGone } from './helpers.js';
+import { addDevice, newNode, pair, peerGone, ONLINE } from './helpers.js';
 
 test.setTimeout(240_000);
 
@@ -38,7 +38,7 @@ test('slice 14 old room: a node left behind is told to pair again, keeps its dat
     await expect(page.getByTestId('rotate-missed')).toContainText('Second', { timeout: 30_000 });
     expect(await epoch(page)).toBe(1);
 
-    await setRelays(left, [process.env.RELAY_URL]);
+    await setRelays(left, ONLINE);
     await left.reload();
     await expect(left.getByTestId('rotated-notice')).toContainText("This account's key was rotated. Pair again to continue.", { timeout: 60_000 });
     expect(await blockTexts(left)).toContain('written offline on the left-behind node');

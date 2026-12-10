@@ -31,7 +31,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | — | **MVP cut-over**: stop using `~/diary` on this computer | 01–11 | — |
 | 12 | Vault | 04 | done |
 | 13 | Pairing and sync | 12 | planned |
-| 14 | Device management | 13 | planned |
+| 14 | Device management | 13 | done |
 | 15 | Contacts and vCard | 05 | planned |
 | 16 | Review, audit and notifications | 10, 11 | planned |
 | 17 | Phone | 13 | planned |
@@ -315,7 +315,7 @@ Slices 01–11 are done. Daily use on this computer moves to mindfullog, and `~/
 
 ## 14 — Device management
 
-- **Status**: planned
+- **Status**: done ([issues](issues/slice-14-device-management/)). Verified 2026-12-10 on https://mindfullog.github.io over public relays: all 12 slice 14 e2e tests incl. the three-profile demo (steps 1–4).
 - **Goal**: Remove a lost device.
 - **Scope**:
   - Devices page: list and rename.

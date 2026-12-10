@@ -147,3 +147,6 @@ export async function peerGone(page, other) {
     const deviceId = await other.evaluate(async () => (await import('/src/store.js')).getDeviceId());
     await expect.poll(() => page.evaluate(async () => (await import('/src/sync.js')).connectedDeviceIds()), { timeout: 60_000 }).not.toContain(deviceId);
 }
+
+// The local test relay, or the default public relays when the tests run against the deployed site.
+export const ONLINE = process.env.RELAY_URL ? [process.env.RELAY_URL] : [];
