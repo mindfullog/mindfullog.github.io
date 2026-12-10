@@ -1,7 +1,7 @@
 # 04 — Sync room
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ A node with an account joins the sync room for its epoch. On peer join it sends 
 
 ## Acceptance criteria
 
-- [ ] Two nodes with the same account converge after joining, in both directions.
-- [ ] An edit on one node appears on the other within seconds.
-- [ ] Concurrent text edits of one block give the same conflict block on both nodes.
-- [ ] Records received are forwarded to other peers via normal broadcast.
+- [x] Two nodes with the same account converge after joining, in both directions.
+- [x] An edit on one node appears on the other within seconds.
+- [x] Concurrent text edits of one block give the same conflict block on both nodes.
+- [x] Records received are forwarded to other peers via normal broadcast.
 
 ## Blocked by
 
