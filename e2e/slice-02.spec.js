@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { today, texts, depths, reload, build, blockNamed, drag, textStart, undo, redo, seedDay, storedTexts, day, expandDay } from './helpers.js';
 
 test('slice 02 demo: outline, move, drag, delete, undo, redo, multi-line markdown, reload', async ({ page }) => {

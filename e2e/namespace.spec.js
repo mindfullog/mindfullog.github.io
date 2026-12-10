@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 const storedPage = (page, id) => page.evaluate(async id => {
     const { getRecord } = await import('/src/store.js');

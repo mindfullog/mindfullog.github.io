@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { day, seedDay, storedTexts } from './helpers.js';
 
 const TODAY = new Date(2026, 5, 15, 10, 0);

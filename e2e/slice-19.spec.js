@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { seedDay, storedTexts } from './helpers.js';
 
 // Monday 2026-12-07, so Wednesday is 2026-12-09 and the week runs Sunday 6 to Saturday 12. The dentist is written on

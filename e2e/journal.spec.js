@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { today, texts, reload } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
@@ -85,7 +85,7 @@ test('a new page is stamped after the newest record it finds', async ({ page }) 
     const future = `${String(Date.now() + 86400000).padStart(13, '0')}-0000-other`;
     await page.evaluate(async ([pageId, future]) => {
         const store = await import('/src/store.js');
-        await new Promise(resolve => { indexedDB.deleteDatabase('mindfullog').onsuccess = resolve; });
+        await new Promise(resolve => { indexedDB.open('mindfullog').onsuccess = event => { const transaction = event.target.result.transaction('records', 'readwrite'); transaction.objectStore('records').clear(); transaction.oncomplete = resolve; }; });
         await store.putRecord({ id: 'B1', type: 'block', hlc: future, base: null, deleted: false, data: { pageId, parentId: null, order: 'b', text: 'x', createdAt: 'x' } });
     }, [`page:${title}`, future]);
     await page.reload();

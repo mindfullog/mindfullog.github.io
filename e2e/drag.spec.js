@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { texts, depths, reload, build, drag, textStart } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {

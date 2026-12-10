@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { today } from './helpers.js';
 
 const dialog = page => page.getByRole('dialog', { name: 'Search' });

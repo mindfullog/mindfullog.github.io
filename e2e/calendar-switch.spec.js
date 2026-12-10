@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 const goTo = (page, hash) => page.evaluate(hash => { location.hash = hash; }, hash);
 

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { seedDay, storedTexts } from './helpers.js';
 
 // Monday 2027-03-15, so the week runs Sunday 14 to Saturday 20. The blocks are written on Sunday 2027-03-14, so "fri" is 2027-03-19.

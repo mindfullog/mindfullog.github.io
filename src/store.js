@@ -1,17 +1,25 @@
 import { validate } from './records.js';
+import { encryptRecord, decryptRecord } from './crypto.js';
 
 let opened;
+let dek;
 
 function open() {
     if (opened) return opened;
     const attempt = new Promise((resolve, reject) => {
-        const request = indexedDB.open('mindfullog', 1);
-        request.onupgradeneeded = () => {
+        const request = indexedDB.open('mindfullog', 2);
+        request.onupgradeneeded = event => {
             const db = request.result;
-            db.createObjectStore('records', { keyPath: 'id' }).createIndex('type', 'type');
-            const meta = db.createObjectStore('meta');
-            const bytes = crypto.getRandomValues(new Uint8Array(16));
-            meta.put(Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join(''), 'deviceId');
+            if (event.oldVersion < 1) {
+                db.createObjectStore('records', { keyPath: 'id' }).createIndex('type', 'type');
+                const meta = db.createObjectStore('meta');
+                const bytes = crypto.getRandomValues(new Uint8Array(16));
+                meta.put(Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join(''), 'deviceId');
+            }
+            if (event.oldVersion < 2) {
+                db.createObjectStore('vault');
+                db.createObjectStore('session');
+            }
         };
         request.onsuccess = () => {
             const db = request.result;
@@ -45,10 +53,11 @@ async function store(name, mode = 'readonly') {
 }
 
 // Resolves when the transaction commits, not when the request succeeds: only a commit is durable.
-async function write(name, put) {
+async function write(name, put, created = () => {}) {
     const db = await open();
     return new Promise((resolve, reject) => {
         const transaction = db.transaction(name, 'readwrite');
+        created();
         transaction.oncomplete = () => resolve();
         transaction.onerror = event => reject(event.target.error);
         transaction.onabort = () => reject(transaction.error ?? new DOMException('Transaction aborted', 'AbortError'));
@@ -56,14 +65,89 @@ async function write(name, put) {
     });
 }
 
-export async function putRecord(record) {
+// The DEK of the open session (SPEC §5.2). Without one the node is locked and records can't be read or written.
+async function key() {
+    if (!dek) {
+        const session = await getFixed('session');
+        if (!session) throw new Error('Locked');
+        dek = session.dek;
+    }
+    return dek;
+}
+
+// At rest a record is { id, type, hlc, iv, ct }; only id, type and hlc stay in plaintext (SPEC §4.3).
+async function seal(record, withKey) {
     validate(record);
-    const { id, type, hlc, base, deleted, data } = record;
-    return write('records', records => records.put({ id, type, hlc, base, deleted, data }));
+    const { id, type, hlc } = record;
+    return { id, type, hlc, ...await encryptRecord(withKey ?? await key(), record) };
+}
+
+async function unseal(row) {
+    if (!row?.ct) return row;
+    const { id, type, hlc } = row;
+    return { id, type, hlc, ...await decryptRecord(await key(), row) };
+}
+
+// Encryption is async, so a write's transaction would start after a read issued just after it. Reads wait until every
+// record write already under way has created its transaction; IndexedDB then runs them in order.
+const writing = new Set();
+
+async function writeRecords(records) {
+    let created;
+    const gate = new Promise(resolve => { created = () => { writing.delete(gate); resolve(); }; });
+    writing.add(gate);
+    try {
+        const sealed = await Promise.all(records.map(record => seal(record)));
+        return await write('records', store => sealed.forEach(row => store.put(row)), created);
+    } finally {
+        created();
+    }
+}
+
+const written = () => Promise.all(writing);
+
+export function putRecord(record) {
+    return writeRecords([record]);
 }
 
 export async function getRecord(id) {
-    return wrap((await store('records')).get(id));
+    await written();
+    return unseal(await wrap((await store('records')).get(id)));
+}
+
+// The fixed-key stores `vault` and `session`. Writing undefined deletes the value.
+export async function getFixed(name) {
+    return wrap((await store(name)).get(name));
+}
+
+export async function setFixed(name, value) {
+    if (name === 'session') dek = value?.dek;
+    return write(name, fixed => value === undefined ? fixed.delete(name) : fixed.put(value, name));
+}
+
+// First passphrase: stores the vault and the session and encrypts every plaintext record, all in one transaction.
+export async function createVault(vault, session) {
+    const rows = await wrap((await store('records')).getAll());
+    const sealed = await Promise.all(rows.map(row => row.ct ? row : seal(row, session.dek)));
+    const db = await open();
+    await new Promise((resolve, reject) => {
+        const transaction = db.transaction(['vault', 'session', 'records'], 'readwrite');
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = event => reject(event.target.error);
+        transaction.onabort = () => reject(transaction.error ?? new DOMException('Transaction aborted', 'AbortError'));
+        transaction.objectStore('vault').put(vault, 'vault');
+        transaction.objectStore('session').put(session, 'session');
+        const records = transaction.objectStore('records');
+        sealed.forEach(row => records.put(row));
+    });
+    dek = session.dek;
+}
+
+export async function deleteDatabase() {
+    (await open()).close();
+    opened = undefined;
+    dek = undefined;
+    return wrap(indexedDB.deleteDatabase('mindfullog'));
 }
 
 export async function getMeta(key) {
@@ -79,8 +163,9 @@ export function getDeviceId() {
 }
 
 export async function allRecords(type) {
+    await written();
     const records = await store('records');
-    return wrap(type === undefined ? records.getAll() : records.index('type').getAll(type));
+    return Promise.all((await wrap(type === undefined ? records.getAll() : records.index('type').getAll(type))).map(unseal));
 }
 
 // Titles of journal pages before the given date that have at least one live block.
@@ -98,7 +183,6 @@ export async function blocksOfPage(pageId) {
 }
 
 // Writes every record in one transaction: either all of them are stored or none is.
-export async function putRecords(records) {
-    records.forEach(validate);
-    return write('records', store => records.forEach(record => store.put(record)));
+export function putRecords(records) {
+    return writeRecords(records);
 }

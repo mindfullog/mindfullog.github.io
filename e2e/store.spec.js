@@ -1,9 +1,19 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, setUpVault } from './fixtures.js';
 
 const HLC = (n, device = 'dev1') => `${String(1700000000000 + n).padStart(13, '0')}-0000-${device}`;
 
+// Records are encrypted with the session's DEK (slice 12): open the app once to set up the vault.
 test.beforeEach(async ({ page }) => {
+    await page.goto('/');
     await page.goto('/src/hlc.js');
+    await page.evaluate(() => new Promise(resolve => {
+        indexedDB.open('mindfullog').onsuccess = event => {
+            const db = event.target.result;
+            const transaction = db.transaction('records', 'readwrite');
+            transaction.objectStore('records').clear();
+            transaction.oncomplete = () => { db.close(); resolve(); };
+        };
+    }));
 });
 
 test('putRecord stores the full envelope and getRecord returns it', async ({ page }) => {
@@ -121,6 +131,7 @@ test('each node gets a different deviceId', async ({ page, browser }) => {
     const other = await browser.newContext();
     const otherPage = await other.newPage();
     await otherPage.goto('/');
+    await setUpVault(otherPage);
     const theirs = await otherPage.evaluate(async () => (await import('/src/store.js')).getDeviceId());
     await other.close();
     expect(theirs).not.toBe(mine);
@@ -180,7 +191,7 @@ test('setMeta rejects if its transaction aborts', async ({ page }) => {
 test('a failed open is not cached, so a later call can succeed', async ({ page }) => {
     const result = await page.evaluate(async () => {
         await new Promise((resolve, reject) => {
-            const request = indexedDB.open('mindfullog', 2);
+            const request = indexedDB.open('mindfullog', 3);
             request.onsuccess = () => { request.result.close(); resolve(); };
             request.onerror = () => reject(request.error);
         });
@@ -197,7 +208,7 @@ test('a version change from elsewhere closes the connection instead of blocking,
         const store = await import('/src/store.js');
         await store.getRecord('a');
         const upgraded = await new Promise(resolve => {
-            const request = indexedDB.open('mindfullog', 2);
+            const request = indexedDB.open('mindfullog', 3);
             request.onblocked = () => resolve('blocked');
             request.onsuccess = () => { request.result.close(); resolve('upgraded'); };
         });

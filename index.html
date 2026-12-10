@@ -13,7 +13,32 @@
     <script type="module" src="src/main.js"></script>
 </head>
 <body>
-    <div class="desk:pl-56" x-data="shell">
+    <main class="app-main max-w-md" data-vault-screen data-testid="vault-screen" x-cloak>
+        <h1 class="mb-2 text-2xl font-bold" x-text="mode === 'setup' ? 'Set a passphrase' : 'Unlock Mindful Log'"></h1>
+        <p class="mb-4 text-muted" x-show="mode === 'setup'">Your journal is encrypted on this device with this passphrase. If you forget it, the only way back is to reset this node, which deletes its data.</p>
+        <form class="grid gap-2" @submit.prevent="submit()">
+            <label for="vault-passphrase">Passphrase</label>
+            <input id="vault-passphrase" type="password" autocomplete="current-password" class="rounded-ctl border px-2 py-1" data-testid="vault-passphrase" x-model="passphrase" x-init="$el.focus()" required>
+            <template x-if="mode === 'setup'">
+                <div class="grid gap-2">
+                    <p class="text-sm text-muted" data-testid="vault-strength" x-text="`Strength: ${strength}`"></p>
+                    <label for="vault-confirm">Confirm passphrase</label>
+                    <input id="vault-confirm" type="password" autocomplete="new-password" class="rounded-ctl border px-2 py-1" data-testid="vault-confirm" x-model="confirmation">
+                </div>
+            </template>
+            <p class="text-danger" role="alert" data-testid="vault-error" x-show="error" x-text="error"></p>
+            <button type="submit" class="rounded-ctl border px-3 py-1" data-testid="vault-submit" :disabled="busy" x-text="mode === 'setup' ? 'Set passphrase' : 'Unlock'"></button>
+        </form>
+        <section class="mt-8" x-show="mode === 'locked'">
+            <button type="button" class="text-sm underline" data-testid="vault-forgot" @click="resetting = !resetting">Forgot your passphrase?</button>
+            <div class="mt-2 grid gap-2" x-show="resetting">
+                <p class="text-sm text-muted">Reset node deletes everything on this device. Type <code>reset</code> to confirm.</p>
+                <input type="text" class="rounded-ctl border px-2 py-1" data-testid="reset-confirm" x-model="resetWord" aria-label="Type reset to confirm">
+                <button type="button" class="rounded-ctl border px-3 py-1 text-danger" data-testid="reset-node" :disabled="resetWord !== 'reset'" @click="reset()">Reset node</button>
+            </div>
+        </section>
+    </main>
+    <div class="desk:pl-56" x-data="shell" data-vault-gated>
         <nav class="app-nav" aria-label="Main">
             <span class="app-name">Mindful Log</span>
             <ul class="app-nav-list">
@@ -24,6 +49,7 @@
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'habits' }" href="#/habits" :aria-current="screen === 'habits' ? 'page' : null">Habits</a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'settings' }" href="#/settings" :aria-current="screen === 'settings' ? 'page' : null">Settings</a></li>
             </ul>
+            <button type="button" class="nav-item" data-testid="log-out" @click="$logOut()">Log out</button>
         </nav>
         <div x-data="journalFeed" x-show="screen === 'journal'">
             <main class="app-main" @page-ready="start()">
@@ -694,6 +720,31 @@
                     <input id="timer-auto" type="checkbox" class="h-5 w-5 justify-self-start" data-testid="timer-setting-autoStart" x-model="timers.autoStart" @change="saveTimers()">
                 </div>
             </section>
+            <section class="mb-6" aria-labelledby="security-heading" data-testid="security-settings">
+                <h2 id="security-heading" class="mb-2 text-lg font-bold">Security</h2>
+                <div class="grid max-w-sm grid-cols-[1fr_8rem] items-center gap-2">
+                    <label for="idle-timeout">Lock after idle</label>
+                    <select id="idle-timeout" class="rounded-ctl border px-2 py-1" data-testid="idle-timeout" x-model.number="idleTimeout" @change="saveIdleTimeout()">
+                        <template x-for="[label, ms] in timeouts" :key="ms">
+                            <option :value="ms" x-text="label" :selected="ms === idleTimeout"></option>
+                        </template>
+                    </select>
+                </div>
+                <form class="mt-4 grid max-w-sm gap-2" @submit.prevent="changePassphrase()">
+                    <h3 class="font-bold">Change passphrase</h3>
+                    <input type="password" autocomplete="current-password" class="rounded-ctl border px-2 py-1" placeholder="Current passphrase" aria-label="Current passphrase" data-testid="current-passphrase" x-model="current">
+                    <input type="password" autocomplete="new-password" class="rounded-ctl border px-2 py-1" placeholder="New passphrase" aria-label="New passphrase" data-testid="new-passphrase" x-model="next">
+                    <input type="password" autocomplete="new-password" class="rounded-ctl border px-2 py-1" placeholder="Confirm new passphrase" aria-label="Confirm new passphrase" data-testid="new-passphrase-confirm" x-model="nextConfirm">
+                    <button type="submit" class="justify-self-start rounded-ctl border px-3 py-1" data-testid="change-passphrase" :disabled="busy">Change passphrase</button>
+                    <p aria-live="polite" data-testid="passphrase-message" x-show="passphraseMessage" x-text="passphraseMessage"></p>
+                </form>
+                <div class="mt-4 grid max-w-sm gap-2">
+                    <h3 class="font-bold">Reset node</h3>
+                    <p class="text-sm text-muted">Deletes everything on this device. Type <code>reset</code> to confirm.</p>
+                    <input type="text" class="rounded-ctl border px-2 py-1" aria-label="Type reset to confirm" data-testid="reset-confirm" x-model="resetWord">
+                    <button type="button" class="justify-self-start rounded-ctl border px-3 py-1 text-danger" data-testid="reset-node" :disabled="resetWord !== 'reset'" @click="resetNode()">Reset node</button>
+                </div>
+            </section>
             <section aria-labelledby="data-heading">
                 <h2 id="data-heading" class="mb-2 text-lg font-bold">Data</h2>
                 <p class="mb-3 text-muted">Export every page as a zip of markdown outlines, or import one. An import that has any error writes nothing.</p>
@@ -718,7 +769,7 @@
             </section>
         </main>
     </div>
-    <div x-data="palette" @keydown.window="onKey($event)">
+    <div x-data="palette" @keydown.window="onKey($event)" data-vault-gated>
         <button type="button" class="palette-button" aria-label="Search" @click="show()">
             <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="M13 13l4 4"></path></svg>
         </button>

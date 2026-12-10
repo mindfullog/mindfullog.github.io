@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { today, depths, blockNamed, day, storedTexts } from './helpers.js';
 
 const toast = page => page.getByRole('status');
