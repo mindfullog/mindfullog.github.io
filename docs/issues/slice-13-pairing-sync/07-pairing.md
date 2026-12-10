@@ -1,7 +1,7 @@
 # 07 — Pairing
 
 Type: AFK
-**Status:** TODO
+**Status:** PARTIAL — a wrong code derives a different pairing room, so E never sees the attempt; E's code dies at expiry, not at the wrong attempt. A tampered MAC in the right room does kill the code.
 
 ## Parent
 
@@ -13,10 +13,10 @@ On an existing node, **Add device** shows a fresh code with a 5-minute countdown
 
 ## Acceptance criteria
 
-- [ ] Right code: N gets the account and all of E's pages.
+- [x] Right code: N gets the account and all of E's pages.
 - [ ] Wrong code: both sides fail, and E's code can no longer be used.
-- [ ] Expired code: E stops listening after 5 minutes; N fails.
-- [ ] The key bundle is never sent unencrypted, and MACs are compared with `crypto.subtle.verify`.
+- [x] Expired code: E stops listening after 5 minutes; N fails.
+- [x] The key bundle is never sent unencrypted, and MACs are compared with `crypto.subtle.verify`.
 
 ## Blocked by
 
