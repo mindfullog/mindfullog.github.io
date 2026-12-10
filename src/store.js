@@ -26,6 +26,7 @@ function open() {
             // Let another tab upgrade the schema instead of blocking it.
             db.onversionchange = () => {
                 db.close();
+                dek = undefined;
                 if (opened === attempt) opened = undefined;
             };
             navigator.storage?.persist?.();
@@ -125,22 +126,54 @@ export async function setFixed(name, value) {
     return write(name, fixed => value === undefined ? fixed.delete(name) : fixed.put(value, name));
 }
 
-// First passphrase: stores the vault and the session and encrypts every plaintext record, all in one transaction.
-export async function createVault(vault, session) {
-    const rows = await wrap((await store('records')).getAll());
-    const sealed = await Promise.all(rows.map(row => row.ct ? row : seal(row, session.dek)));
-    const db = await open();
-    await new Promise((resolve, reject) => {
-        const transaction = db.transaction(['vault', 'session', 'records'], 'readwrite');
-        transaction.oncomplete = () => resolve();
+function transact(names, run) {
+    return open().then(db => new Promise((resolve, reject) => {
+        const transaction = db.transaction(names, 'readwrite');
+        let result;
+        transaction.oncomplete = () => resolve(result);
         transaction.onerror = event => reject(event.target.error);
         transaction.onabort = () => reject(transaction.error ?? new DOMException('Transaction aborted', 'AbortError'));
-        transaction.objectStore('vault').put(vault, 'vault');
-        transaction.objectStore('session').put(session, 'session');
-        const records = transaction.objectStore('records');
-        sealed.forEach(row => records.put(row));
+        run(transaction, value => { result = value; });
+    }));
+}
+
+// First passphrase: stores the vault and the session and encrypts every plaintext record, all in one transaction.
+// Resolves false, writing nothing, when a vault already exists (another tab finished setup first): a second DEK would
+// make every record already sealed unreadable.
+export async function createVault(vault, session) {
+    if (await getFixed('vault')) return false;
+    const rows = await wrap((await store('records')).getAll());
+    const sealed = await Promise.all(rows.map(row => row.ct ? row : seal(row, session.dek)));
+    const created = await transact(['vault', 'session', 'records'], (transaction, done) => {
+        transaction.objectStore('vault').get('vault').onsuccess = event => {
+            if (event.target.result) return done(false);
+            transaction.objectStore('vault').put(vault, 'vault');
+            transaction.objectStore('session').put(session, 'session');
+            const records = transaction.objectStore('records');
+            sealed.forEach(row => records.put(row));
+            done(true);
+        };
     });
-    dek = session.dek;
+    if (created) dek = session.dek;
+    return created;
+}
+
+// Moves the session's lastActive to now, in one transaction, unless it is gone or older than `timeout`; an expired
+// session is deleted. Resolves whether the session is still open.
+export function refreshSession(now, timeout) {
+    return transact('session', (transaction, done) => {
+        const sessions = transaction.objectStore('session');
+        sessions.get('session').onsuccess = event => {
+            const session = event.target.result;
+            if (session && now - session.lastActive < timeout) {
+                sessions.put({ ...session, lastActive: now }, 'session');
+                return done(true);
+            }
+            if (session) sessions.delete('session');
+            dek = undefined;
+            done(false);
+        };
+    });
 }
 
 export async function deleteDatabase() {

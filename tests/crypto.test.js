@@ -30,6 +30,14 @@ test('each encryption uses a fresh IV', async () => {
     assert.deepEqual(await decryptRecord(dek, two), fields);
 });
 
+test('a ciphertext only decrypts under the id, type and hlc it was sealed with', async () => {
+    const dek = await newDek();
+    const sealed = { id: 'a', type: 'block', hlc: 'h1', ...await encryptRecord(dek, { id: 'a', type: 'block', hlc: 'h1', base: null, deleted: false, data: {} }) };
+    assert.deepEqual(await decryptRecord(dek, sealed), { base: null, deleted: false, data: {} });
+    await assert.rejects(decryptRecord(dek, { ...sealed, id: 'b' }));
+    await assert.rejects(decryptRecord(dek, { ...sealed, hlc: 'h2' }));
+});
+
 test('the unwrapped DEK is not extractable unless asked', async () => {
     const salt = newSalt();
     const wrapped = await wrapDek(await newDek(), 'correct horse battery', salt, ITER);

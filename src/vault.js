@@ -1,5 +1,9 @@
 import { ITERATIONS, newDek, newSalt, wrapDek, unwrapDek, nonExtractable } from './crypto.js';
-import { getFixed, setFixed, createVault, deleteDatabase, getMeta, setMeta } from './store.js';
+import { getFixed, setFixed, createVault, refreshSession, deleteDatabase, getMeta, setMeta } from './store.js';
+
+// Log out and Reset node end every open tab of this node, not only the one they were pressed in.
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('mindfullog-vault');
+if (channel) channel.onmessage = () => location.reload();
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -44,7 +48,7 @@ export async function setUp(passphrase) {
     const dek = await newDek();
     const salt = newSalt();
     const wrappedDek = await wrapDek(dek, passphrase, salt);
-    await createVault({ salt, iterations: ITERATIONS, wrappedDek, createdAt: Date.now() }, { dek: await nonExtractable(dek), lastActive: Date.now() });
+    return createVault({ salt, iterations: ITERATIONS, wrappedDek, createdAt: Date.now() }, { dek: await nonExtractable(dek), lastActive: Date.now() });
 }
 
 async function unwrap(passphrase, extractable) {
@@ -77,11 +81,16 @@ let ending = false;
 
 export async function logOut() {
     ending = true;
-    await setFixed('session', undefined);
-    location.reload();
+    try {
+        await setFixed('session', undefined);
+    } finally {
+        channel?.postMessage('ended');
+        location.reload();
+    }
 }
 
 export async function resetNode() {
+    channel?.postMessage('ended');
     await deleteDatabase();
     location.reload();
 }
@@ -92,9 +101,10 @@ let touched = 0;
 export async function touch(now = Date.now()) {
     if (now - touched < MINUTE) return;
     touched = now;
-    const session = await getFixed('session');
     // The click on Log out also counts as input: never write back a session that is being ended.
-    if (session && !ending) await setFixed('session', { ...session, lastActive: now });
+    if (ending) return;
+    // Input after the timeout must not revive the session: it is deleted and the lock screen shows.
+    if (!await refreshSession(now, await idleTimeout())) location.reload();
 }
 
 // Locks the open app once the session has expired or was ended in another tab.
@@ -134,6 +144,8 @@ export function vaultScreen(mode) {
                     return;
                 }
                 location.reload();
+            } catch (error) {
+                this.error = `Something went wrong: ${error.message ?? error}`;
             } finally {
                 this.busy = false;
             }

@@ -26,14 +26,18 @@ export async function unwrapDek(wrapped, passphrase, salt, iterations = ITERATIO
     return subtle.unwrapKey('raw', wrapped, await kek(passphrase, salt, iterations), 'AES-KW', 'AES-GCM', extractable, ['encrypt', 'decrypt']);
 }
 
-export async function encryptRecord(dek, { base, deleted, data }) {
+// The plaintext id, type and hlc are authenticated as additional data, so a ciphertext can't be moved to another row.
+const bound = ({ id, type, hlc }) => encoder.encode(JSON.stringify([id, type, hlc]));
+
+export async function encryptRecord(dek, record) {
+    const { base, deleted, data } = record;
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, dek, encoder.encode(JSON.stringify({ base, deleted, data }))));
+    const ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: bound(record) }, dek, encoder.encode(JSON.stringify({ base, deleted, data }))));
     return { iv, ct };
 }
 
-export async function decryptRecord(dek, { iv, ct }) {
-    return JSON.parse(new TextDecoder().decode(await subtle.decrypt({ name: 'AES-GCM', iv }, dek, ct)));
+export async function decryptRecord(dek, row) {
+    return JSON.parse(new TextDecoder().decode(await subtle.decrypt({ name: 'AES-GCM', iv: row.iv, additionalData: bound(row) }, dek, row.ct)));
 }
 
 // A copy of the DEK that can encrypt and decrypt but never be exported, for the session store.
