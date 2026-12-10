@@ -29,7 +29,7 @@ test('Enter makes a block, clicking edits it, Backspace on an empty block delete
     await expect(page.locator('textarea')).toHaveValue('three');
 
     for (let i = 0; i < 5; i++) await page.keyboard.press('Backspace');
-    expect(await texts(page)).toEqual(['one', 'two edited', '']);
+    expect(await texts(page)).toEqual(['one', 'two edited']);
     await page.keyboard.press('Backspace');
     expect(await texts(page)).toEqual(['one', 'two edited']);
     await expect(page.locator('textarea')).toHaveValue('two edited');
@@ -37,9 +37,9 @@ test('Enter makes a block, clicking edits it, Backspace on an empty block delete
     await expect(page.locator('textarea')).toHaveValue('two edited!');
 
     await reload(page);
-    await expect(page.getByTestId('block')).toHaveCount(2);
+    await expect(page.getByTestId('block')).toHaveCount(3);
     expect(await texts(page)).toEqual(['one', 'two edited!']);
-    await expect(page.locator('textarea')).toHaveCount(0);
+    await expect(page.locator('textarea')).toHaveValue('');
 });
 
 test('text typed just before a reload is kept', async ({ page }) => {
@@ -77,7 +77,7 @@ test('clearing a saved block and moving on deletes it, except when it is the onl
     await reload(page);
     const blocks = await page.evaluate(async () => (await import('/src/store.js')).allRecords('block'));
     expect(blocks.map(block => block.deleted).sort()).toEqual([false, true]);
-    expect(await texts(page)).toEqual(['']);
+    expect(await texts(page)).toEqual([]);
 });
 
 test('a new page is stamped after the newest record it finds', async ({ page }) => {

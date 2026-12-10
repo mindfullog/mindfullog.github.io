@@ -55,12 +55,15 @@ export function journalFeed() {
         async follow() {
             const { day } = parseRoute(location.hash);
             if (!observer || !day) return;
+            const visible = () => document.querySelector(`[data-testid=day][data-title="${day}"]`)?.offsetParent != null;
             while (loading) await pause(20);
             if (!this.days.some(shown => shown.title === day)) await this.loadMore(day);
             await this.$nextTick();
+            window.dispatchEvent(new CustomEvent('expand-day', { detail: day }));
+            await this.$nextTick();
             // Days above the target fill in after they are inserted, which pushes it down: scroll once they have, unless
             // the person has already scrolled.
-            if (await scrolledWhileWaiting(settled, 2000)) return;
+            if (await scrolledWhileWaiting(() => settled() && visible(), 2000)) return;
             document.querySelector(`[data-testid=day][data-title="${day}"]`)?.scrollIntoView();
         },
 

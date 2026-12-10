@@ -5,6 +5,7 @@ import { openFromEarlier, untypedRecent, migratePlan, signifierPlan, keepPlan, e
 import { blockEditor } from './block-editor.js';
 import { parse } from './signifiers.js';
 import { effectiveDate } from './dates.js';
+import { foldable } from './folds.js';
 import * as session from './session.js';
 
 // "Open from earlier" (SPEC §8.6) for the page `title`. On today's journal page: open tasks on earlier journal pages, plus
@@ -36,6 +37,7 @@ export function earlierPanel(title) {
 
     return {
         ...editor,
+        ...foldable('panel:earlier'),
         tasks: [],
         notes: [],
 

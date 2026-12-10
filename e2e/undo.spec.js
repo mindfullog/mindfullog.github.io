@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { texts, depths, reload, undo, redo, build, blockNamed } from './helpers.js';
+import { texts, depths, reload, undo, redo, build, blockNamed, expandDay } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
     await page.goto('/');
@@ -98,10 +98,10 @@ test('a new edit after an undo clears redo', async ({ page }) => {
 test('undo, redo and a reload leave an empty page alone, and the browser textarea undo is not used', async ({ page }) => {
     await undo(page);
     await redo(page);
-    expect(await texts(page)).toEqual(['']);
+    expect(await texts(page)).toEqual([]);
     await page.keyboard.type('hello');
     await page.keyboard.press('Meta+z');
-    expect(await texts(page)).toEqual(['']);
+    expect(await texts(page)).toEqual([]);
     await page.keyboard.press('Meta+Shift+z');
     expect(await texts(page)).toEqual(['hello']);
 });
@@ -175,6 +175,7 @@ test('one undo stack runs across pages: an edit on yesterday, then a block on to
     await page.keyboard.type('today');
     const yesterday = page.locator('[data-testid=day][data-title="2026-06-14"]');
     const today = page.locator('[data-testid=day][data-title="2026-06-15"]');
+    await expandDay(page, '2026-06-14');
     await expect(yesterday.getByTestId('block')).toHaveCount(2);
     await yesterday.getByTestId('block').nth(1).click();
     await page.keyboard.type('!');

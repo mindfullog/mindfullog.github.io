@@ -1,6 +1,6 @@
 # Every line is a block on a page; its kind comes from a BuJo signifier in the text
 
-Mindfullog has one main screen: today's journal page, edited as an outline in the style of Logseq. Every line the user writes is a `block` record `{ pageId, parentId, order, text }`, and nesting has no limit. Pages are journal days, months, `future/YYYY`, and named pages. Notes and collections are merged into named pages, with namespaces in place of folders.
+Mindful Log has one main screen: today's journal page, edited as an outline in the style of Logseq. Every line the user writes is a `block` record `{ pageId, parentId, order, text }`, and nesting has no limit. Pages are journal days, months, `future/YYYY`, and named pages. Notes and collections are merged into named pages, with namespaces in place of folders.
 
 What a block is comes from the start of its text, parsed every time it is read, never stored as a type:
 - the BuJo signifiers `-` note, `.` task, `x` done, `>` migrated, `<` scheduled, `~` cancelled, `o` event, `!` idea, `=` habit entry, and a `*` prefix for priority;

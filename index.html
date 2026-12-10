@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Mindfullog</title>
+    <title>Mindful Log</title>
     <link rel="icon" href="icons/icon-192.png">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#0a62d6">
@@ -15,7 +15,7 @@
 <body>
     <div class="desk:pl-56" x-data="shell">
         <nav class="app-nav" aria-label="Main">
-            <span class="app-name">Mindfullog</span>
+            <span class="app-name">Mindful Log</span>
             <ul class="app-nav-list">
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'journal' }" href="#/" :aria-current="screen === 'journal' ? 'page' : null">Journal</a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'tasks' }" href="#/tasks" :aria-current="screen === 'tasks' ? 'page' : null">Tasks</a></li>
@@ -32,26 +32,27 @@
                     <button type="button" @click="goToday()">Today</button>
                 </div>
                 <template x-for="day in days" :key="day.title">
-                    <section data-testid="day" :data-title="day.title" class="mb-8" x-data="journalApp(day)">
+                    <section data-testid="day" :data-title="day.title" class="mb-8" x-data="journalApp(day, { foldable: true })" @expand-day.window="if ($event.detail === heading.title) expandDay()">
                         <header class="mb-4">
                             <template x-if="isToday">
-                                <h1 class="text-2xl font-bold" x-text="heading.title"></h1>
+                                <h1 class="text-2xl font-bold"><button type="button" class="fold-toggle" data-testid="day-fold" :aria-expanded="!dayFolded" @click="toggleDay()"><span class="fold-chevron" :data-folded="dayFolded" aria-hidden="true"></span><span x-text="heading.title"></span></button></h1>
                             </template>
                             <template x-if="!isToday">
-                                <h2 class="text-2xl font-bold" x-text="heading.title"></h2>
+                                <h2 class="text-2xl font-bold"><button type="button" class="fold-toggle" data-testid="day-fold" :aria-expanded="!dayFolded" @click="toggleDay()"><span class="fold-chevron" :data-folded="dayFolded" aria-hidden="true"></span><span x-text="heading.title"></span></button></h2>
                             </template>
                             <p class="text-muted" data-testid="weekday" x-text="heading.weekday"></p>
                             <template x-if="saveError">
                                 <p class="mt-2 inline-block rounded-ctl bg-danger-soft px-2 py-1 text-sm text-danger" role="alert" data-testid="save-error">Not saved</p>
                             </template>
                         </header>
+                        <div x-show="!dayFolded">
                         <template x-if="isToday">
                             <section class="mb-4" aria-labelledby="earlier-heading" data-testid="open-from-earlier" x-data="earlierPanel(heading.title)" x-show="tasks.length + notes.length > 0" @focusout.window.debounce.100ms="load()" @hashchange.window="load()">
                                 <div class="mb-2 flex flex-wrap items-center gap-2">
-                                    <h2 id="earlier-heading" class="text-lg font-bold">Open from earlier</h2>
+                                    <h2 id="earlier-heading"><button type="button" class="fold-toggle text-lg font-bold" :aria-expanded="!folded" @click="toggleFold()"><span class="fold-chevron" :data-folded="folded" aria-hidden="true"></span>Open from earlier</button></h2>
                                     <button type="button" class="panel-action" data-testid="migrate-all" x-show="tasks.length > 1" @click="migrateAll()">Migrate all</button>
                                 </div>
-                                <ul>
+                                <ul x-show="!folded">
                                     <template x-for="item in tasks" :key="item.key">
                                         <li class="task-row" data-testid="earlier-task" :data-key="item.key">
                                             <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span></span>
@@ -91,8 +92,8 @@
                         </template>
                         <template x-if="isToday">
                             <section class="mb-4" aria-labelledby="scheduled-heading" data-testid="scheduled-here" x-data="scheduledHere(heading.title)" x-show="items.length > 0" @hashchange.window="load()">
-                                <h2 id="scheduled-heading" class="mb-2 text-lg font-bold">Scheduled here</h2>
-                                <ul>
+                                <h2 id="scheduled-heading" class="mb-2"><button type="button" class="fold-toggle text-lg font-bold" :aria-expanded="!folded" @click="toggleFold()"><span class="fold-chevron" :data-folded="folded" aria-hidden="true"></span>Scheduled here</button></h2>
+                                <ul x-show="!folded">
                                     <template x-for="item in items" :key="item.key">
                                         <li class="task-row" data-testid="scheduled" :data-key="item.key">
                                             <span class="outline-lead" aria-hidden="true">
@@ -171,7 +172,8 @@
                         </template>
                         <ul>
                             <template x-for="block in blocks" :key="block.key">
-                                <li class="block-row" data-testid="block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time" :data-sig="signifier(block.text)">
+                                <li class="block-row" data-testid="block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time" :data-sig="signifier(block.text)" x-show="!block.hidden">
+                                    <button type="button" class="block-fold" :class="{ 'block-fold-hidden': !block.hasChildren }" data-testid="block-fold" :aria-label="block.folded ? 'Expand' : 'Collapse'" :aria-expanded="!block.folded" :tabindex="block.hasChildren ? 0 : -1" @click="toggleBlock(block)"><span class="fold-chevron" :data-folded="block.folded" aria-hidden="true"></span></button>
                                     <span class="outline-lead" aria-hidden="true">
                                         <template x-for="level in block.depth" :key="level">
                                             <span class="outline-guide"></span>
@@ -253,6 +255,7 @@
                                 </li>
                             </template>
                         </ul>
+                        </div>
                     </section>
                 </template>
                 <div x-show="!exhausted" x-init="watch($el)" aria-hidden="true"></div>
@@ -393,10 +396,10 @@
             <template x-for="shown in (current ? [current] : [])" :key="shown.n">
                 <section class="mb-4" aria-labelledby="page-earlier-heading" data-testid="open-from-earlier" x-data="earlierPanel(shown.title)" x-show="tasks.length + notes.length > 0">
                     <div class="mb-2 flex flex-wrap items-center gap-2">
-                        <h2 id="page-earlier-heading" class="text-lg font-bold">Open from earlier</h2>
+                        <h2 id="page-earlier-heading"><button type="button" class="fold-toggle text-lg font-bold" :aria-expanded="!folded" @click="toggleFold()"><span class="fold-chevron" :data-folded="folded" aria-hidden="true"></span>Open from earlier</button></h2>
                         <button type="button" class="panel-action" data-testid="migrate-all" x-show="tasks.length > 1" @click="migrateAll()">Migrate all</button>
                     </div>
-                    <ul>
+                    <ul x-show="!folded">
                         <template x-for="item in tasks" :key="item.key">
                             <li class="task-row" data-testid="earlier-task" :data-key="item.key">
                                 <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span></span>
@@ -458,7 +461,8 @@
                     </header>
                     <ul>
                         <template x-for="block in blocks" :key="block.key">
-                            <li class="block-row" data-testid="page-block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time" :data-sig="signifier(block.text)">
+                            <li class="block-row" data-testid="page-block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time" :data-sig="signifier(block.text)" x-show="!block.hidden">
+                                <button type="button" class="block-fold" :class="{ 'block-fold-hidden': !block.hasChildren }" data-testid="block-fold" :aria-label="block.folded ? 'Expand' : 'Collapse'" :aria-expanded="!block.folded" :tabindex="block.hasChildren ? 0 : -1" @click="toggleBlock(block)"><span class="fold-chevron" :data-folded="block.folded" aria-hidden="true"></span></button>
                                 <span class="outline-lead" aria-hidden="true">
                                     <template x-for="level in block.depth" :key="level">
                                         <span class="outline-guide"></span>
@@ -551,8 +555,8 @@
             </template>
             <template x-for="shown in (current ? [current] : [])" :key="shown.n">
                 <section class="mt-8" aria-labelledby="page-scheduled-heading" data-testid="scheduled-here" x-data="scheduledHere(shown.title)" x-show="items.length > 0">
-                    <h2 id="page-scheduled-heading" class="mb-2 text-lg font-bold">Scheduled here</h2>
-                    <ul>
+                    <h2 id="page-scheduled-heading" class="mb-2"><button type="button" class="fold-toggle text-lg font-bold" :aria-expanded="!folded" @click="toggleFold()"><span class="fold-chevron" :data-folded="folded" aria-hidden="true"></span>Scheduled here</button></h2>
+                    <ul x-show="!folded">
                         <template x-for="item in items" :key="item.key">
                             <li class="task-row" data-testid="scheduled" :data-key="item.key">
                                 <span class="outline-lead" aria-hidden="true">

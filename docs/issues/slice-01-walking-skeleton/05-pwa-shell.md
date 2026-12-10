@@ -9,7 +9,7 @@ Slice 01 README. Reference: SPEC §10.
 
 ## What to build
 
-- `manifest.webmanifest`: name and short name Mindfullog, `start_url: "./"`, `scope: "./"`, `display: "standalone"`, theme and background colours from the Tailwind tokens, icons 192 and 512 (simple generated PNGs in `icons/`, plus a maskable one).
+- `manifest.webmanifest`: name and short name Mindful Log, `start_url: "./"`, `scope: "./"`, `display: "standalone"`, theme and background colours from the Tailwind tokens, icons 192 and 512 (simple generated PNGs in `icons/`, plus a maskable one).
 - `sw.js` at the repo root (a service worker's scope is its own directory):
   - Cache name includes an app version string (`const VERSION = '...'`); a test fails if the precache list misses any file the app loads (`index.html`, `src/*.js`, `vendor/*`, manifest, icons).
   - Install precaches the shell with `cache: 'reload'`. Fetch: cache-first for precached same-origin files, `index.html` for navigations, nothing else intercepted.

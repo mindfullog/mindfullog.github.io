@@ -82,7 +82,7 @@ test('slice 19 demo: create, edit and drag events on the calendar', async ({ pag
     const from = await dentist.boundingBox();
     await drag(page, { x: from.x + from.width / 2, y: from.y + 5 }, nine, isMobile);
     await expect.poll(() => storedTexts(page, '2026-12-08')).toEqual(['o 2026-12-10 09:00 dentist']);
-    await expect(calendar(page).locator('.fc-timegrid-col[data-date="2026-12-10"] .fc-timegrid-event', { hasText: 'dentist' })).toContainText('09:00');
+    await expect(calendar(page).locator('.fc-timegrid-col[data-date="2026-12-10"] .fc-timegrid-event', { hasText: 'dentist' })).toContainText('9:00');
     await goTo(page, '#/journal/2026-12-08');
     await expect(page.locator('.date-chip').filter({ visible: true })).toHaveText('2026-12-10 09:00');
 

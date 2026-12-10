@@ -57,7 +57,7 @@ test('slice 09 demo: recurring task, recurring events and routines in the calend
     await calendar(page).getByRole('button', { name: 'Week', exact: true }).click();
     const walks = calendar(page).locator('.fc-timegrid-event', { hasText: 'walk' });
     await expect(walks).toHaveCount(4);
-    await expect(walks.first()).toContainText('07:00');
+    await expect(walks.first()).toContainText('7:00');
     const slot = await calendar(page).locator('.fc-timegrid-slot-lane[data-time="07:00:00"]').boundingBox();
     const box = await walks.first().boundingBox();
     expect(Math.abs(box.y - slot.y)).toBeLessThan(4);

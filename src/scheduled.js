@@ -3,6 +3,7 @@ import { scheduledOn, futureLog } from './views.js';
 import { titleHref, pageHref } from './route.js';
 import { focusAfterDelete } from './editor.js';
 import { blockEditor } from './block-editor.js';
+import { foldable } from './folds.js';
 import * as session from './session.js';
 
 // "Scheduled here": the blocks of other pages dated on the page `title`, edited with the same block editor as the Journal.
@@ -18,6 +19,7 @@ export function scheduledHere(title, { year = null } = {}) {
 
     return {
         ...blockEditor(),
+        ...foldable('panel:scheduled'),
         items: [],
 
         init() {

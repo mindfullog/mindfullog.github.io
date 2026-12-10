@@ -1,4 +1,4 @@
-# Mindfullog — Slices
+# Mindful Log — Slices
 
 These are the vertical slices, in build order. Each slice can be tested end to end on the deployed site and ends in a working app that you can use every day. Issues are created only when a slice is marked `ready`, in `docs/issues/slice-NN-<name>/`.
 

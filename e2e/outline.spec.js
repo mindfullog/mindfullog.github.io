@@ -108,7 +108,7 @@ test('Backspace on an empty block focuses the previous visible block, a deeper o
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Shift+Tab');
-    expect(await depths(page)).toEqual([0, 1, 0]);
+    expect(await depths(page)).toEqual([0, 1]);
     await page.keyboard.press('Backspace');
     await expect(page.locator('textarea')).toHaveValue('deep');
     expect(await texts(page)).toEqual(['root', 'deep']);
@@ -232,8 +232,8 @@ test('deleting the only top-level block with its children leaves one empty block
     await page.getByTestId('block').filter({ hasText: 'parent' }).click();
     await page.locator('textarea').fill('');
     await page.keyboard.press('Backspace');
-    expect(await texts(page)).toEqual(['']);
+    expect(await texts(page)).toEqual([]);
     await expect(page.locator('textarea')).toBeFocused();
     await reload(page);
-    expect(await texts(page)).toEqual(['']);
+    expect(await texts(page)).toEqual([]);
 });

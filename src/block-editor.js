@@ -174,6 +174,7 @@ export function blockEditor() {
             if (moved) this.completion = null;
             wantedCaret = caret;
             this.focusedKey = key;
+            this.reveal?.(key);
             if (tidy && previous !== null && previous !== key) this.leave(previous);
         },
 
