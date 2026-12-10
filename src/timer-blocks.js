@@ -1,5 +1,7 @@
 import { editRecord, deleteRecord } from './records.js';
 import { allRecords, getMeta } from './store.js';
+import { notify } from './notify.js';
+import { phaseEndNotice } from './notifications.js';
 import { parseCommand, startTimer as newTimer, remaining, finished, pause, resume, nextPhase, formatRemaining, intentionOf, TIMER_DEFAULTS } from './timers.js';
 
 const MINUTE = 60_000;
@@ -7,6 +9,8 @@ const PHASE_LABELS = { break: 'Break', long: 'Long break' };
 
 // A phase end is handled once per tab, even when the block is on more than one screen.
 const handled = new Set();
+const notified = new Set();
+const STALE = 2 * MINUTE;
 
 export async function loadTimerSettings() {
     try {
@@ -56,7 +60,9 @@ export function timerBlocks() {
             this.now = Date.now();
             for (const block of running) {
                 const { timer } = block;
-                if (!finished(timer, this.now) || timer.phase === 'focus') continue;
+                if (!finished(timer, this.now)) continue;
+                this.notifyPhaseEnd(block);
+                if (timer.phase === 'focus') continue;
                 const once = `${block.key}:${timer.startedAt}:${timer.phase}`;
                 if (handled.has(once)) continue;
                 handled.add(once);
@@ -64,6 +70,16 @@ export function timerBlocks() {
                 else this.setTimer(block, nextPhase(timer, this.now, settings));
             }
             if (this.overlayKey !== null && !running.some(block => block.key === this.overlayKey)) this.closeOverlay();
+        },
+
+        // One notification per phase end; a phase that ended long ago, such as on opening the app, stays quiet.
+        notifyPhaseEnd(block) {
+            const { timer } = block;
+            const once = `${block.key}:${timer.startedAt}:${timer.phase}`;
+            if (notified.has(once)) return;
+            notified.add(once);
+            if (this.now - (timer.startedAt + timer.pausedMs + timer.durationMs) > STALE) return;
+            notify(phaseEndNotice(timer, block.key));
         },
 
         // Returns true when the block's text is a timer command; the timer starts once settings and other timers are checked.

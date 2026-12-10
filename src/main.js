@@ -18,6 +18,7 @@ import { palette } from './palette.js';
 import { reviewOverlay } from './review-overlay.js';
 import { auditOverlay } from './audit-overlay.js';
 import { allRecords, getFixed, getMeta, getDeviceId } from './store.js';
+import { startNotifier } from './notify.js';
 import { syncedIndicator } from './synced-indicator.js';
 import { startTabs } from './sync.js';
 import { accountScreen } from './account.js';
@@ -70,6 +71,7 @@ Alpine.start();
 if (shown === 'app') {
     allRecords().then(buildSearch, () => {});
     watchIdle();
+    startNotifier();
     if (!await getMeta('rotated')) startTabs({ deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] });
 }
 registerServiceWorker();
