@@ -1,7 +1,7 @@
 # 06 — E2E demo
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,7 +13,7 @@ The slice demo as one Playwright test with three browser contexts A, B, C on the
 
 ## Acceptance criteria
 
-- [ ] Demo steps 1–4 from the README pass.
+- [x] Demo steps 1–4 from the README pass.
 
 ## Blocked by
 

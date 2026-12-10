@@ -1,7 +1,7 @@
 # 04 — Old-room listener and pair again
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Every node also joins the sync rooms of all epochs in `oldKeys`. When a peer tha
 
 ## Acceptance criteria
 
-- [ ] A node left behind at an old epoch is told to pair again when it opens while another node is online.
-- [ ] Its data stays; after pairing again its offline edits reach the other node.
-- [ ] Playwright test.
+- [x] A node left behind at an old epoch is told to pair again when it opens while another node is online.
+- [x] Its data stays; after pairing again its offline edits reach the other node.
+- [x] Playwright test.
 
 ## Blocked by
 

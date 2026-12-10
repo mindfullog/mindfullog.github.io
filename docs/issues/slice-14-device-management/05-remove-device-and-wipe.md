@@ -1,7 +1,7 @@
 # 05 — Remove device and remote wipe
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,11 +13,11 @@ Slice 14 README. Reference: SPEC §6.5.
 
 ## Acceptance criteria
 
-- [ ] Removing an online device wipes it and it shows the removed message.
-- [ ] Removing an offline device wipes it when it next opens while another node is online.
-- [ ] A wipe aimed at another device, or with a bad signature, is ignored.
-- [ ] Best-effort wording shown on the Devices page.
-- [ ] Playwright test.
+- [x] Removing an online device wipes it and it shows the removed message.
+- [x] Removing an offline device wipes it when it next opens while another node is online.
+- [x] A wipe aimed at another device, or with a bad signature, is ignored.
+- [x] Best-effort wording shown on the Devices page.
+- [x] Playwright test.
 
 ## Blocked by
 

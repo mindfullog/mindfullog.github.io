@@ -1,7 +1,7 @@
 # 03 — Rotate key
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ Slice 14 README. Reference: SPEC §6.4.
 
 ## Acceptance criteria
 
-- [ ] After rotation both online nodes are at the new epoch, in the new room, and still sync.
-- [ ] A rotate with a bad signature, from a revoked device, or not newer than the current epoch is ignored.
-- [ ] The UI names devices that did not receive the key.
-- [ ] Playwright test with two profiles.
+- [x] After rotation both online nodes are at the new epoch, in the new room, and still sync.
+- [x] A rotate with a bad signature, from a revoked device, or not newer than the current epoch is ignored.
+- [x] The UI names devices that did not receive the key.
+- [x] Playwright test with two profiles.
 
 ## Blocked by
 
