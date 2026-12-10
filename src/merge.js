@@ -1,26 +1,9 @@
 import { compare } from './hlc.js';
 import { orderBetween } from './records.js';
 import { parse } from './signifiers.js';
+import { base32 } from './pairing-code.js';
 
 // SPEC §7.3: what to keep when a version `remote` of a record arrives and `local` exists.
-
-const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-
-function base32(bytes) {
-    let out = '';
-    let bits = 0;
-    let value = 0;
-    for (const byte of bytes) {
-        value = (value << 8) | byte;
-        bits += 8;
-        while (bits >= 5) {
-            out += CROCKFORD[(value >>> (bits - 5)) & 31];
-            bits -= 5;
-        }
-    }
-    if (bits > 0) out += CROCKFORD[(value << (5 - bits)) & 31];
-    return out;
-}
 
 export async function conflictId(id, loserHlc) {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${id}|${loserHlc}`));
