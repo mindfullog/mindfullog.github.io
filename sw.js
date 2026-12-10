@@ -36,6 +36,7 @@ const PRECACHE = [
     'src/outline.js',
     'src/page.js',
     'src/pairing-code.js',
+    'src/pairing.js',
     'src/properties.js',
     'src/palette.js',
     'src/pwa.js',

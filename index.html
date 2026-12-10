@@ -44,10 +44,12 @@
         <div class="grid gap-2">
             <label for="device-name">Device name</label>
             <input id="device-name" type="text" class="rounded-ctl border px-2 py-1" data-testid="device-name" x-model="name" x-init="$el.focus()" :disabled="busy">
+            <label for="pairing-code-input">Pairing code</label>
+            <input id="pairing-code-input" type="text" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX" class="rounded-ctl border px-2 py-1" data-testid="pairing-code-input" x-model="code" :disabled="busy">
             <p class="text-danger" role="alert" data-testid="account-error" x-show="error" x-text="error"></p>
             <div class="flex flex-wrap gap-2">
                 <button type="button" class="rounded-ctl border px-3 py-1" data-testid="create-account" :disabled="busy || !name.trim()" @click="create()">Create account</button>
-                <button type="button" class="rounded-ctl border px-3 py-1" data-testid="pair-device" disabled title="Coming soon">Pair with a device</button>
+                <button type="button" class="rounded-ctl border px-3 py-1" data-testid="pair-device" :disabled="busy || !name.trim() || !code.trim()" @click="pair()">Pair with a device</button>
                 <label class="rounded-ctl border px-3 py-1" :class="busy || !name.trim() ? 'opacity-50' : 'cursor-pointer'">
                     Import an export
                     <input type="file" accept=".zip,application/zip" class="sr-only" data-testid="import-export" :disabled="busy || !name.trim()" @change="importExport($event)">
@@ -753,6 +755,20 @@
                 <template x-if="screen === 'settings'">
                     <textarea rows="3" class="w-full max-w-sm rounded-ctl border px-2 py-1" aria-labelledby="relays-heading" placeholder="wss://relay.example" data-testid="relay-setting" x-model="relays" @change="saveRelays()"></textarea>
                 </template>
+            </section>
+            <section class="mb-6" aria-labelledby="devices-heading" data-testid="add-device-settings" x-data="addDeviceScreen">
+                <h2 id="devices-heading" class="mb-2 text-lg font-bold">Add device</h2>
+                <p class="mb-3 text-muted">Shows a one-time code for a new device. Type it on the new device within 5 minutes.</p>
+                <button type="button" class="rounded-ctl border px-3 py-1" data-testid="add-device" :disabled="Boolean(code)" @click="start()">Add device</button>
+                <template x-if="code">
+                    <p class="mt-3">
+                        <code class="text-xl" data-testid="pairing-code" x-text="code"></code>
+                        <span class="ml-2 text-muted" data-testid="pairing-countdown" x-text="countdown"></span>
+                        <button type="button" class="ml-2 rounded-ctl border px-3 py-1" data-testid="pairing-cancel" @click="cancel()">Cancel</button>
+                    </p>
+                </template>
+                <p class="mt-3 text-danger" role="alert" data-testid="pairing-error" x-show="failed">Pairing failed: start again</p>
+                <p class="mt-3" aria-live="polite" data-testid="pairing-done" x-show="done">Device added</p>
             </section>
             <section class="mb-6" aria-labelledby="security-heading" data-testid="security-settings">
                 <h2 id="security-heading" class="mb-2 text-lg font-bold">Security</h2>
