@@ -150,6 +150,18 @@
                                 </ul>
                             </section>
                         </template>
+                        <template x-if="isToday">
+                            <section class="mb-4" aria-labelledby="habit-chips-heading" data-testid="habit-chips" x-show="chips().length > 0">
+                                <h2 id="habit-chips-heading" class="mb-2 text-lg font-bold">Habits</h2>
+                                <ul class="flex flex-wrap gap-2">
+                                    <template x-for="chip in chips()" :key="chip.id">
+                                        <li>
+                                            <button type="button" class="min-h-11 rounded-ctl border px-3" data-testid="habit-chip" @click="addEntry(chip.name)" x-text="chip.name"></button>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </section>
+                        </template>
                         <ul>
                             <template x-for="block in blocks" :key="block.key">
                                 <li class="block-row" data-testid="block" :data-key="block.key" :data-depth="block.depth" :data-time="block.time" :data-sig="signifier(block.text)">
