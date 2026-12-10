@@ -134,6 +134,9 @@
     .palette-item-active { @apply bg-accent-soft text-accent; }
     .palette-label { @apply min-w-0 truncate; }
     .palette-detail { @apply shrink-0 text-xs text-muted; }
+    .scale-button { @apply rounded-ctl border px-3 py-1 text-sm; }
+    .scale-button[aria-pressed=true] { @apply border-accent bg-accent-soft font-semibold text-accent; }
+    .habit-card { @apply mb-6 rounded-ctl border bg-surface p-3; }
     .calendar {
         --fc-page-bg-color: rgb(var(--c-surface));
         --fc-neutral-bg-color: rgb(var(--c-surface2));

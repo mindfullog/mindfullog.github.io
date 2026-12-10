@@ -11,6 +11,7 @@ import { scheduledHere } from './scheduled.js';
 import { earlierPanel } from './earlier.js';
 import { routinesPanel } from './routines.js';
 import { calendarScreen } from './calendar.js';
+import { habitsScreen } from './habits-screen.js';
 import { palette } from './palette.js';
 import { allRecords } from './store.js';
 import { buildSearch } from './search.js';
@@ -26,6 +27,7 @@ Alpine.data('scheduledHere', scheduledHere);
 Alpine.data('earlierPanel', earlierPanel);
 Alpine.data('routinesPanel', routinesPanel);
 Alpine.data('calendarScreen', calendarScreen);
+Alpine.data('habitsScreen', habitsScreen);
 Alpine.data('palette', palette);
 
 window.Alpine = Alpine;

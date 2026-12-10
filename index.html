@@ -9,6 +9,7 @@
     <meta name="theme-color" content="#0a62d6">
     <link rel="stylesheet" href="vendor/tailwind.css">
     <script defer src="vendor/fullcalendar.global.min.js"></script>
+    <script defer src="vendor/chart.umd.min.js"></script>
     <script type="module" src="src/main.js"></script>
 </head>
 <body>
@@ -20,7 +21,7 @@
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'tasks' }" href="#/tasks" :aria-current="screen === 'tasks' ? 'page' : null">Tasks</a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'calendar' }" href="#/calendar" :aria-current="screen === 'calendar' ? 'page' : null">Calendar</a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': future }" href="#/future" :aria-current="future ? 'page' : null">Future</a></li>
-                <li class="hidden desk:block"><span class="nav-item nav-item-off" aria-disabled="true">Habits</span></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'habits' }" href="#/habits" :aria-current="screen === 'habits' ? 'page' : null">Habits</a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'settings' }" href="#/settings" :aria-current="screen === 'settings' ? 'page' : null">Settings</a></li>
             </ul>
         </nav>
@@ -536,6 +537,28 @@
         <main class="app-main max-w-5xl" x-data="calendarScreen" x-show="screen === 'calendar'" data-testid="calendar-screen">
             <h1 class="mb-4 text-2xl font-bold">Calendar</h1>
             <div class="calendar" x-ref="grid"></div>
+        </main>
+        <main class="app-main" x-data="habitsScreen" x-show="screen === 'habits'" data-testid="habits-screen">
+            <h1 class="mb-4 text-2xl font-bold">Habits</h1>
+            <div class="mb-4 flex gap-2" role="group" aria-label="Scale">
+                <template x-for="option in ['day', 'week', 'month']" :key="option">
+                    <button type="button" class="scale-button" :data-testid="`scale-${option}`" :aria-pressed="scale === option" @click="setScale(option)" x-text="option[0].toUpperCase() + option.slice(1)"></button>
+                </template>
+            </div>
+            <p class="text-muted" data-testid="no-habits" x-show="loaded && cards.length === 0">No habits yet. A habit is a page named <code>habits/&lt;name&gt;</code>.</p>
+            <template x-for="card in cards" :key="card.name">
+                <section class="habit-card" data-testid="habit-card" :data-habit="card.name" :data-scale="scale" :data-goal="card.goal ?? ''" :data-values="JSON.stringify(card.values)" :data-labels="JSON.stringify(card.labels)">
+                    <header class="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <h2 class="text-lg font-bold"><a :href="card.href" data-testid="habit-link" x-text="card.name"></a></h2>
+                        <p class="text-sm text-muted" data-testid="streaks">
+                            Streak <span data-testid="streak-current" x-text="card.streaks.current"></span>
+                            <span aria-hidden="true">&middot;</span>
+                            Best <span data-testid="streak-best" x-text="card.streaks.best"></span>
+                        </p>
+                    </header>
+                    <div class="relative h-48"><canvas :data-habit="card.name" :aria-label="`${card.name} chart`" role="img" data-testid="habit-chart"></canvas></div>
+                </section>
+            </template>
         </main>
         <main class="app-main" x-data="settingsScreen" x-show="screen === 'settings'" data-testid="settings-screen">
             <h1 class="mb-4 text-2xl font-bold">Settings</h1>
