@@ -20,7 +20,7 @@ The empty app that later issues fill in. Plain ES modules, no bundler, static fi
 - `playwright.config.js`: `webServer` runs `npm run serve`; projects for desktop (1280px) and phone (390×844).
 - `vendor/alpine.esm.js`: standard Alpine 3.14.9 ESM build, copied from tacit's `vendor/` (same SHA-256). `vendor/VERSIONS.md` in tacit's format.
 - `tailwind.config.js` and `src/app.src.css` adapted from tacit (colour tokens, `desk:` breakpoint at 900px). No custom font needed.
-- `index.html`: loads `vendor/tailwind.css` and `src/main.js`; no CSP meta tag (U21). `src/main.js` registers an Alpine component and starts Alpine; shows "Mindfullog".
+- `index.html`: loads `vendor/tailwind.css` and `src/main.js`; no CSP meta tag (U21). `src/main.js` registers an Alpine component and starts Alpine; shows "Mindful Log".
 - `.gitignore`: `node_modules`, `test-results`, `playwright-report`.
 - One trivial `tests/smoke.test.js` so `npm test` passes.
 - `.nojekyll` at the root so GitHub Pages serves files as-is.
@@ -28,7 +28,7 @@ The empty app that later issues fill in. Plain ES modules, no bundler, static fi
 ## Acceptance criteria
 
 - [x] `npm install && npm test && npm run build:css` succeed.
-- [x] `npm run serve` serves the page; it shows "Mindfullog" with no console errors.
+- [x] `npm run serve` serves the page; it shows "Mindful Log" with no console errors.
 - [x] `vendor/VERSIONS.md` lists every vendored file with version, source and SHA-256.
 
 ## Blocked by

@@ -28,13 +28,13 @@ test('slice 01 demo: type, edit, delete, reload, then reload offline', async ({ 
     expect(await texts(page)).toEqual(['one', 'two edited']);
 
     await reload(page);
-    await expect(page.getByTestId('block')).toHaveCount(2);
+    await expect(page.getByTestId('block')).toHaveCount(3);
     expect(await texts(page)).toEqual(['one', 'two edited']);
 
     await context.setOffline(true);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${title}`));
-    await expect(page.getByTestId('block')).toHaveCount(2);
+    await expect(page.getByTestId('block')).toHaveCount(3);
     expect(await texts(page)).toEqual(['one', 'two edited']);
     expect(problems).toEqual([]);
 });

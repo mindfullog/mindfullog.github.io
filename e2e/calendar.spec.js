@@ -34,7 +34,7 @@ test('the week view shows a timed event in its slot and an untimed one in the al
 
     const timed = screen(page).locator('.fc-timegrid-event', { hasText: 'dentist' });
     await expect(timed).toBeVisible();
-    await expect(timed).toContainText('14:30');
+    await expect(timed).toContainText('2:30');
     const event = await timed.boundingBox();
     const slot = await screen(page).locator('.fc-timegrid-slot-lane[data-time="14:30:00"]').boundingBox();
     expect(Math.abs(event.y - slot.y)).toBeLessThan(3);

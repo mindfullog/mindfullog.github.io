@@ -23,7 +23,7 @@ For each browser:
 
 On the phone, also:
 
-- [ ] Install to the home screen (Add to Home Screen on iOS, Install app on Android). The icon and the name "Mindfullog" are right.
+- [ ] Install to the home screen (Add to Home Screen on iOS, Install app on Android). The icon and the name "Mindful Log" are right.
 - [ ] Launch from the home screen icon. The app opens standalone, without browser chrome, and shows the two lines.
 - [ ] Turn on airplane mode, force-quit the app, and launch it again from the icon. It opens and shows the two lines.
 

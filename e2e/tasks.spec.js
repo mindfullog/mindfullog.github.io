@@ -114,7 +114,7 @@ test('a reload on the Tasks route opens Tasks, and it works offline', async ({ p
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tasks');
     expect(await taskTexts(page)).toEqual(['offline task']);
     await navLink(page, 'Journal').click();
-    await expect(page.getByTestId('block')).toHaveCount(1);
+    await expect(page.getByTestId('block')).toHaveCount(2);
 });
 
 test('a task\'s page title opens that day in the Journal, however far back it is', async ({ page }) => {
@@ -132,6 +132,8 @@ test('a task\'s page title opens that day in the Journal, however far back it is
     await expect(tasks(page).getByTestId('task-page')).toHaveText(['2026-06-14', '2026-05-01']);
 
     await tasks(page).filter({ hasText: 'task yesterday' }).getByTestId('task-page').click();
+    await page.waitForTimeout(1500);
+    
     await expect(page.getByRole('heading', { level: 2, name: /^2026-06-14/ })).toBeInViewport();
     await expect(page.getByTestId('tasks-screen')).toBeHidden();
 

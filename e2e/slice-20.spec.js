@@ -30,7 +30,7 @@ test('slice 20 demo: events with a start and an end', async ({ page }) => {
     await view(page, 'Day');
     for (let i = 0; i < 4; i++) await calendar(page).getByRole('button', { name: /next/i }).click();
     const dentist = calendar(page).locator('.fc-timegrid-event', { hasText: 'dentist' });
-    await expect(dentist).toContainText(/14:30\s*[-–]\s*15:30/);
+    await expect(dentist).toContainText(/2:30\s*(pm)?\s*[-–]\s*3:30/);
 
     // 3. The conference spans three days in the week and month views.
     // How many day columns the conference covers, measured in one pass so a re-render cannot come between the two.
@@ -52,7 +52,7 @@ test('slice 20 demo: events with a start and an end', async ({ page }) => {
     await expect.poll(() => storedTexts(page, '2027-03-14')).toContain('o 2027-03-19 14:30-16:00 dentist');
     await expect(chipOf(page, 'dentist')).toHaveText('2027-03-19 14:30–16:00');
     await view(page, 'Week');
-    await expect(calendar(page).locator('.fc-timegrid-event', { hasText: 'dentist' })).toContainText(/14:30\s*[-–]\s*16:00/);
+    await expect(calendar(page).locator('.fc-timegrid-event', { hasText: 'dentist' })).toContainText(/2:30\s*(pm)?\s*[-–]\s*4:00/);
 
     // 5. An end before the start is refused with a message.
     await goTo(page, '#/journal/2027-03-14');

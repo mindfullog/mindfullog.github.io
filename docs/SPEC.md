@@ -1,4 +1,4 @@
-# Mindfullog — Product & Technical Spec
+# Mindful Log — Product & Technical Spec
 
 Status: Draft · 2026-12-09 (revised for the block-based UI)
 Vocabulary: see [GLOSSARY.md](GLOSSARY.md). Terms in **bold** are glossary terms.
@@ -6,7 +6,7 @@ Decisions: see [adr/](adr/). The decision log from the design session is in §14
 
 ## 1. Summary
 
-Mindfullog replaces the Python `~/diary` app (FastAPI UI, CLI, SQLite index, git sync). That app needed a Python backend running on every machine. Mindfullog is a static site on GitHub Pages (`mindfullog.github.io`) and needs no backend.
+Mindful Log replaces the Python `~/diary` app (FastAPI UI, CLI, SQLite index, git sync). That app needed a Python backend running on every machine. Mindful Log is a static site on GitHub Pages (`mindfullog.github.io`) and needs no backend.
 
 - Each **node** keeps its own copy of the data in IndexedDB, encrypted with a **data key** that is unlocked by a per-node **local passphrase**.
 - Nodes of the same **account** sync directly over WebRTC, using Trystero with the Nostr strategy. Nostr relays only carry connection setup and never store data.
@@ -33,7 +33,7 @@ The features are those of the old diary app, minus the LLM features. The interfa
 - Storing data on relays, or any asynchronous mailbox. Sync needs two nodes online at the same time ([ADR 0001](adr/0001-live-only-webrtc-transport.md)).
 - Server-sent Web Push. Only notifications generated locally (§8.12).
 - Sharing between different people. One account is one person.
-- Migrating data from `~/diary`. Mindfullog starts empty, and the old app keeps running for the `/do*` Claude skills.
+- Migrating data from `~/diary`. Mindful Log starts empty, and the old app keeps running for the `/do*` Claude skills.
 - Recovering an account when no node and no export is left.
 - Merging text character by character (CRDT). Conflicts are handled with **conflict blocks** ([ADR 0003](adr/0003-per-record-lww-with-hlc.md)).
 - Encrypting the export. The data repo is private and holds plaintext, as `~/diary` does today.
@@ -209,7 +209,7 @@ Below, E is the existing node, which must be unlocked, and N is the new node, wh
    - If the peer's deviceId is revoked, the node sends a signed `wipe`.
    - Otherwise, it sends `rotated`. The peer shows "This account's key was rotated. Pair again to continue." It keeps its data, and pairing again merges that data.
 5. On a valid `wipe` aimed at its own deviceId, a node deletes the IndexedDB database, the service worker caches and localStorage, then shows "This device was removed from the account."
-6. The UI states: "Remote wipe is best effort. It only works if the removed device opens Mindfullog while one of your other devices is online."
+6. The UI states: "Remote wipe is best effort. It only works if the removed device opens Mindful Log while one of your other devices is online."
 
 ## 7. Records and sync
 
@@ -543,7 +543,7 @@ Blocks show their `createdAt` time (`HH:MM`) in the gutter. The time is not part
   - a timer phase ends;
   - the app opens or comes to the foreground, with a summary of tasks due today and events in the next hour;
   - a timed event starts, if the app is running.
-- The Settings page says: "Phones only notify while Mindfullog is open. There are no background push notifications."
+- The Settings page says: "Phones only notify while Mindful Log is open. There are no background push notifications."
 
 ### 8.13 Review and palette actions
 

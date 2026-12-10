@@ -28,7 +28,7 @@ test('the manifest is valid and its icons load', async ({ page, request }) => {
     await page.goto('/');
     const href = await page.locator('link[rel=manifest]').getAttribute('href');
     const manifest = await (await request.get(`/${href}`)).json();
-    expect(manifest).toMatchObject({ name: 'Mindfullog', start_url: './', scope: './', display: 'standalone' });
+    expect(manifest).toMatchObject({ name: 'Mindful Log', start_url: './', scope: './', display: 'standalone' });
     expect(manifest.icons.map(icon => icon.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
     expect(manifest.icons.some(icon => icon.purpose === 'maskable')).toBe(true);
     for (const icon of manifest.icons) {

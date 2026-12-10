@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { today, texts, depths, reload, build, blockNamed, drag, textStart, undo, redo, seedDay, storedTexts, day } from './helpers.js';
+import { today, texts, depths, reload, build, blockNamed, drag, textStart, undo, redo, seedDay, storedTexts, day, expandDay } from './helpers.js';
 
 test('slice 02 demo: outline, move, drag, delete, undo, redo, multi-line markdown, reload', async ({ page }) => {
     const problems = [];
@@ -71,10 +71,10 @@ test('slice 02 demo: yesterday\'s page shows below today after scrolling down', 
     const fillers = Array.from({ length: 60 }, (_, i) => `today ${i + 1}`);
     await seedDay(page, '2026-06-15', fillers, 1700000000000);
     await page.reload();
-    await expect(page.getByTestId('block')).toHaveCount(fillers.length);
-    await expect(day(page, '2026-06-14')).toHaveCount(0);
+    await expect(page.getByTestId('block')).toHaveCount(fillers.length + 1);
 
     await page.mouse.wheel(0, 100000);
+    await expandDay(page, '2026-06-14');
     await expect(day(page, '2026-06-14').getByRole('heading', { level: 2 })).toHaveText(/^2026-06-14/);
     await expect(day(page, '2026-06-14').getByTestId('block')).toHaveText('written yesterday');
 });

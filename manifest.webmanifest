@@ -1,6 +1,6 @@
 {
-    "name": "Mindfullog",
-    "short_name": "Mindfullog",
+    "name": "Mindful Log",
+    "short_name": "Mindful Log",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",

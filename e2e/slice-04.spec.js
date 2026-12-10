@@ -51,8 +51,8 @@ test('slice 04 demo: export is readable outlines, import restores every block, a
     await other.goto('/');
     await expect(other.getByTestId('block').first()).toBeVisible();
     const todayRows = other.locator(`[data-testid=day][data-title="${title}"]`).getByTestId('block');
-    await expect(todayRows).toHaveCount(4);
-    expect(await todayRows.evaluateAll(rows => rows.map(row => [Number(row.dataset.depth), row.textContent.trim()]))).toEqual([[0, 'pay tax'], [1, 'collect form'], [2, 'deep'], [0, 'back at root']]);
+    await expect(todayRows).toHaveCount(5);
+    expect(await todayRows.evaluateAll(rows => rows.map(row => [Number(row.dataset.depth), row.textContent.trim()]))).toEqual([[0, 'pay tax'], [1, 'collect form'], [2, 'deep'], [0, 'back at root'], [0, '']]);
 
     // 4. A corrupted zip lists errors and writes nothing.
     const before = await allRecords(other);

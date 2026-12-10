@@ -1,6 +1,6 @@
-# Mindfullog — Glossary
+# Mindful Log — Glossary
 
-Mindfullog is a local-first, serverless browser app for a personal bullet journal and second brain, used through one Logseq-style block screen. Copies of it on several devices sync peer-to-peer. Terms below are canonical: use them consistently in the spec, ADRs, issues and code.
+Mindful Log is a local-first, serverless browser app for a personal bullet journal and second brain, used through one Logseq-style block screen. Copies of it on several devices sync peer-to-peer. Terms below are canonical: use them consistently in the spec, ADRs, issues and code.
 
 ## Devices and accounts
 

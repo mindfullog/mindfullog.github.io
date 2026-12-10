@@ -37,7 +37,7 @@ test('slice 10: today shows chips for boolean habits with no entry; a tap adds t
     await expect.poll(() => storedTexts(page, TITLE)).toEqual(['= floss', '= read']);
     await page.reload();
     await expect(chips(page)).toHaveCount(0);
-    await expect(page.getByTestId('day').first().getByTestId('block')).toHaveCount(2);
+    await expect(page.getByTestId('day').first().getByTestId('block')).toHaveCount(3);
 });
 
 test('slice 10: a habit page created elsewhere gives a chip when back on today', async ({ page }) => {

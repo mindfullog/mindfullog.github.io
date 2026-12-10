@@ -69,7 +69,7 @@ test('glyphs come back after a reload', async ({ page }) => {
     })).toEqual(lines);
     await page.reload();
     const blocks = page.getByTestId('block');
-    await expect(blocks).toHaveCount(3);
+    await expect(blocks).toHaveCount(4);
     expect(await shown(blocks.nth(0))).toBe('• buy milk');
     expect(await shown(blocks.nth(1))).toBe('– o well');
     expect(await shown(blocks.nth(2))).toBe('★• call bank');

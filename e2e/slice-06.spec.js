@@ -66,7 +66,7 @@ test('slice 06 demo: dated chip, Scheduled here, Calendar week and month, chip r
     await expect(title(page)).toHaveText('Dec 6 – 12, 2026');
     const timed = calendar(page).locator('.fc-timegrid-event', { hasText: 'dentist' });
     await expect(timed).toBeVisible();
-    await expect(timed).toContainText('14:30');
+    await expect(timed).toContainText('2:30');
     const event = await timed.boundingBox();
     const slot = await calendar(page).locator('.fc-timegrid-slot-lane[data-time="14:30:00"]').boundingBox();
     expect(Math.abs(event.y - slot.y)).toBeLessThan(3);

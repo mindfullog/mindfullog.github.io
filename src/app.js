@@ -11,9 +11,10 @@ import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, dropAt } f
 import { attachDrag } from './drag.js';
 import { blockEditor } from './block-editor.js';
 import { timerBlocks } from './timer-blocks.js';
+import { foldState, saveFold } from './folds.js';
 import * as session from './session.js';
 
-export function journalApp(day) {
+export function journalApp(day, { foldable = false } = {}) {
     // Records live outside the reactive state: IndexedDB cannot clone Alpine proxies. Rows are keyed by block id.
     const rows = new Map();
     let page;
@@ -23,11 +24,12 @@ export function journalApp(day) {
     let onHabitCreated;
     let onHashChange;
     const creating = new Set();
+    const folds = foldState();
 
     function addRow({ order, parentId }, record = null) {
         const id = record ? record.id : ulid();
         rows.set(id, { record, parentId, order });
-        return { key: id, text: record ? record.data.text : '', dateOverride: record?.data.dateOverride, timer: record?.data.timer, createdAt: record?.data.createdAt, time: record ? gutterTime(record.data.createdAt) : '', depth: 0 };
+        return { key: id, text: record ? record.data.text : '', dateOverride: record?.data.dateOverride, timer: record?.data.timer, createdAt: record?.data.createdAt, time: record ? gutterTime(record.data.createdAt) : '', depth: 0, hidden: false, hasChildren: false, folded: Boolean(folds[id]) };
     }
 
     return {
@@ -36,6 +38,18 @@ export function journalApp(day) {
         heading: { title: day.title, weekday: day.weekday },
         isToday: Boolean(day.today),
         blocks: [],
+        dayFolded: foldable ? (foldState()[`day:${day.title}`] ?? !day.today) : false,
+
+        expandDay() {
+            if (!this.dayFolded) return;
+            this.dayFolded = false;
+            saveFold(`day:${this.heading.title}`, false);
+        },
+
+        toggleDay() {
+            this.dayFolded = !this.dayFolded;
+            saveFold(`day:${this.heading.title}`, this.dayFolded);
+        },
 
         async init() {
             onPageHide = () => this.flushFocused();
@@ -68,9 +82,9 @@ export function journalApp(day) {
                 const block = addRow({ order: orderAfter([], -1), parentId: null });
                 this.blocks.push(block);
                 if (this.isToday) this.setFocus(block.key);
-            } else if (startDay) {
-                const last = this.blocks.at(-1);
-                if (last.text === '') this.setFocus(last.key);
+            } else if (this.isToday) {
+                const blank = this.blocks.findLast(block => block.text === '');
+                if (blank) this.setFocus(blank.key);
                 else this.insertAtEnd();
             }
             this.attach();
@@ -197,6 +211,39 @@ export function journalApp(day) {
                 block.depth = depth;
                 return block;
             });
+            let cut = null;
+            this.blocks.forEach((block, index) => {
+                const next = this.blocks[index + 1];
+                block.hasChildren = Boolean(next && next.depth > block.depth);
+                block.hidden = cut !== null && block.depth > cut;
+                if (!block.hidden) {
+                    cut = block.hasChildren && block.folded ? block.depth : null;
+                }
+            });
+        },
+
+        toggleBlock(block) {
+            block.folded = !block.folded;
+            folds[block.key] = block.folded;
+            saveFold(block.key, block.folded);
+            this.refresh();
+        },
+
+        // A block about to be edited must be on screen: its folded ancestors open.
+        reveal(key) {
+            let id = rows.get(key)?.parentId;
+            let changed = false;
+            while (id) {
+                const parent = this.blocks.find(block => block.key === id);
+                if (parent?.folded) {
+                    parent.folded = false;
+                    folds[id] = false;
+                    saveFold(id, false);
+                    changed = true;
+                }
+                id = rows.get(id)?.parentId;
+            }
+            if (changed) this.refresh();
         },
 
         // Only the first top-level block of a page holds properties (SPEC §8.11).

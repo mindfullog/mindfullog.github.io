@@ -9,6 +9,11 @@ import { newBlock, editRecord, orderBetween, pageId, journalTitle } from './reco
 
 const PHONE = '(max-width: 599px)';
 
+const meridiem = time => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return `${hours % 12 || 12}:${pad(minutes)} ${hours < 12 ? 'AM' : 'PM'}`;
+};
+
 const clockTime = (date, allDay) => (allDay ? null : `${pad(date.getHours())}:${pad(date.getMinutes())}`);
 
 // Writes one block change as an undo step and shows it on the other screens.
@@ -101,8 +106,8 @@ export function calendarScreen() {
                 scrollTime: '07:00:00',
                 nowIndicator: true,
                 dayMaxEvents: 3,
-                eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
-                slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+                eventTimeFormat: { hour: 'numeric', minute: '2-digit', meridiem: 'short', hour12: true },
+                slotLabelFormat: { hour: 'numeric', minute: '2-digit', meridiem: 'short', hour12: true },
                 editable: true,
                 eventDurationEditable: false,
                 events: async ({ start, end }, success, failure) => {
@@ -119,7 +124,7 @@ export function calendarScreen() {
                     if (jsEvent.cancelable) jsEvent.preventDefault();
                     const day = toDay(date);
                     const time = clockTime(date, allDay);
-                    this.edit({ label: 'New event', when: time ? `${day} ${time}` : day, day, time }, '');
+                    this.edit({ label: 'New event', when: time ? `${day} ${meridiem(time)}` : day, day, time }, '');
                 },
                 eventClick: async ({ event, jsEvent }) => {
                     jsEvent.preventDefault();

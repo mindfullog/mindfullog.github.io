@@ -8,11 +8,17 @@ export function today() {
     return { title: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, weekday: WEEKDAYS[now.getDay()] };
 }
 
-export const texts = page => page.getByTestId('block').evaluateAll(
-    blocks => blocks.map(block => block.querySelector('textarea')?.value ?? block.textContent.trim()),
-);
+// The Journal ends today's page with an empty block waiting for input; texts and depths leave that one out.
 
-export const depths = page => page.getByTestId('block').evaluateAll(blocks => blocks.map(block => Number(block.dataset.depth)));
+export const texts = page => page.getByTestId('block').evaluateAll(blocks => {
+    const text = block => block.querySelector('textarea')?.value ?? block.textContent.trim();
+    return (blocks.length > 0 && text(blocks.at(-1)) === '' ? blocks.slice(0, -1) : blocks).map(text);
+});
+
+export const depths = page => page.getByTestId('block').evaluateAll(blocks => {
+    const text = block => block.querySelector('textarea')?.value ?? block.textContent.trim();
+    return (blocks.length > 0 && text(blocks.at(-1)) === '' ? blocks.slice(0, -1) : blocks).map(block => Number(block.dataset.depth));
+});
 
 // Playwright reloads within milliseconds of the last keystroke, and a reload cancels an IndexedDB transaction that
 // has not committed yet: no code can prevent that, so wait until what is on screen is readable from IndexedDB.
@@ -95,3 +101,13 @@ export const storedTexts = (page, title) => page.evaluate(async title => {
     const { blocksOfPage } = await import('/src/store.js');
     return (await blocksOfPage(`page:${title}`)).map(block => block.data.text).sort();
 }, title);
+
+// Days before today start collapsed; opens the day `title` once it is on screen.
+export async function expandDay(page, title) {
+    const toggle = day(page, title).getByTestId('day-fold');
+    await expect(toggle).toBeVisible();
+    await expect(async () => {
+        if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.dispatchEvent('click');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
+    }).toPass();
+}

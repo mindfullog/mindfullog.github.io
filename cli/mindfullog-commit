@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mirrors a Mindfullog export zip into <repo>/data/ and commits it (SPEC §9.3).
+# Mirrors a Mindful Log export zip into <repo>/data/ and commits it (SPEC §9.3).
 set -euo pipefail
 
 usage() {
