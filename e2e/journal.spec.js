@@ -142,15 +142,17 @@ test('the shell shows the navigation for this width with Journal, Tasks, Calenda
 });
 
 const gutter = block => block.evaluate(el => getComputedStyle(el, '::before').content);
+// The page opened on the real date, so fixed times stay on that date: another day would point `reload` at another page.
+const at = (hours, minutes) => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes); };
 
 test('a saved block shows its created time as HH:MM in the gutter, an unsaved one shows nothing, and the text stays clean', async ({ page }) => {
-    await page.clock.setFixedTime(new Date(2026, 11, 9, 7, 5));
+    await page.clock.setFixedTime(at(7, 5));
     await expect(page.getByTestId('block')).toHaveCount(1);
     expect(await gutter(page.getByTestId('block'))).toBe('""');
 
     await page.keyboard.type('early');
     await expect.poll(() => gutter(page.getByTestId('block').first())).toBe('"07:05"');
-    await page.clock.setFixedTime(new Date(2026, 11, 9, 14, 30));
+    await page.clock.setFixedTime(at(14, 30));
     await page.keyboard.press('Enter');
     expect(await gutter(page.getByTestId('block').nth(1))).toBe('""');
     await page.keyboard.type('later');
