@@ -34,7 +34,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 14 | Device management | 13 | done |
 | 15 | Contacts and vCard | 05 | planned |
 | 16 | Review, audit and notifications | 10, 11 | planned |
-| 17 | Phone | 13 | planned |
+| 17 | Phone | 13 | ready |
 | — | **Backlog** (not yet ordered) | | |
 | 18 | Date picker: log on any date | 06, 07 | done |
 | 19 | Calendar editing | 06 | done |
@@ -357,16 +357,16 @@ Slices 01–11 are done. Daily use on this computer moves to mindfullog, and `~/
 
 ## 17 — Phone
 
-- **Status**: planned
-- **Goal**: The phone works as a capture device and a second node.
+- **Status**: ready
+- **Goal**: The Android phone works as a capture device and a second node. iPhone is not supported.
 - **Scope**:
   - Symbol toolbar above the keyboard (§8.1).
   - Install prompt and instructions.
   - `navigator.storage.persist()`.
-  - iOS specifics: safe areas, keyboard handling, behaviour when the app is in the background.
+  - Android specifics: keyboard handling, notifications through the service worker.
   - Wording in Settings about notifications on phones.
-- **Demo** (manual, iPhone and desktop):
-  1. Install the PWA on an iPhone, and pair it with the desktop.
+- **Demo** (manual, Android phone and desktop):
+  1. Install the PWA on an Android phone, and pair it with the desktop.
   2. Capture `. call bank` using the toolbar. It syncs to the desktop while both apps are open.
   3. Use it in airplane mode: the app works, and the change syncs when the phone is back online.
   4. Indent and outdent using the toolbar buttons.
