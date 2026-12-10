@@ -284,7 +284,7 @@ export function blockEditor() {
             const before = this.recordOf(key);
             if (!entry || before?.deleted) return;
             const after = before
-                ? (before.data.text === entry.text ? null : editRecord(before, { text: entry.text }, clock.tick()))
+                ? (before.data.text === entry.text ? null : editRecord(before, { text: entry.text, ...(changesSignifier(before.data.text, entry.text) ? { stateAt: new Date().toISOString() } : {}) }, clock.tick()))
                 : this.draft?.(key, force) ?? null;
             if (after) this.commit([[before, after]], `text:${key}`);
             if (!typing) this.linkPages(entry.text);
