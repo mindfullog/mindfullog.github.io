@@ -1,7 +1,9 @@
 import { parseRoute } from './route.js';
-import { pageKind } from './records.js';
+import { pageKind, journalTitle } from './records.js';
 
 const isFuture = route => route.screen === 'page' && pageKind(route.title) === 'future';
+
+const dayOf = route => route.day ?? (route.screen === 'page' && pageKind(route.title) === 'journal' ? route.title : null);
 
 const listeners = [];
 
@@ -22,6 +24,19 @@ export function shell() {
     return {
         screen: parseRoute(location.hash).screen,
         future: isFuture(parseRoute(location.hash)),
+        // The day the date picker shows: the day open in the Journal or as a page, else today.
+        pickedDay: dayOf(parseRoute(location.hash)) ?? journalTitle(new Date()),
+
+        // A past day opens in the Journal feed, a future day as its page (parseRoute decides).
+        goToDay(value) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(value)) location.hash = `#/journal/${value}`;
+        },
+
+        goToday() {
+            this.pickedDay = journalTitle(new Date());
+            if (location.hash !== '#/') location.hash = '#/';
+            window.scrollTo(0, 0);
+        },
 
         init() {
             onRoute(route => {
@@ -31,6 +46,7 @@ export function shell() {
                 if (screen !== this.screen || screen === 'page') document.activeElement?.blur();
                 this.screen = screen;
                 this.future = isFuture(route);
+                this.pickedDay = dayOf(route) ?? journalTitle(new Date());
             });
         },
     };

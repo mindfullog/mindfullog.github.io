@@ -65,15 +65,22 @@ export function journalFeed() {
         },
 
         async loadMore(through = null) {
-            if (loading || this.exhausted) return;
+            if (loading || (this.exhausted && !through)) return;
             loading = true;
             try {
                 const today = this.days[0].title;
                 const last = this.days[this.days.length - 1].title;
                 const earlier = await journalTitlesBefore(today);
-                const titles = nextDays(through ? earlier.filter(title => title >= through) : earlier, last, through ? Infinity : BATCH);
-                if (titles.length === 0 && !through) this.exhausted = true;
-                else this.days.push(...titles.map(dayHeading));
+                if (through) {
+                    // A picked day may have no page yet, and may fall between days already shown.
+                    const shown = new Set(this.days.map(day => day.title));
+                    const titles = nextDays([...earlier, through].filter(title => title >= through && !shown.has(title)), today, Infinity);
+                    this.days = [...this.days, ...titles.map(dayHeading)].sort((a, b) => (a.title < b.title ? 1 : -1));
+                } else {
+                    const titles = nextDays(earlier, last, BATCH);
+                    if (titles.length === 0) this.exhausted = true;
+                    else this.days.push(...titles.map(dayHeading));
+                }
             } finally {
                 loading = false;
             }

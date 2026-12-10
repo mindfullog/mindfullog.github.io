@@ -53,9 +53,9 @@ test('slice 08 demo: open from earlier, migrate, schedule, untyped lines, month 
     // 3. Schedule the other to next month: the date editor opens at once.
     await task(page, 'call bank').getByTestId('schedule').click();
     const editor = panel(page).getByTestId('date-editor');
-    await expect(editor.locator('input')).toBeFocused();
-    await editor.locator('input').fill('2027-01');
-    await editor.locator('input').press('Enter');
+    await expect(editor.getByLabel('Date', { exact: true })).toBeFocused();
+    await editor.getByLabel('Date', { exact: true }).fill('2027-01');
+    await editor.getByLabel('Date', { exact: true }).press('Enter');
     await expect(panel(page).getByTestId('earlier-task')).toHaveCount(0);
     await expect.poll(() => storedTexts(page, '2026-12-08')).toContain('< 2027-01 call bank');
 
@@ -101,7 +101,7 @@ test('Migrate all, Keep and undo', async ({ page }) => {
     await expect(panel(page).getByTestId('earlier-task')).toHaveCount(2);
     // Schedule closed without a date leaves the task open.
     await panel(page).getByTestId('earlier-task').first().getByTestId('schedule').click();
-    await expect(panel(page).getByTestId('date-editor').locator('input')).toBeFocused();
+    await expect(panel(page).getByTestId('date-editor').getByLabel('Date', { exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(panel(page).getByTestId('date-editor')).toHaveCount(0);
     await expect.poll(() => storedTexts(page, '2026-12-07')).toEqual(['. one', '. two', 'jot']);

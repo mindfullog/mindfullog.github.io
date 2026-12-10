@@ -79,7 +79,8 @@ const ALIASES = [
     { name: 'move', move: true },
     { name: 'pomo', command: true },
     { name: 'med', command: true },
-].map(alias => ({ ...alias, label: `/${alias.name}`, glyph: alias.move ? '\u2192' : alias.command ? '\u23F1' : alias.priority ? PRIORITY_GLYPH : GLYPHS[alias.signifier] }));
+    { name: 'date', date: true },
+].map(alias => ({ ...alias, label: `/${alias.name}`, glyph: alias.move ? '\u2192' : alias.command ? '\u23F1' : alias.date ? GLYPHS['<'] : alias.priority ? PRIORITY_GLYPH : GLYPHS[alias.signifier] }));
 
 // Page search for `[[` and `#`: the pages `sources.pages(query)` finds, then "Create page" for the query itself. An item is
 // { title, label, glyph }; an empty query offers nothing.
@@ -138,6 +139,10 @@ const MODES = {
             if (alias.move || alias.command) {
                 const typed = `/${alias.name} `;
                 return { text: `${text.slice(0, start)}${typed}${text.slice(caret)}`, caret: start + typed.length, continues: true };
+            }
+            if (alias.date) {
+                const before = text.slice(0, start).replace(/ $/, '');
+                return { text: before + text.slice(caret), caret: before.length, editDate: true };
             }
             const without = text.slice(0, start) + text.slice(caret);
             const result = alias.priority ? togglePriority(without) : withSignifier(without, alias.signifier);

@@ -60,7 +60,7 @@ test('slice 07 demo: < into the Future Log, typing under no month, /goal, month 
     await page.keyboard.type('pay tax /sch');
     await page.keyboard.press('Enter');
     const editor = page.getByTestId('date-editor').filter({ visible: true });
-    await expect(editor.locator('input')).toBeFocused();
+    await expect(editor.getByLabel('Date', { exact: true })).toBeFocused();
     await page.keyboard.type('2027-04');
     await page.keyboard.press('Enter');
     await expect.poll(() => storedTexts(page, '2026-12-09')).toEqual(['< 2027 Mar call bank', '< 2027-04 pay tax ']);
@@ -89,7 +89,7 @@ test('a removed date phrase is corrected by /schedule rather than doubled', asyn
     await page.keyboard.press('End');
     await page.keyboard.type(' /sch');
     await page.keyboard.press('Enter');
-    await page.getByTestId('date-editor').filter({ visible: true }).locator('input').fill('2027-05');
+    await page.getByTestId('date-editor').filter({ visible: true }).getByLabel('Date', { exact: true }).fill('2027-05');
     await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate(async () => {
         const { blocksOfPage } = await import('/src/store.js');

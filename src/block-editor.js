@@ -355,7 +355,7 @@ export function blockEditor() {
             this.rewrite(entry, textarea, result.text);
             textarea.setSelectionRange(result.caret, result.caret);
             // Scheduling needs a date, so its chip opens straight away (SPEC §8.5).
-            if (items[index].signifier === '<') this.editDate(entry.key);
+            if (items[index].signifier === '<' || result.editDate) this.editDate(entry.key);
         },
 
         // An accepted action that wants more typed after it (`/move `): the text changes as if it were typed, and the popup follows.
