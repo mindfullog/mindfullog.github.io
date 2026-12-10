@@ -139,6 +139,9 @@ export function calendarScreen() {
                 },
             });
             calendar.render();
+            // FullCalendar lays itself out against the size it measures; a render while the screen is hidden measures
+            // nothing, so it lays itself out again once the grid has a size.
+            new ResizeObserver(() => calendar.updateSize()).observe(this.$refs.grid);
         },
     };
 }
