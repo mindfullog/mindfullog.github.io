@@ -1,7 +1,7 @@
 # 04 — Deploy and verify
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Merge to `main`, which deploys to https://mindfullog.github.io/. Bump the servic
 
 ## Acceptance criteria
 
-- [ ] The deployed site serves the new build.
-- [ ] Demo steps 1–5 pass on the deployed site.
-- [ ] Slice 18 is marked `done` in `slices.md` and in the issues README.
+- [x] The deployed site serves the new build.
+- [x] Demo steps 1–5 pass on the deployed site.
+- [x] Slice 18 is marked `done` in `slices.md` and in the issues README.
 
 ## Blocked by
 
