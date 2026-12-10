@@ -319,7 +319,7 @@ export function blockEditor() {
             const caret = textarea.selectionStart;
             const trigger = textarea.selectionEnd === caret ? detectTrigger(textarea.value.slice(0, caret)) : null;
             if (!trigger) dismissed = null;
-            const items = trigger && trigger.start !== dismissed ? suggest(trigger.mode, trigger.query, { pages: query => searchIndex.pages(query) }) : [];
+            const items = trigger && trigger.start !== dismissed ? suggest(trigger.mode, trigger.query, { pages: query => searchIndex.pages(query), habits: () => [...(this.habits?.values() ?? [])].map(habit => habit.name) }) : [];
             if (items.length === 0) {
                 this.completion = null;
                 return;
