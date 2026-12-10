@@ -625,6 +625,16 @@
         <main class="app-main max-w-5xl" x-data="calendarScreen" x-show="screen === 'calendar'" data-testid="calendar-screen">
             <h1 class="mb-4 text-2xl font-bold">Calendar</h1>
             <div class="calendar" x-ref="grid"></div>
+            <div class="palette-backdrop" :style="draft ? '' : 'display: none'" style="display: none" @click.self="cancel()">
+                <form class="palette" role="dialog" aria-modal="true" :aria-label="draft?.label" data-testid="event-editor" @submit.prevent="save()">
+                    <input x-ref="draftField" type="text" class="palette-field" :aria-label="draft?.label" :placeholder="draft?.blockId ? '' : 'Event title'" autocomplete="off" spellcheck="false"
+                        x-model="text" @keydown.escape.prevent.stop="cancel()">
+                    <div class="flex items-center justify-between gap-3 border-t px-4 py-2 text-sm text-muted">
+                        <span x-text="draft?.when ?? ''"></span>
+                        <a x-show="draft?.href" :href="draft?.href" class="text-accent" @click.prevent="location.hash = draft.href; cancel()">Open page</a>
+                    </div>
+                </form>
+            </div>
         </main>
         <main class="app-main" x-data="habitsScreen" x-show="screen === 'habits'" data-testid="habits-screen">
             <h1 class="mb-4 text-2xl font-bold">Habits</h1>

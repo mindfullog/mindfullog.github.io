@@ -93,6 +93,7 @@ test('slice 06 demo: dated chip, Scheduled here, Calendar week and month, chip r
     await expect(cell.locator('.fc-daygrid-more-link')).toHaveText('+2 more');
 
     await cell.locator('.fc-daygrid-event:visible').first().click();
+    await calendar(page).getByTestId('event-editor').getByRole('link', { name: 'Open page' }).click();
     await expect(page).toHaveURL(/#\/journal\/2026-12-11$/);
     await expect(page.getByTestId('page-title')).toHaveText('2026-12-11');
     await expect(page.getByTestId('scheduled').filter({ visible: true })).toHaveCount(5);

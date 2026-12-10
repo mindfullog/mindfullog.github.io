@@ -1,7 +1,7 @@
 # 02 — Edit an event in place
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,11 +13,11 @@ Clicking an event opens a popover with its block text, instead of going to its d
 
 ## Acceptance criteria
 
-- [ ] Clicking an event shows its text in an editable popover.
-- [ ] Saving changes the block; its page shows the edit and the calendar redraws.
-- [ ] Escape leaves the block unchanged.
-- [ ] "Open page" goes to the block's page.
-- [ ] Works at 390px width.
+- [x] Clicking an event shows its text in an editable popover.
+- [x] Saving changes the block; its page shows the edit and the calendar redraws.
+- [x] Escape leaves the block unchanged.
+- [x] "Open page" goes to the block's page.
+- [x] Works at 390px width.
 
 ## Blocked by
 

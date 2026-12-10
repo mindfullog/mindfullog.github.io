@@ -1,7 +1,7 @@
 # 04 — E2E demo
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,7 +13,7 @@ Slice 19 README.
 
 ## Acceptance criteria
 
-- [ ] Demo steps 1–5 pass under `npm run e2e`.
+- [x] Demo steps 1–5 pass under `npm run e2e`.
 
 ## Blocked by
 

@@ -70,12 +70,14 @@ test('the month view lists 3 events in a day and puts the rest under "+N more"',
     await expect(cell.locator('.fc-daygrid-more-link')).toHaveText('+2 more');
 });
 
-test('clicking an event opens its day page', async ({ page }) => {
+test('clicking an event opens its editor, whose Open page link goes to its day page', async ({ page }) => {
     await start(page);
     await typeBlocks(page, ['o standup']);
     await nav(page).click();
     await view(page, 'Month').click();
     await screen(page).locator('.fc-event', { hasText: 'standup' }).click();
+    await expect(screen(page).getByRole('textbox', { name: 'Edit event' })).toHaveValue('o standup');
+    await screen(page).getByRole('link', { name: 'Open page' }).click();
     await expect(page).toHaveURL(/#\/journal\/2026-12-09$/);
     await expect(screen(page)).toBeHidden();
 });
