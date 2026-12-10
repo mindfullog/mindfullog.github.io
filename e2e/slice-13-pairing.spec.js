@@ -1,4 +1,5 @@
-import { test, expect, setUpVault } from './fixtures.js';
+import { test, expect } from './fixtures.js';
+import { shorten, addDevice, newNode, pair } from './helpers.js';
 
 test.setTimeout(120_000);
 
@@ -20,34 +21,6 @@ const addBlock = page => page.evaluate(async () => {
 const blockTexts = page => page.evaluate(async () => (await (await import('/src/store.js')).allRecords('block')).map(block => block.data.text));
 
 const deviceNames = page => page.evaluate(async () => (await (await import('/src/store.js')).allRecords('device')).map(record => record.data.name).sort());
-
-const shorten = (page, ms = 4000) => page.addInitScript(ms => { window.__pairingTtlMs = ms; }, ms);
-
-async function addDevice(page) {
-    await page.goto('/#/settings');
-    await page.getByTestId('add-device').click();
-    await expect(page.getByTestId('pairing-code')).toHaveText(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
-    await expect(page.getByTestId('pairing-countdown')).toHaveText(/^[0-5]:\d\d$/);
-    return page.getByTestId('pairing-code').innerText();
-}
-
-async function newNode(browser, { badMac = false, ttl = false, peerMs = 0 } = {}) {
-    const page = await (await browser.newContext()).newPage();
-    page.autoAccount = false;
-    if (ttl) await shorten(page);
-    if (peerMs) await page.addInitScript(ms => { window.__pairingPeerMs = ms; }, peerMs);
-    if (badMac) await page.addInitScript(() => { window.__pairingBadMac = true; });
-    await page.goto('/');
-    await setUpVault(page);
-    await expect(page.getByTestId('account-screen')).toBeVisible();
-    return page;
-}
-
-async function pair(page, code, name = 'Second') {
-    await page.getByTestId('device-name').fill(name);
-    await page.getByTestId('pairing-code-input').fill(code);
-    await page.getByTestId('pair-device').click();
-}
 
 test('slice 13 pairing: the right code gives the new node the account and the pages', async ({ page, browser }) => {
     await page.goto('/');

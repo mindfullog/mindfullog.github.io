@@ -99,3 +99,13 @@ The demo is automated in `e2e/slice-05.spec.js` (desktop and 390px). Check what 
 - [ ] On the phone, tap the search icon. The palette opens with the keyboard up, fits the screen, and tapping a result opens it with the caret in the block.
 - [ ] On the phone, `/move` a block with the touch keyboard: the popup lists pages and tapping one moves the block.
 - [ ] Press Cmd-K (not Ctrl-K) on a Mac. The palette opens.
+
+## Slice 13 — Pairing and sync
+
+The demo is automated in `e2e/slice-13.spec.js` (two to four contexts through a local Nostr relay). Check what it cannot:
+
+- [ ] Pair two real machines over the internet with the default relays: the code entered on the second machine gives it the first machine's pages.
+- [ ] Take one machine off Wi-Fi (not just the Relays setting), edit, and reconnect. It catches up without a reload.
+- [ ] A wrong code or a code used a second time fails with "Pairing failed: start again" on the new machine. (The first machine cannot see a wrong-room attempt, so its code dies only at expiry.)
+- [ ] Leave a code unused for 5 minutes. It no longer pairs, and the first machine shows the failure.
+- [ ] On the phone, Settings shows Add device with the code and countdown, and the account screen accepts the code typed with the touch keyboard.
