@@ -1,7 +1,7 @@
 # 09 — Deploy and verify
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,8 +13,8 @@ Merge into `main`, bump the service worker version, push, and run the demo again
 
 ## Acceptance criteria
 
-- [ ] The deployed site serves the new service worker version.
-- [ ] Demo steps 1–2 and 4 pass on the deployed site across two contexts; results noted in slices.md.
+- [x] The deployed site serves the new service worker version.
+- [x] Demo steps 1–4 pass on the deployed site across two contexts; results noted in slices.md.
 
 ## Blocked by
 

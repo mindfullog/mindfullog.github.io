@@ -293,7 +293,7 @@ Slices 01–11 are done. Daily use on this computer moves to mindfullog, and `~/
 
 ## 13 — Pairing and sync
 
-- **Status**: planned
+- **Status**: done ([issues](issues/slice-13-pairing-sync/)). Verified 2026-12-10 on https://mindfullog.github.io over public relays: demo steps 1–4 (pair, live edit, offline conflict, wrong code). Issue 07 is partial: a wrong code cannot reach the existing node (see 07-pairing.md).
 - **Goal**: Two computers share one journal.
 - **Scope**:
   - Create account. The account key is stored encrypted.
