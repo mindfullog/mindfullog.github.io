@@ -1,7 +1,7 @@
 # 05 — Event start notifications
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ While the app is open and notifications are on, a timed event (an `o` block with
 
 ## Acceptance criteria
 
-- [ ] A pure `upcomingAlerts(records, { now, lead, window })` gives the occurrences whose alert time is due.
-- [ ] Changing the minutes in Settings applies at once.
-- [ ] All-day events do not notify.
-- [ ] Unit tests; `npm test` passes.
+- [x] A pure `upcomingAlerts(records, { now, lead, window })` gives the occurrences whose alert time is due.
+- [x] Changing the minutes in Settings applies at once.
+- [x] All-day events do not notify.
+- [x] Unit tests; `npm test` passes.
 
 ## Blocked by
 

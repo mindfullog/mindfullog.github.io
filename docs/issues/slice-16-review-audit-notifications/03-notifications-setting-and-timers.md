@@ -1,7 +1,7 @@
 # 03 — Notifications setting and timer notifications
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ A Notifications section in Settings with an opt-in toggle. Turning it on asks fo
 
 ## Acceptance criteria
 
-- [ ] The setting is kept per device.
-- [ ] A focus, break or meditation that ends raises one notification per phase.
-- [ ] Nothing fires when the setting is off or permission is not granted.
+- [x] The setting is kept per device.
+- [x] A focus, break or meditation that ends raises one notification per phase.
+- [x] Nothing fires when the setting is off or permission is not granted.
 
 ## Blocked by
 

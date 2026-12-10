@@ -1,7 +1,7 @@
 # 04 — Summary when the app opens
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ When notifications are on, unlocking the app or bringing it to the foreground ra
 
 ## Acceptance criteria
 
-- [ ] A pure `dueSummary(records, now)` gives the title and body, or null.
-- [ ] Fires on unlock and on `visibilitychange` to visible.
-- [ ] Unit tests; `npm test` passes.
+- [x] A pure `dueSummary(records, now)` gives the title and body, or null.
+- [x] Fires on unlock and on `visibilitychange` to visible.
+- [x] Unit tests; `npm test` passes.
 
 ## Blocked by
 
