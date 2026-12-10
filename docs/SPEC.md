@@ -469,7 +469,7 @@ sig     := '-' | '.' | 'x' | '>' | '<' | '~' | 'o' | '!' | '='
 
 ### 8.8 Habits
 
-- **A habit** is a named page `habits/<name>`. Its first block holds the properties:
+- **A habit** is a named page `habits/<name>`. `<name>` has no spaces (`cold-shower`, not `cold shower`). Its first block holds the properties:
   - `type:: boolean | quantified`
   - `params:: weight kg, reps` (name and unit, separated by commas)
   - `goal:: 8`
