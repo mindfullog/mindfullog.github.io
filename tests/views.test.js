@@ -448,3 +448,8 @@ test('rescheduleText moves a range and keeps its length', () => {
     assert.equal(rescheduleText('o fri 23:00-23:45 x', CREATED, '2026-12-10', '23:30'), 'o 2026-12-10 23:30 - 2026-12-11 00:15 x');
     assert.equal(rescheduleText('o fri 14:30-15:30 dentist', CREATED, '2026-12-12', null), 'o 2026-12-12 dentist');
 });
+
+test('rescheduleText keeps the days of a timed start with no end time, and the length shown with an override', () => {
+    assert.equal(rescheduleText('o 2026-12-10 09:00 - 2026-12-12 conf', CREATED, '2026-12-15', '10:00'), 'o 2026-12-15 10:00 - 2026-12-17 conf');
+    assert.equal(rescheduleText('o 2027 Mar 14 - 2027 Mar 16 conf', CREATED, '2027-03-20', null, '2027-03-15'), 'o 2027-03-20 - 2027-03-21 conf');
+});

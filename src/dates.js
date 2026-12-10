@@ -6,12 +6,16 @@ export const pad = n => String(n).padStart(2, '0');
 const MONTH = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
 const monthNumber = name => ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(name.slice(0, 3).toLowerCase()) + 1;
 const END = String.raw`(?=\s|$)`;
-const TIME = String.raw`(\d{1,2}):(\d{2})(?=\s|$|[-–—])`;
-const RANGE = /^[ \t]*(?:-|–|—|to(?=[ \t]))[ \t]*/i;
-const RANGE_IN = /[ \t]*(?:-|–|—|\bto\b)[ \t]*/gi;
+const TIME = String.raw`(\d{1,2}):(\d{2})${END}`;
+// A time straight before a range dash, as in 14:30-15:30; it counts only when the range is read.
+const TIME_DASH = String.raw`(\d{1,2}):(\d{2})(?=[-–—])`;
+const RANGE = /^[ \t]*(?:-|–|—|~|(?:to|through|until|till)(?=[ \t]))[ \t]*/i;
+const RANGE_IN = /[ \t]*(?:-|–|—|~|\b(?:to|through|until|till)\b)[ \t]*/gi;
 const CLOCK = /^(\d{1,2})(?::(\d{2}))?[ \t]*([ap]m)?(?=\s|$)/i;
 const AFTER_DATE = new RegExp(String.raw`^[ \t]+${TIME}`);
 const TIME_ALONE = new RegExp(`^${TIME}`);
+const AFTER_DATE_DASH = new RegExp(String.raw`^[ \t]+${TIME_DASH}`);
+const TIME_ALONE_DASH = new RegExp(`^${TIME_DASH}`);
 
 const day = (year, month, date) => {
     const real = new Date(year, month - 1, date);
@@ -56,7 +60,7 @@ function chronoStart(line, ref) {
         const start = at(line.slice(0, index));
         if (start && !start.end && start.text.length === index) return start;
     }
-    return null;
+    return found;
 }
 
 function readDate(line, ref) {
@@ -79,7 +83,7 @@ function readDate(line, ref) {
 // on the start's day is a time on that day.
 export function rangeOf({ date, precision, time }, { endDate, endTime }) {
     const last = endDate === date ? null : endDate;
-    if (last) return date && precision === 'day' && last > date ? { endDate: last, endTime: endTime ?? null } : null;
+    if (last) return date && precision === 'day' && last > date ? { endDate: last, endTime: time ? endTime ?? null : null } : null;
     return endTime && time && endTime > time ? { endDate: null, endTime } : null;
 }
 
@@ -89,7 +93,7 @@ function readEnd(tail, start, ref) {
     if (!dash) return null;
     const rest = tail.slice(dash[0].length);
     const time = readClock(rest);
-    const day = !time && start.precision === 'day' ? readStart(rest, ref, false) : null;
+    const day = !time && start.precision === 'day' ? readStart(rest, ref, false, false) : null;
     const until = time ? { endTime: time.time, length: time.end } : day?.precision === 'day' ? { endDate: day.date, endTime: day.time, length: day.end } : null;
     const range = until && rangeOf(start, until);
     return range && { ...range, length: dash[0].length + until.length };
@@ -108,20 +112,23 @@ export function rangePhrase({ date, time, endDate, endTime }, dash = '-') {
 // A range (`fri 14:30-15:30`, `2027 Mar 14 - 2027 Mar 16`) gives `endDate` (null on the same day) and `endTime`; they are null without one.
 export function parseDate(text, ref, { event = false } = {}) {
     const line = text.split('\n', 1)[0];
-    const found = readStart(line, ref, event);
+    const dashed = readStart(line, ref, event, true);
+    const range = dashed && readEnd(line.slice(dashed.end), dashed, ref);
+    const found = range ? dashed : readStart(line, ref, event, false);
     if (!found) return null;
-    const range = readEnd(line.slice(found.end), found, ref);
     return { ...found, endDate: range?.endDate ?? null, endTime: range?.endTime ?? null, end: found.end + (range?.length ?? 0) };
 }
 
-function readStart(line, ref, event) {
-    const alone = event && TIME_ALONE.exec(line);
+// The start of a date phrase; `dashed` also takes a time that runs straight into a range dash.
+function readStart(line, ref, event, dashed = false) {
+    const alone = event && (TIME_ALONE.exec(line) ?? (dashed && TIME_ALONE_DASH.exec(line)));
     const only = alone && clock(Number(alone[1]), Number(alone[2]));
     if (only) return { date: null, precision: null, time: only, start: 0, end: alone[0].length };
     const found = readDate(line, ref);
     if (!found) return null;
     if (found.time === null) {
-        const after = AFTER_DATE.exec(line.slice(found.end));
+        const tail = line.slice(found.end);
+        const after = AFTER_DATE.exec(tail) ?? (dashed && AFTER_DATE_DASH.exec(tail));
         const time = after && clock(Number(after[1]), Number(after[2]));
         if (time) return { ...found, time, start: 0, end: found.end + after[0].length };
     }

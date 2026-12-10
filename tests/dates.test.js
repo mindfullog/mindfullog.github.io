@@ -189,3 +189,17 @@ test('rangeText changes the start or end of a range in the text, and refuses an 
     assert.equal(rangeText('o 2027 Mar 14 conf', at, undefined, { endDate: '2027-03-10' }), null);
     assert.equal(rangeText('o fri 14:30 dentist', at, undefined, { endTime: '14:00' }), null);
 });
+
+test('a time running into a dash counts only when it starts a range', () => {
+    assert.equal(parseDate('14:30-lunch', REF, { event: true }), null);
+    assert.deepEqual(range('2027 Mar 14 10:00-lunch'), { date: '2027-03-14', time: null, endDate: null, endTime: null, phrase: '2027 Mar 14' });
+});
+
+test('through, until, till and ~ join a range too', () => {
+    for (const join of ['through', 'until', 'till']) assert.deepEqual(range(`fri 2pm ${join} 3pm x`).endTime, '15:00');
+    assert.equal(range('fri 14:30~15:30 x').endTime, '15:30');
+});
+
+test('an end time needs a start time', () => {
+    assert.deepEqual(range('2027 Mar 14 - 2027 Mar 16 17:00 conf'), { date: '2027-03-14', time: null, endDate: '2027-03-16', endTime: null, phrase: '2027 Mar 14 - 2027 Mar 16 17:00' });
+});

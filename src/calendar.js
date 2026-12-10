@@ -131,7 +131,7 @@ export function calendarScreen() {
                     const day = toDay(event.start);
                     const time = clockTime(event.start, event.allDay);
                     try {
-                        await editEvent(event.extendedProps.blockId, before => rescheduleText(before.data.text, before.data.createdAt, day, time), { moved: true });
+                        await editEvent(event.extendedProps.blockId, before => rescheduleText(before.data.text, before.data.createdAt, day, time, before.data.dateOverride), { moved: true });
                         calendar.refetchEvents();
                     } catch {
                         revert();

@@ -118,6 +118,14 @@ export function blockEditor() {
 
         // A range that would not end after it starts is refused with a message and the block is left as it was.
         setRange(entry, patch) {
+            const found = this.editedDate(entry);
+            const time = 'time' in patch ? patch.time : found?.time;
+            const endTime = 'endTime' in patch ? patch.endTime : found?.endTime;
+            if (endTime && !time) {
+                window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Set a start time first.' } }));
+                this.dateEditKey = null;
+                return;
+            }
             const text = rangeText(entry.text, entry.createdAt, entry.dateOverride, patch);
             if (text === null) {
                 window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'The end must be after the start.' } }));

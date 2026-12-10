@@ -161,6 +161,8 @@ function eventEnd(day, time, found) {
 function movedRange(found, day, time) {
     if (!found?.endDate && !found?.endTime) return {};
     const base = found.date ?? day;
+    // Without an end time the event runs to the end of its last day, so it keeps its number of days.
+    if (!found.endTime) return rangeOf({ date: day, precision: 'day', time }, { endDate: dayOf(instant(day) + instant(found.endDate) - instant(base)) }) ?? {};
     const length = instant(found.endDate ?? base, found.endTime ?? found.time) - instant(base, found.time);
     const end = instant(day, time ?? found.time) + length;
     return rangeOf({ date: day, precision: 'day', time }, { endDate: dayOf(end), endTime: found.endTime ? timeOf(end) : null }) ?? {};
@@ -172,9 +174,9 @@ export function eventText(title, day, time) {
 }
 
 // The text of an event moved on the calendar to `day` at `time`: its date phrase (and time) is replaced by the new ones, a
-// range keeping its length, or the new ones go after the signifier when it had none. The override is ignored: the caller drops it.
-export function rescheduleText(text, createdAt, day, time) {
-    const found = effectiveDate({ data: { text, createdAt } });
+// range keeping the length it is shown with, or the new ones go after the signifier when it had none. The caller drops the override.
+export function rescheduleText(text, createdAt, day, time, dateOverride) {
+    const found = effectiveDate({ data: { text, createdAt, dateOverride } });
     const phrase = rangePhrase({ date: day, time, ...movedRange(found, day, time) });
     if (found) return text.slice(0, found.start) + phrase + text.slice(found.end);
     const at = text.length - parse(text).rest.length;
