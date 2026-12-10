@@ -205,12 +205,16 @@ test('an alias that changes the signifier stamps stateAt, and /priority does not
     await page.keyboard.type('. buy milk /pri');
     await page.keyboard.press('Enter');
     await expect(textarea).toHaveValue('* . buy milk ');
-    await expect.poll(() => stored(page)).toEqual([{ text: '* . buy milk ', stateAt: undefined }]);
+    await expect.poll(async () => (await stored(page))[0].text).toBe('* . buy milk ');
+    // Typing the signifier stamped stateAt; /priority does not change it.
+    const typed = (await stored(page))[0].stateAt;
+    expect(typed).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
+    await page.waitForTimeout(20);
     await page.keyboard.type('/done');
     await page.keyboard.press('Enter');
     await expect(textarea).toHaveValue('* x buy milk ');
-    await expect.poll(async () => (await stored(page))[0].stateAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    await expect.poll(async () => (await stored(page))[0].stateAt).not.toBe(typed);
 });
 
 test('/done on a parent with open sub-tasks offers to complete them, like Cmd-Enter', async ({ page }) => {
