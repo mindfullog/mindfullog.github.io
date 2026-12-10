@@ -38,6 +38,33 @@
             </div>
         </section>
     </main>
+    <main class="app-main max-w-md" data-account-screen data-testid="account-screen" x-data="accountScreen" x-cloak>
+        <h1 class="mb-2 text-2xl font-bold">Set up this node</h1>
+        <p class="mb-4 text-muted">Create a new account, or pair with a device that already has one. Give this device a name to tell it apart from your others.</p>
+        <div class="grid gap-2">
+            <label for="device-name">Device name</label>
+            <input id="device-name" type="text" class="rounded-ctl border px-2 py-1" data-testid="device-name" x-model="name" x-init="$el.focus()" :disabled="busy">
+            <p class="text-danger" role="alert" data-testid="account-error" x-show="error" x-text="error"></p>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="rounded-ctl border px-3 py-1" data-testid="create-account" :disabled="busy || !name.trim()" @click="create()">Create account</button>
+                <button type="button" class="rounded-ctl border px-3 py-1" data-testid="pair-device" disabled title="Coming soon">Pair with a device</button>
+                <label class="rounded-ctl border px-3 py-1" :class="busy || !name.trim() ? 'opacity-50' : 'cursor-pointer'">
+                    Import an export
+                    <input type="file" accept=".zip,application/zip" class="sr-only" data-testid="import-export" :disabled="busy || !name.trim()" @change="importExport($event)">
+                </label>
+            </div>
+            <template x-if="errors.length">
+                <div class="rounded-ctl bg-danger-soft p-2 text-sm text-danger" role="alert" data-testid="import-errors">
+                    <p class="font-bold">Import failed. Nothing was written.</p>
+                    <ul class="list-disc pl-5">
+                        <template x-for="message in errors" :key="message">
+                            <li x-text="message"></li>
+                        </template>
+                    </ul>
+                </div>
+            </template>
+        </div>
+    </main>
     <div class="desk:pl-56" x-data="shell" data-vault-gated>
         <nav class="app-nav" aria-label="Main">
             <span class="app-name">Mindful Log</span>
@@ -723,7 +750,9 @@
             <section class="mb-6" aria-labelledby="relays-heading" data-testid="relay-settings">
                 <h2 id="relays-heading" class="mb-2 text-lg font-bold">Relays</h2>
                 <p class="mb-3 text-muted">Nostr relay URLs for pairing, one per line. Leave empty for the defaults. This setting stays on this device.</p>
-                <textarea rows="3" class="w-full max-w-sm rounded-ctl border px-2 py-1" aria-labelledby="relays-heading" placeholder="wss://relay.example" data-testid="relay-setting" x-model="relays" @change="saveRelays()"></textarea>
+                <template x-if="screen === 'settings'">
+                    <textarea rows="3" class="w-full max-w-sm rounded-ctl border px-2 py-1" aria-labelledby="relays-heading" placeholder="wss://relay.example" data-testid="relay-setting" x-model="relays" @change="saveRelays()"></textarea>
+                </template>
             </section>
             <section class="mb-6" aria-labelledby="security-heading" data-testid="security-settings">
                 <h2 id="security-heading" class="mb-2 text-lg font-bold">Security</h2>

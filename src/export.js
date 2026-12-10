@@ -30,11 +30,13 @@ function unzip(bytes) {
 }
 
 // Returns { errors, written }. Nothing is written unless the whole export is valid.
-export async function importZip(bytes) {
+// beforeWrite runs once the export has passed its checks and before anything is stored.
+export async function importZip(bytes, { beforeWrite } = {}) {
     const files = unzip(bytes);
     if (!files) return { errors: ['Not a zip file'], written: 0 };
     const { records, errors } = importTree(files);
     if (errors.length) return { errors, written: 0 };
+    await beforeWrite?.();
     const local = new Map((await allRecords()).map(record => [record.id, record]));
     const clock = await getClock([...records, ...local.values()]);
     const writes = [];
