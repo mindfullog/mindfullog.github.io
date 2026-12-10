@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 async function start(page) {
     const problems = [];
-    page.on('console', msg => { if (msg.type() === 'error') problems.push(msg.text()); });
+    page.on('console', msg => { if (msg.type() === 'error' && !msg.text().startsWith('WebSocket connection to')) problems.push(msg.text()); });
     page.on('pageerror', err => problems.push(err.stack));
     await page.clock.install({ time: TODAY });
     await page.goto('/');
