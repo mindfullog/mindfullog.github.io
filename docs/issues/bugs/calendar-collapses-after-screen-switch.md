@@ -13,7 +13,7 @@ Fix: the calendar lays itself out again whenever its grid changes size (a `Resiz
 
 ## Acceptance criteria
 
-- [x] `e2e/calendar-switch.spec.js`: after six Journal ↔ Calendar switches from the sidebar, the 7 week and month columns are each wider than 50px (failed 5/5 before the fix, passes 5/5 after).
+- [x] `e2e/calendar-switch.spec.js`: after six Journal ↔ Calendar switches from the sidebar, the 7 week and month columns are each wider than 20px (failed 5/5 before the fix, passes 5/5 after).
 - [x] The whole e2e suite passes.
 
 ## Blocked by

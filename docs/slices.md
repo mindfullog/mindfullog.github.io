@@ -38,7 +38,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | — | **Backlog** (not yet ordered) | | |
 | 18 | Date picker: log on any date | 06, 07 | done |
 | 19 | Calendar editing | 06 | done |
-| 20 | Timed events with start and end | 06 | backlog |
+| 20 | Timed events with start and end | 06 | in progress |
 
 ---
 
@@ -412,7 +412,7 @@ Slices that are not yet in the build order. A backlog slice moves to `planned` w
 
 ## 20 — Timed events with start and end
 
-- **Status**: backlog
+- **Status**: in progress ([issues](issues/slice-20-timed-events/))
 - **Goal**: Events that span a start time and an end time.
 - **Scope**:
   - Grammar for time ranges, e.g. `o fri 14:30-15:30 dentist` and `o fri 2pm to 3pm dentist`, in `dates.js` (§8.2).

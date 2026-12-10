@@ -1,7 +1,7 @@
 # 01 — Same-day time range
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,11 +13,11 @@ An event's date phrase can end with a time range: `o fri 14:30-15:30 dentist`, `
 
 ## Acceptance criteria
 
-- [ ] `14:30-15:30`, `14:30–15:30`, `2pm to 3pm` and `2pm-3pm` after a date give `time` and `endTime`.
-- [ ] An end not after the start is not a range (the start time is kept).
-- [ ] The chip shows `date start–end`.
-- [ ] The calendar event has an `end`.
-- [ ] Unit tests in `dates.test.js` and `views.test.js`; `npm test` passes.
+- [x] `14:30-15:30`, `14:30–15:30`, `2pm to 3pm` and `2pm-3pm` after a date give `time` and `endTime`.
+- [x] An end not after the start is not a range (the start time is kept).
+- [x] The chip shows `date start–end`.
+- [x] The calendar event has an `end`.
+- [x] Unit tests in `dates.test.js` and `views.test.js`; `npm test` passes.
 
 ## Blocked by
 

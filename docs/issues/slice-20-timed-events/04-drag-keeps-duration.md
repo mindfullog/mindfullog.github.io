@@ -1,7 +1,7 @@
 # 04 — Drag keeps the duration
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Dragging a ranged event in the calendar moves its whole range: the start goes to
 
 ## Acceptance criteria
 
-- [ ] Dragging `o fri 14:30-15:30 dentist` to Thursday 09:00 gives `o <thu> 09:00-10:00 dentist`.
-- [ ] Dragging a multi-day event keeps its number of days.
-- [ ] Unit tests for the text rewrite; `npm test` passes.
+- [x] Dragging `o fri 14:30-15:30 dentist` to Thursday 09:00 gives `o <thu> 09:00-10:00 dentist`.
+- [x] Dragging a multi-day event keeps its number of days.
+- [x] Unit tests for the text rewrite; `npm test` passes.
 
 ## Blocked by
 

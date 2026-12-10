@@ -1,7 +1,7 @@
 # 03 — The chip edits start and end
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ The date editor of an event chip gets start time, end time and end day inputs. A
 
 ## Acceptance criteria
 
-- [ ] Changing the end time rewrites the range in the text; the calendar shows the new end.
-- [ ] Setting an end on an event without one adds a range.
-- [ ] An end before the start shows a toast and leaves the block unchanged.
-- [ ] Unit tests for the text rewrite; `npm test` passes.
+- [x] Changing the end time rewrites the range in the text; the calendar shows the new end.
+- [x] Setting an end on an event without one adds a range.
+- [x] An end before the start shows a toast and leaves the block unchanged.
+- [x] Unit tests for the text rewrite; `npm test` passes.
 
 ## Blocked by
 

@@ -1,7 +1,7 @@
 # 02 — Multi-day range
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ An event's date phrase can be a range of days: `o 2027 Mar 14 - 2027 Mar 16 conf
 
 ## Acceptance criteria
 
-- [ ] `<day> - <day>` (and `to`) gives `endDate`; an end day before the start day is not a range.
-- [ ] The chip shows `start – end`.
-- [ ] An all-day multi-day event covers each day including the last one in the week and month views.
-- [ ] Unit tests; `npm test` passes.
+- [x] `<day> - <day>` (and `to`) gives `endDate`; an end day before the start day is not a range.
+- [x] The chip shows `start – end`.
+- [x] An all-day multi-day event covers each day including the last one in the week and month views.
+- [x] Unit tests; `npm test` passes.
 
 ## Blocked by
 

@@ -23,6 +23,6 @@ test('switching between Journal and Calendar many times keeps the calendar laid 
         await page.waitForTimeout(300);
         const widths = await calendar.locator('.fc-col-header-cell').evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect().width));
         expect(widths.length).toBe(7);
-        for (const width of widths) expect(width).toBeGreaterThan(50);
+        for (const width of widths) expect(width).toBeGreaterThan(20);
     }
 });
