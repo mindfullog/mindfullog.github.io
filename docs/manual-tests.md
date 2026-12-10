@@ -109,3 +109,13 @@ The demo is automated in `e2e/slice-13.spec.js` (two to four contexts through a 
 - [ ] A wrong code or a code used a second time fails with "Pairing failed: start again" on the new machine. (The first machine cannot see a wrong-room attempt, so its code dies only at expiry.)
 - [ ] Leave a code unused for 5 minutes. It no longer pairs, and the first machine shows the failure.
 - [ ] On the phone, Settings shows Add device with the code and countdown, and the account screen accepts the code typed with the touch keyboard.
+
+## Slice 17 — Phone (Android)
+
+Android phone with Chrome, and the desktop, both on https://mindfullog.github.io/.
+
+1. On the phone, Settings → Install app → Install (or Chrome menu → Install app). Open the installed app. Settings shows "Mindful Log is installed" and "Storage: kept". Pair it with the desktop (Settings → Add device on the desktop, pairing code on the phone).
+2. On the phone, type `call bank` on today's page and tap `•` on the toolbar above the keyboard. The block reads `. call bank`. With both apps open, it shows on the desktop.
+3. Turn on airplane mode. Close and reopen the app: it opens and shows today's page. Add `. buy milk`. Turn airplane mode off: the block shows on the desktop.
+4. Add a block below, tap Indent: it moves under the block above. Tap Outdent: it moves back.
+5. Settings → Notifications on. Start `/pomo 1`. When it ends, a notification shows.

@@ -1,4 +1,4 @@
-const VERSION = '734a7fab6d8b';
+const VERSION = '8e7d9608d534';
 const CACHE = `mindfullog-${VERSION}`;
 
 // Every file the app loads. tests/precache.test.js fails if a file under src/, vendor/ or icons/ is missing here.
@@ -46,6 +46,7 @@ const PRECACHE = [
     'src/pairing.js',
     'src/properties.js',
     'src/palette.js',
+    'src/phone.js',
     'src/pwa.js',
     'src/records.js',
     'src/audit-overlay.js',
@@ -108,6 +109,14 @@ self.addEventListener('fetch', event => {
     if (PRECACHE.some(path => url(path) === request.url)) {
         event.respondWith(caches.match(request, { cacheName: CACHE }).then(hit => hit || fetch(request)));
     }
+});
+
+self.addEventListener('notificationclick', event => {
+    event.notification.close();
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+            .then(windows => (windows[0] ? windows[0].focus() : self.clients.openWindow(url('./')))),
+    );
 });
 
 self.addEventListener('message', event => {
