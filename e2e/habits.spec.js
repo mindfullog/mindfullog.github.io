@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 const pageBlocks = page => page.getByTestId('page-screen').getByTestId('page-block');
 

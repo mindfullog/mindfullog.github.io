@@ -5,6 +5,7 @@ import { allRecords, putRecords, getDeviceId, setMeta } from './store.js';
 import { loadTimerSettings } from './timer-blocks.js';
 import { TIMER_DEFAULTS } from './timers.js';
 import { getClock } from './session.js';
+import { TIMEOUTS, idleTimeout, setIdleTimeout, passphraseProblem, changePassphrase, resetNode } from './vault.js';
 
 const pad = n => String(n).padStart(2, '0');
 
@@ -57,6 +58,13 @@ export function settingsScreen() {
         errors: [],
         message: '',
         timers: { ...TIMER_DEFAULTS },
+        timeouts: TIMEOUTS,
+        idleTimeout: 0,
+        current: '',
+        next: '',
+        nextConfirm: '',
+        passphraseMessage: '',
+        resetWord: '',
 
         async init() {
             try {
@@ -65,6 +73,28 @@ export function settingsScreen() {
                 sessionStorage.removeItem('mfl-imported');
             } catch {}
             this.timers = await loadTimerSettings();
+            this.idleTimeout = await idleTimeout();
+        },
+
+        saveIdleTimeout() {
+            return setIdleTimeout(this.idleTimeout);
+        },
+
+        async changePassphrase() {
+            this.passphraseMessage = passphraseProblem(this.next, this.nextConfirm);
+            if (this.passphraseMessage) return;
+            this.busy = true;
+            try {
+                const changed = await changePassphrase(this.current, this.next);
+                this.passphraseMessage = changed ? 'Passphrase changed' : 'The current passphrase is wrong';
+                if (changed) this.current = this.next = this.nextConfirm = '';
+            } finally {
+                this.busy = false;
+            }
+        },
+
+        resetNode() {
+            if (this.resetWord === 'reset') return resetNode();
         },
 
         // Node settings: kept in `meta`, never synced (SPEC §4.3). A value that is not a positive number keeps the default.

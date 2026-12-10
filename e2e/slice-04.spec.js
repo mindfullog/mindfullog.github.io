@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, setUpVault } from './fixtures.js';
 import { readFile } from 'node:fs/promises';
 import { unzipSync, zipSync, strFromU8, strToU8 } from '../vendor/fflate.esm.js';
 import { today, build, seedDay, reload } from './helpers.js';
@@ -17,6 +17,7 @@ async function exportZip(page) {
 
 async function importZip(page, bytes) {
     await page.goto('/#/settings');
+    await setUpVault(page);
     await page.getByTestId('import').setInputFiles({ name: 'export.zip', mimeType: 'application/zip', buffer: Buffer.from(bytes) });
 }
 

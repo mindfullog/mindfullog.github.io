@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadControlled } from './helpers.js';
 
 // Wednesday 2026-12-09, so "fri" is 2026-12-11.

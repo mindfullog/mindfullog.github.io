@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { today } from './helpers.js';
 
 const stored = (page, id) => page.evaluate(async id => {

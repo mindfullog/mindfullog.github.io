@@ -16,6 +16,7 @@ import { palette } from './palette.js';
 import { allRecords } from './store.js';
 import { buildSearch } from './search.js';
 import { displayDate } from './dates.js';
+import { status, vaultScreen, logOut, watchIdle } from './vault.js';
 
 Alpine.data('journalApp', journalApp);
 Alpine.data('toastHost', toastHost);
@@ -32,8 +33,19 @@ Alpine.data('habitsScreen', habitsScreen);
 Alpine.data('palette', palette);
 Alpine.magic('displayDate', () => displayDate);
 
+Alpine.data('vaultScreen', vaultScreen);
+Alpine.magic('logOut', () => logOut);
+
+// A node without an open session shows only the vault screen: nothing else may try to read records (SPEC §5.2).
+const state = await status();
+document.querySelectorAll(state === 'open' ? '[data-vault-screen]' : '[data-vault-gated]').forEach(element => element.remove());
+document.querySelector('[data-vault-screen]')?.setAttribute('x-data', `vaultScreen('${state}')`);
+
 window.Alpine = Alpine;
 Alpine.start();
 
-allRecords().then(buildSearch, () => {});
+if (state === 'open') {
+    allRecords().then(buildSearch, () => {});
+    watchIdle();
+}
 registerServiceWorker();

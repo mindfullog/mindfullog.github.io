@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { storedTexts, today } from './helpers.js';
 
 const navLink = (page, name) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name });

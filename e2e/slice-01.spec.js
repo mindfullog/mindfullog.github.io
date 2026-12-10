@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { today, texts, reload, loadControlled } from './helpers.js';
 
 test('slice 01 demo: type, edit, delete, reload, then reload offline', async ({ page, context }) => {

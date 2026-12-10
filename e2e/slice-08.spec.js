@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { seedDay, storedTexts } from './helpers.js';
 
 // Wednesday 2026-12-09.
@@ -72,6 +72,8 @@ test('slice 08 demo: open from earlier, migrate, schedule, untyped lines, month 
     await expect.poll(() => storedTexts(page, '2026-12-06')).toEqual(['- a kept note', '~ buy stamps']);
 
     // 5. The 1st of next month: Start day offers the month migration, and the month page lists last month's open goals.
+    // The jump to 1 January is longer than the default 7-day idle timeout (slice 12), which would lock the node.
+    await page.evaluate(async () => (await import('/src/store.js')).setMeta('idleTimeout', 30 * 24 * 60 * 60 * 1000));
     await page.clock.setFixedTime(new Date(2027, 0, 1, 9, 0));
     await page.reload();
     const toast = page.getByRole('status');

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { readFile } from 'node:fs/promises';
 import { unzipSync, strFromU8 } from '../vendor/fflate.esm.js';
 import { seedDay, storedTexts, day } from './helpers.js';
