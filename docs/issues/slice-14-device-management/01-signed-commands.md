@@ -1,7 +1,7 @@
 # 01 — Signed commands
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Pure functions to sign and verify the `rotate`, `wipe` and `rotated` commands wi
 
 ## Acceptance criteria
 
-- [ ] Sign then verify against the device list succeeds.
-- [ ] A changed payload, a different signer, an unknown or revoked sender fails.
-- [ ] `node --test` covers the above.
+- [x] Sign then verify against the device list succeeds.
+- [x] A changed payload, a different signer, an unknown or revoked sender fails.
+- [x] `node --test` covers the above.
 
 ## Blocked by
 
