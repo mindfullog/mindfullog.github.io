@@ -1,7 +1,7 @@
 # 07 — E2E demo
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,8 +13,8 @@ Slice 10 README.
 
 ## Acceptance criteria
 
-- [ ] Each demo step is a Playwright test.
-- [ ] `npm test` and `npm run e2e` pass.
+- [x] Each demo step is a Playwright test.
+- [x] `npm test` and `npm run e2e` pass.
 
 ## Blocked by
 
