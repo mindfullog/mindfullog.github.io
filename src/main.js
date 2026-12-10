@@ -17,6 +17,7 @@ import { allRecords, getFixed, getMeta, getDeviceId } from './store.js';
 import { syncedIndicator } from './synced-indicator.js';
 import { startTabs } from './sync.js';
 import { accountScreen, getAccount } from './account.js';
+import { addDeviceScreen } from './pairing.js';
 import { buildSearch } from './search.js';
 import { displayDate } from './dates.js';
 import { status, vaultScreen, logOut, watchIdle } from './vault.js';
@@ -38,6 +39,7 @@ Alpine.magic('displayDate', () => displayDate);
 
 Alpine.data('vaultScreen', vaultScreen);
 Alpine.data('accountScreen', accountScreen);
+Alpine.data('addDeviceScreen', addDeviceScreen);
 Alpine.data('syncedIndicator', syncedIndicator);
 Alpine.magic('logOut', () => logOut);
 

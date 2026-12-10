@@ -16,10 +16,9 @@ export async function getAccount() {
     };
 }
 
-export async function joinAccount({ accountKey, epoch, oldKeys = [] }, name) {
+export async function joinAccount({ accountKey, epoch, oldKeys = [] }, name, deviceSecret = generateSecretKey()) {
     const existing = await getAccount();
     if (existing) return existing;
-    const deviceSecret = generateSecretKey();
     const deviceId = await getDeviceId();
     const clock = await getClock();
     await putRecord({
@@ -46,12 +45,25 @@ export function createAccount(name) {
 export function accountScreen() {
     return {
         name: '',
+        code: '',
         error: '',
         errors: [],
         busy: false,
 
         create() {
             return this.run(() => createAccount(this.name.trim()));
+        },
+
+        async pair() {
+            this.busy = true;
+            this.error = '';
+            try {
+                await (await import('./pairing.js')).pairWithCode(this.code, this.name.trim());
+                location.reload();
+            } catch (error) {
+                this.error = error.message;
+                this.busy = false;
+            }
         },
 
         async importExport(event) {
