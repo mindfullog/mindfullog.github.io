@@ -10,6 +10,7 @@ import { orderAfter, focusAfterDelete, gutterTime, restoreCaret } from './editor
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
 import { blockEditor } from './block-editor.js';
+import { timerBlocks } from './timer-blocks.js';
 import * as session from './session.js';
 
 export function journalApp(day) {
@@ -26,11 +27,12 @@ export function journalApp(day) {
     function addRow({ order, parentId }, record = null) {
         const id = record ? record.id : ulid();
         rows.set(id, { record, parentId, order });
-        return { key: id, text: record ? record.data.text : '', dateOverride: record?.data.dateOverride, createdAt: record?.data.createdAt, time: record ? gutterTime(record.data.createdAt) : '', depth: 0 };
+        return { key: id, text: record ? record.data.text : '', dateOverride: record?.data.dateOverride, timer: record?.data.timer, createdAt: record?.data.createdAt, time: record ? gutterTime(record.data.createdAt) : '', depth: 0 };
     }
 
     return {
         ...blockEditor(),
+        ...timerBlocks(),
         heading: { title: day.title, weekday: day.weekday },
         isToday: Boolean(day.today),
         blocks: [],
@@ -72,6 +74,7 @@ export function journalApp(day) {
                 else this.insertAtEnd();
             }
             this.attach();
+            this.startClock();
             this.loadHabits();
             this.$dispatch('page-ready');
             if (startDay) this.offerMonthMigration();
@@ -116,6 +119,7 @@ export function journalApp(day) {
             window.removeEventListener('habit-created', onHabitCreated);
             window.removeEventListener('hashchange', onHashChange);
             this.flushFocused();
+            this.stopClock();
             session.unregister(this.focusHandle());
         },
 
@@ -231,7 +235,7 @@ export function journalApp(day) {
                 }
                 if (rows.has(record.id)) {
                     Object.assign(rows.get(record.id), { record, parentId: record.data.parentId, order: record.data.order });
-                    Object.assign(this.entry(record.id), { text: record.data.text, dateOverride: record.data.dateOverride });
+                    Object.assign(this.entry(record.id), { text: record.data.text, dateOverride: record.data.dateOverride, timer: record.data.timer });
                 } else if (record.data.pageId === page.id) {
                     this.blocks.push(addRow(record.data, record));
                 } else {
@@ -301,6 +305,21 @@ export function journalApp(day) {
                 const place = { indent, outdent, moveUp, moveDown }[action];
                 this.move(block, place(this.outlineOf(), block.key), event.target);
             }
+        },
+
+        // New blocks beside `key`, in the order given, just above or just below it: [undefined, record] pairs for one commit.
+        siblingRecords(key, texts, where) {
+            const row = rows.get(key);
+            const orders = [...rows.values()].filter(other => other.parentId === row.parentId).map(other => other.order).sort();
+            const at = orders.indexOf(row.order);
+            let [low, high] = where === 'above' ? [orders[at - 1] ?? null, row.order] : [row.order, orders[at + 1] ?? null];
+            const createdAt = new Date().toISOString();
+            return texts.map(text => {
+                low = orderBetween(low, high);
+                const record = newBlock({ pageId: page.id, parentId: row.parentId, order: low, text, createdAt }, this.tick());
+                this.blocks.push(addRow(record.data, record));
+                return [undefined, record];
+            });
         },
 
         insertBelow(block, text = '') {

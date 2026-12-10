@@ -1,7 +1,9 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from '../vendor/fflate.esm.js';
 import { exportTree, importTree } from './export-tree.js';
 import { merge } from './merge.js';
-import { allRecords, putRecords, getDeviceId } from './store.js';
+import { allRecords, putRecords, getDeviceId, setMeta } from './store.js';
+import { loadTimerSettings } from './timer-blocks.js';
+import { TIMER_DEFAULTS } from './timers.js';
 import { getClock } from './session.js';
 
 const pad = n => String(n).padStart(2, '0');
@@ -54,13 +56,24 @@ export function settingsScreen() {
         busy: false,
         errors: [],
         message: '',
+        timers: { ...TIMER_DEFAULTS },
 
-        init() {
+        async init() {
             try {
                 const written = sessionStorage.getItem('mfl-imported');
                 if (written !== null) this.message = `Imported ${written} records`;
                 sessionStorage.removeItem('mfl-imported');
             } catch {}
+            this.timers = await loadTimerSettings();
+        },
+
+        // Node settings: kept in `meta`, never synced (SPEC §4.3). A value that is not a positive number keeps the default.
+        async saveTimers() {
+            const timers = { autoStart: Boolean(this.timers.autoStart) };
+            for (const key of ['focus', 'break', 'longBreak', 'meditation']) timers[key] = this.timers[key] > 0 ? this.timers[key] : TIMER_DEFAULTS[key];
+            this.timers = timers;
+            try { await setMeta('timers', timers); } catch {}
+            window.dispatchEvent(new CustomEvent('timer-settings', { detail: timers }));
         },
 
         async exportData() {

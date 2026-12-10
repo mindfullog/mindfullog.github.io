@@ -12,7 +12,7 @@ const selected = page => popup(page).locator('[aria-selected=true]');
 
 test('"/" opens the aliases and ArrowDown plus Enter makes the line a task without a new block', async ({ page }) => {
     await page.keyboard.type('/');
-    await expect(popup(page).getByRole('option')).toHaveText(['/note', '/task', '/done', '/migrate', '/schedule', '/cancel', '/event', '/idea', '/priority', '/habit', '/move'].map(name => new RegExp(`${name}\\s*$`)));
+    await expect(popup(page).getByRole('option')).toHaveText(['/note', '/task', '/done', '/migrate', '/schedule', '/cancel', '/event', '/idea', '/priority', '/habit', '/move', '/pomo', '/med'].map(name => new RegExp(`${name}\\s*$`)));
     await expect(selected(page)).toHaveText(/\/note\s*$/);
     await page.keyboard.press('ArrowDown');
     await expect(selected(page)).toHaveText(/\/task\s*$/);
@@ -27,7 +27,7 @@ test('"/" opens the aliases and ArrowDown plus Enter makes the line a task witho
 test('ArrowUp wraps to the last alias', async ({ page }) => {
     await page.keyboard.type('/');
     await page.keyboard.press('ArrowUp');
-    await expect(selected(page)).toHaveText(/\/move\s*$/);
+    await expect(selected(page)).toHaveText(/\/med\s*$/);
 });
 
 test('Tab accepts without indenting, and a typed query narrows the list', async ({ page }) => {
