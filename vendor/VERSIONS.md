@@ -13,6 +13,8 @@ Every version is pinned exactly and the outputs are committed. `tailwind.css` is
 | chrono.esm.js | chrono-node (natural-language date parser, MIT; English only) | 2.10.3 | https://registry.npmjs.org/chrono-node/-/chrono-node-2.10.3.tgz (integrity sha512-MOfrzXgSMZTH4SZ5gyRKQCVwiCrCKY+uYkSJiWoRLXS88DA6WGJm8UjgS+VVEuUQeew/UUXaxrO+SeDn/WCisg==), bundled with esbuild 0.25.0, see below | 5372d136efa1e6cda0fee893ae658541b33b4ed387bb209ade420b1ffc34486a (the bundle) |
 | fullcalendar.global.min.js | FullCalendar standard bundle (dayGrid, timeGrid, list, multiMonth, interaction; MIT). A classic script that defines `window.FullCalendar` and injects its own CSS; loaded by a `<script defer>` tag in `index.html`, not imported | 6.1.20 | https://registry.npmjs.org/fullcalendar/-/fullcalendar-6.1.20.tgz (SHA-256 d75d4ae9201f73f82b20a34dd1dc9e0dbc4acea48e4a200d4822652e03d4d163, `index.global.min.js`), copied unchanged under a different name | b101204ba23e14478e957e284d58bba96fc7311021d0eeaf89fa5e65720c46c8 |
 | chart.umd.min.js | Chart.js (charts, MIT). A classic script that defines `window.Chart`; loaded by a `<script defer>` tag in `index.html`, not imported | 4.4.7 | https://registry.npmjs.org/chart.js/-/chart.js-4.4.7.tgz (SHA-256 af01b7afdbb70017c079b0dc78ef883f860d28fa2644ed78906a39090d07134f, `dist/chart.umd.js`, which is already minified), copied unchanged under a different name | 2812cb8825fdc57469eb2f7bb055e9429244e599920511ee477e828499b632cb |
+| trystero-nostr.js | Trystero (Nostr strategy, WebRTC peer rooms; MIT). Bundled with esbuild 0.24.2, no imports | 0.26.0 | https://registry.npmjs.org/trystero/-/trystero-0.26.0.tgz, copied unchanged from tacitwebapp `vendor/trystero-nostr.js` | df14e3aebddb90ffed458de7d3ebb4afbb775596829e98acf31a3bcd0d411e7a |
+| nostr-tools.js | nostr-tools (+ @noble/hashes; MIT). Bundled with esbuild 0.24.2, no imports | 2.10.4 | https://registry.npmjs.org/nostr-tools/-/nostr-tools-2.10.4.tgz, copied unchanged from tacitwebapp `vendor/nostr-tools.js` | cedb66d718fb456e395bc4bf136ec15a219a63403d504d515725dcc2874d913d |
 | tailwind.css | Tailwind CSS (compiled from `src/app.src.css`) | 3.4.17 (dev dependency) | `npm run build:css` | built output, see below |
 
 ## Regenerate
@@ -42,6 +44,16 @@ cp node_modules/fullcalendar/index.global.min.js vendor/fullcalendar.global.min.
 # chart.umd.min.js
 npm i chart.js@4.4.7
 cp node_modules/chart.js/dist/chart.umd.js vendor/chart.umd.min.js
+
+# trystero-nostr.js: build in a scratch directory (entry t.js)
+npm i trystero@0.26.0 esbuild@0.24.2
+echo "export { joinRoom, selfId } from 'trystero/nostr';" > t.js
+npx esbuild t.js --bundle --format=esm --minify --outfile=vendor/trystero-nostr.js
+
+# nostr-tools.js (entry n.js)
+npm i nostr-tools@2.10.4 esbuild@0.24.2
+printf "export { finalizeEvent, verifyEvent, getPublicKey, generateSecretKey } from 'nostr-tools/pure';\nexport * as nip19 from 'nostr-tools/nip19';\nexport { hexToBytes, bytesToHex } from '@noble/hashes/utils';\n" > n.js
+npx esbuild n.js --bundle --format=esm --minify --outfile=vendor/nostr-tools.js
 
 # chrono.esm.js: see "chrono bundle"
 
