@@ -114,7 +114,10 @@
     .block-view .habit-name { @apply font-semibold; }
     .block-view .habit-warning { @apply rounded bg-warn-soft px-1 text-sm text-warn; }
     .block-view .create-habit { @apply rounded-ctl border px-2 py-0.5 text-xs; }
-    .date-editor { @apply absolute left-0 top-full z-20 flex items-center gap-2 rounded-ctl border bg-surface p-2 shadow-lg; }
+    .day-picker { @apply mb-4 flex items-center gap-2; }
+    .day-picker input { @apply rounded-ctl border bg-surface px-2 py-1 text-sm; }
+    .day-picker button { @apply min-h-11 rounded-ctl border px-3 text-sm; }
+    .date-editor { @apply absolute left-0 top-full z-20 flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2 rounded-ctl border bg-surface p-2 shadow-lg; }
     .date-editor input { @apply rounded-ctl border bg-surface px-1 text-sm; }
     .date-editor button { @apply rounded-ctl border px-2 py-1 text-sm; }
     .filter-item { @apply rounded-ctl border px-2 py-1 text-sm text-muted; }

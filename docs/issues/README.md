@@ -15,3 +15,4 @@ Each slice folder has a README listing its issues, the slices it depends on, and
 | [09 recurrence and routines](slice-09-recurrence-routines/) | 01–07 | 06 |
 | [10 habits](slice-10-habits/) | 01–08 | 05 |
 | [11 timers](slice-11-timers/) | 01–09 | 10 |
+| [18 date picker](slice-18-date-picker/) | 01–04 | 06, 07 |

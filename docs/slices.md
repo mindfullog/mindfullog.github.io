@@ -36,7 +36,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 16 | Review, audit and notifications | 10, 11 | planned |
 | 17 | Phone | 13 | planned |
 | — | **Backlog** (not yet ordered) | | |
-| 18 | Date picker: log on any date | 06, 07 | backlog |
+| 18 | Date picker: log on any date | 06, 07 | in progress |
 | 19 | Calendar editing | 06 | backlog |
 | 20 | Timed events with start and end | 06 | backlog |
 
@@ -378,7 +378,7 @@ Slices that are not yet in the build order. A backlog slice moves to `planned` w
 
 ## 18 — Date picker: log on any date
 
-- **Status**: backlog
+- **Status**: in progress
 - **Goal**: Pick any date, past or future, and write on that day's page, or schedule an event to it.
 - **Scope**:
   - Date picker in the Journal header that opens any day page, past or future. "Today" button to jump back.
