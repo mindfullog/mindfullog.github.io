@@ -3,6 +3,9 @@ import { getRecord, blocksOfPage, journalTitlesBefore, allRecords, getMeta, setM
 import { previousMonth, openFromEarlier } from './migrate.js';
 import { pageHref } from './route.js';
 import { withSignifier } from './signifiers.js';
+import { parseProperties } from './properties.js';
+import { parseEntry, parseHabit, habitDefinitions, HABIT_TEMPLATE } from './habits.js';
+import { renderBlock } from './markdown.js';
 import { orderAfter, focusAfterDelete, gutterTime, restoreCaret } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
@@ -16,6 +19,8 @@ export function journalApp(day) {
     let saved = false;
     let onPageHide;
     let onVisibility;
+    let onHabitCreated;
+    let onHashChange;
 
     function addRow({ order, parentId }, record = null) {
         const id = record ? record.id : ulid();
@@ -49,6 +54,10 @@ export function journalApp(day) {
             if (!saved && page.data.kind === 'journal') this.savePage();
             window.addEventListener('pagehide', onPageHide);
             document.addEventListener('visibilitychange', onVisibility);
+            onHabitCreated = ({ detail }) => { this.habits = new Map([...(this.habits ?? []), [detail.id, detail.definition]]); };
+            onHashChange = () => this.loadHabits();
+            window.addEventListener('habit-created', onHabitCreated);
+            window.addEventListener('hashchange', onHashChange);
             attachDrag(this.$root, (from, to, position) => this.dropPlan(from, to, position) !== null, (from, to, position) => this.drop(from, to, position));
             this.blocks = records.map(record => addRow(record.data, record));
             this.refresh();
@@ -62,6 +71,7 @@ export function journalApp(day) {
                 else this.insertAtEnd();
             }
             this.attach();
+            this.loadHabits();
             this.$dispatch('page-ready');
             if (startDay) this.offerMonthMigration();
         },
@@ -102,8 +112,27 @@ export function journalApp(day) {
         destroy() {
             window.removeEventListener('pagehide', onPageHide);
             document.removeEventListener('visibilitychange', onVisibility);
+            window.removeEventListener('habit-created', onHabitCreated);
+            window.removeEventListener('hashchange', onHashChange);
             this.flushFocused();
             session.unregister(this.focusHandle());
+        },
+
+        // Habit pages tell which `=` entries have a habit. They are read again after a route change, which may have created one.
+        async loadHabits() {
+            if (this.habits !== null && !this.blocks.some(block => parseEntry(block.text))) return;
+            const [blocks, pages] = await Promise.all([allRecords('block'), allRecords('page')]);
+            this.habits = habitDefinitions(blocks, pages);
+        },
+
+        async createHabit(name) {
+            const title = `habits/${name}`;
+            const id = pageId(title);
+            await session.ensurePage(title, await session.getClock(), record => this.persist(record));
+            if ((await blocksOfPage(id)).length === 0) {
+                this.persist(newBlock({ pageId: id, parentId: null, order: orderAfter([], -1), text: HABIT_TEMPLATE, createdAt: new Date().toISOString() }, this.tick()));
+            }
+            window.dispatchEvent(new CustomEvent('habit-created', { detail: { id, definition: { name, ...parseHabit(HABIT_TEMPLATE) } } }));
         },
 
         savePage() {
@@ -141,8 +170,22 @@ export function journalApp(day) {
             });
         },
 
+        // Only the first top-level block of a page holds properties (SPEC §8.11).
+        properties(block) {
+            return this.blocks.find(first => first.depth === 0)?.key === block.key ? parseProperties(block.text).properties : [];
+        },
+
+        hasBody(block) {
+            return this.properties(block).length === 0 || parseProperties(block.text).rest !== '';
+        },
+
+        renderBody(block) {
+            return this.properties(block).length ? renderBlock(parseProperties(block.text).rest, block.createdAt, block.dateOverride) : this.render(block);
+        },
+
         onViewClick(block, event) {
             if (event.target.closest('.date-chip')) this.editDate(block.key);
+            else if (event.target.closest('.create-habit')) this.createHabit(event.target.closest('.create-habit').dataset.habit);
             else if (!event.target.closest('a')) this.setFocus(block.key);
         },
 

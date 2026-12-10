@@ -422,8 +422,15 @@
                                             </template>
                                         </ul>
                                     </template>
-                                    <template x-if="focusedKey !== block.key">
-                                        <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block)"></div>
+                                    <template x-if="focusedKey !== block.key && properties(block).length > 0">
+                                        <table class="property-table" data-testid="properties" @click="setFocus(block.key)">
+                                            <template x-for="(property, index) in properties(block)" :key="index">
+                                                <tr data-testid="property-row"><td x-text="property.key"></td><td x-text="property.value"></td></tr>
+                                            </template>
+                                        </table>
+                                    </template>
+                                    <template x-if="focusedKey !== block.key && hasBody(block)">
+                                        <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="renderBody(block)"></div>
                                     </template>
                                     <template x-if="dateEditKey === block.key">
                                         <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
