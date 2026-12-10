@@ -26,6 +26,7 @@ export function devicesScreen() {
         draft: '',
         busy: false,
         missed: null,
+        confirming: null,
         error: '',
 
         init() {
@@ -62,6 +63,11 @@ export function devicesScreen() {
 
         async rotate() {
             await this.run(async () => { this.missed = await (await import('./rotation.js')).rotateKey(); });
+        },
+
+        async remove(row) {
+            this.confirming = null;
+            await this.run(async () => { this.missed = await (await import('./rotation.js')).removeDevice(row.deviceId); });
         },
 
         async run(action) {

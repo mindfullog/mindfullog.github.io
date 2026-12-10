@@ -759,7 +759,13 @@
                             <span class="text-muted" data-testid="device-this" x-show="row.isThis">This device</span>
                             <span class="text-danger" data-testid="device-revoked" x-show="row.revoked">Revoked</span>
                             <button type="button" class="ml-auto rounded-ctl border px-3 py-1" data-testid="device-rename" x-show="editing !== row.deviceId" @click="startRename(row)">Rename</button>
-                            <!-- Remove device (slice 14 ticket 04) goes here -->
+                            <button type="button" class="rounded-ctl border px-3 py-1" data-testid="device-remove" x-show="!row.isThis && !row.revoked && confirming !== row.deviceId" :disabled="busy" @click="confirming = row.deviceId">Remove</button>
+                            <template x-if="confirming === row.deviceId">
+                                <span class="flex gap-2">
+                                    <button type="button" class="rounded-ctl border px-3 py-1 text-danger" data-testid="device-remove-confirm" @click="remove(row)">Remove this device</button>
+                                    <button type="button" class="rounded-ctl border px-3 py-1" @click="confirming = null">Cancel</button>
+                                </span>
+                            </template>
                         </div>
                         <p class="text-sm text-muted">Added <span data-testid="device-added" x-text="row.added"></span></p>
                         <p class="text-sm text-muted" x-show="!row.isThis">Last synced: <span data-testid="device-last-synced" x-text="row.lastSynced"></span></p>
@@ -769,6 +775,7 @@
             <section class="mt-6 max-w-xl" aria-labelledby="rotate-heading">
                 <h2 id="rotate-heading" class="mb-2 text-lg font-bold">Account key</h2>
                 <p class="mb-3 text-muted">Rotating makes a new account key and sends it to the devices that are online now. A device that is offline must pair again.</p>
+                <p class="mb-3 text-muted" data-testid="wipe-note">Remote wipe is best effort. It only works if the removed device opens Mindful Log while one of your other devices is online.</p>
                 <button type="button" class="rounded-ctl border px-3 py-1" data-testid="rotate-key" :disabled="busy" @click="rotate()">Rotate key</button>
                 <p class="mt-3 text-danger" role="alert" data-testid="rotate-error" x-show="error" x-text="error"></p>
                 <template x-if="missed !== null">

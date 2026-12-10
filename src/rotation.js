@@ -1,7 +1,9 @@
-import { allRecords, getDeviceId, getMeta, setMeta } from './store.js';
+import { allRecords, deleteDatabase, getDeviceId, getMeta, putRecord, setMeta } from './store.js';
+import { getClock } from './session.js';
+import { editRecord } from './records.js';
 import { getAccount, rotateAccount } from './account.js';
 import { signCommand, verifyCommand } from './commands.js';
-import { isLeader, restartSync, sendCommand } from './sync.js';
+import { isLeader, restartSync, sendCommand, stopSync } from './sync.js';
 
 export const OTHER_TAB = 'Rotating the key runs in one tab only. Close the other Mindfullog tabs and try again.';
 
@@ -30,6 +32,31 @@ export async function rotateKey({ except = [] } = {}) {
     return missed;
 }
 
+// SPEC §6.5. Revokes the device, tells it to wipe if it is connected, then rotates the key without it.
+export async function removeDevice(deviceId) {
+    if (!isLeader()) throw new Error(OTHER_TAB);
+    const record = (await allRecords('device')).find(({ data }) => data.deviceId === deviceId);
+    await putRecord(editRecord(record, { revokedAt: new Date().toISOString() }, (await getClock([record])).tick()));
+    const account = await getAccount();
+    await sendCommand(signCommand(account.deviceSecret, { from: await getDeviceId(), type: 'wipe', payload: { deviceId } }), deviceId);
+    return rotateKey({ except: [deviceId] });
+}
+
+// SPEC §6.5 step 5: deletes the database, the service worker caches and localStorage, then shows the message.
+export async function wipeThisDevice() {
+    stopSync();
+    await deleteDatabase();
+    localStorage.clear();
+    sessionStorage.clear();
+    await Promise.all((await caches.keys()).map(name => caches.delete(name)));
+    await Promise.all((await navigator.serviceWorker.getRegistrations()).map(registration => registration.unregister()));
+    const message = document.createElement('main');
+    message.dataset.testid = 'removed-message';
+    message.style.cssText = 'padding:2rem;font-weight:700';
+    message.textContent = 'This device was removed from the account.';
+    document.body.replaceChildren(message);
+}
+
 // A command from a peer in the current room.
 export async function onCommand(command) {
     if (!verifyCommand(command, await allRecords('device'))) return;
@@ -39,17 +66,21 @@ export async function onCommand(command) {
         await rotateAccount({ epoch: payload.epoch, accountKey: Uint8Array.from(payload.accountKey) });
         await restartSync(await getAccount());
     }
+    if (type === 'wipe' && payload?.deviceId === await getDeviceId()) await wipeThisDevice();
     if (type === 'rotated' && Number.isInteger(payload?.epoch) && payload.epoch > account.epoch) {
         await setMeta('rotated', true);
         location.reload();
     }
 }
 
-// The signed answer for a node that said hello in an old room, or null when it is not on the device list.
+// The signed answer for a node that said hello in an old room: wipe for a revoked device, rotated for the others.
+// Null when the node is not on the device list.
 export async function answerOldRoom(deviceId) {
-    if (!(await allRecords('device')).some(({ deleted, data }) => !deleted && data.deviceId === deviceId)) return null;
+    const device = (await allRecords('device')).find(({ deleted, data }) => !deleted && data.deviceId === deviceId)?.data;
+    if (!device) return null;
     const account = await getAccount();
-    return signCommand(account.deviceSecret, { from: await getDeviceId(), type: 'rotated', payload: { epoch: account.epoch } });
+    const [type, payload] = device.revokedAt ? ['wipe', { deviceId }] : ['rotated', { epoch: account.epoch }];
+    return signCommand(account.deviceSecret, { from: await getDeviceId(), type, payload });
 }
 
 // The notice on a node that was left behind. It keeps its data; pairing again replaces the keys.
