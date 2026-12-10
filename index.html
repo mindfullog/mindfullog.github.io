@@ -720,6 +720,11 @@
                     <input id="timer-auto" type="checkbox" class="h-5 w-5 justify-self-start" data-testid="timer-setting-autoStart" x-model="timers.autoStart" @change="saveTimers()">
                 </div>
             </section>
+            <section class="mb-6" aria-labelledby="relays-heading" data-testid="relay-settings">
+                <h2 id="relays-heading" class="mb-2 text-lg font-bold">Relays</h2>
+                <p class="mb-3 text-muted">Nostr relay URLs for pairing, one per line. Leave empty for the defaults. This setting stays on this device.</p>
+                <textarea rows="3" class="w-full max-w-sm rounded-ctl border px-2 py-1" aria-labelledby="relays-heading" placeholder="wss://relay.example" data-testid="relay-setting" x-model="relays" @change="saveRelays()"></textarea>
+            </section>
             <section class="mb-6" aria-labelledby="security-heading" data-testid="security-settings">
                 <h2 id="security-heading" class="mb-2 text-lg font-bold">Security</h2>
                 <div class="grid max-w-sm grid-cols-[1fr_8rem] items-center gap-2">

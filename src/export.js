@@ -1,7 +1,8 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from '../vendor/fflate.esm.js';
 import { exportTree, importTree } from './export-tree.js';
 import { merge } from './merge.js';
-import { allRecords, putRecords, getDeviceId, setMeta } from './store.js';
+import { allRecords, putRecords, getDeviceId, getMeta, setMeta } from './store.js';
+import { parseRelays } from './sync.js';
 import { loadTimerSettings } from './timer-blocks.js';
 import { TIMER_DEFAULTS } from './timers.js';
 import { getClock } from './session.js';
@@ -60,6 +61,7 @@ export function settingsScreen() {
         timers: { ...TIMER_DEFAULTS },
         timeouts: TIMEOUTS,
         idleTimeout: 0,
+        relays: '',
         current: '',
         next: '',
         nextConfirm: '',
@@ -74,6 +76,7 @@ export function settingsScreen() {
             } catch {}
             this.timers = await loadTimerSettings();
             this.idleTimeout = await idleTimeout();
+            this.relays = ((await getMeta('relays')) ?? []).join('\n');
         },
 
         saveIdleTimeout() {
@@ -104,6 +107,10 @@ export function settingsScreen() {
             this.timers = timers;
             try { await setMeta('timers', timers); } catch {}
             window.dispatchEvent(new CustomEvent('timer-settings', { detail: timers }));
+        },
+
+        async saveRelays() {
+            try { await setMeta('relays', parseRelays(this.relays)); } catch {}
         },
 
         async exportData() {
