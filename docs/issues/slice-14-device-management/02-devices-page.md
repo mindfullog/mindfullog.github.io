@@ -1,7 +1,7 @@
 # 02 — Devices page
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ A **Devices** page (reachable from Settings and the palette) listing every devic
 
 ## Acceptance criteria
 
-- [ ] Devices page lists this device and paired devices with name, added date, last synced, revoked.
-- [ ] Renaming a device saves a new record version and syncs to the peer.
-- [ ] Playwright test covers list and rename.
+- [x] Devices page lists this device and paired devices with name, added date, last synced, revoked.
+- [x] Renaming a device saves a new record version and syncs to the peer.
+- [x] Playwright test covers list and rename.
 
 ## Blocked by
 
