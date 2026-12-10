@@ -184,7 +184,7 @@ Below, E is the existing node, which must be unlocked, and N is the new node, wh
 1. On E, the user chooses **Add device**. E creates `C`, shows it with a 5-minute countdown, and joins the pairing room.
 2. On N, the user types `C` and a device name. N joins the pairing room.
 3. When they connect, each side reads both DTLS fingerprints from the SDP of its `RTCPeerConnection` (`a=fingerprint`). Each side builds `transcript = sort([fpE, fpN]).join('|')` and sends `{ role, nonce, mac: HMAC(Kmac, role|nonce|transcript) }`.
-4. E checks N's MAC, and N checks E's MAC. On any failure, E destroys `C`, leaves the room and shows "Pairing failed: start again". A pairing code is never reused.
+4. E checks N's MAC, and N checks E's MAC. On any failure, E destroys `C`, leaves the room and shows "Pairing failed: start again". A pairing code is never reused. A wrong code derives a different pairing room, so the attempt never reaches E: N fails with "No device found with this code" if no peer joins within 30 seconds, and E keeps the code until it is used, fails, or expires. This is accepted: with 80 bits a guess cannot succeed, and only a peer that reaches E's room can test a code.
 5. N sends its device record: name, deviceId and signing public key.
 6. E sends `AES-GCM(Kenc, { accountKey, epoch, oldKeys })`. Encrypting the message under `Kenc` adds protection beyond DTLS.
 7. E adds N's device record to the account. Both nodes leave the pairing room and join the sync room. A full digest sync follows (§7.4).

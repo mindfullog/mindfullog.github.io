@@ -2,7 +2,7 @@
 
 An account is identified only by a random 256-bit account key, created by its first node. The sync room ID and room password are derived from it with HKDF, per epoch. A new node gets the key only through pairing:
 
-1. An existing, unlocked node shows an 80-bit Crockford base32 pairing code. It is single use, valid for 5 minutes, and destroyed after the first attempt.
+1. An existing, unlocked node shows an 80-bit Crockford base32 pairing code. It is single use, valid for 5 minutes, and destroyed after the first attempt that reaches the existing node. A wrong code leads to a different room, so that attempt never reaches it; the new node fails after 30 seconds and the code stays valid until it is used or expires.
 2. The user types the code into the new node by hand.
 3. Both nodes meet in a Trystero room derived from the code.
 4. They confirm the code with HMACs bound to both DTLS fingerprints.

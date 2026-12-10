@@ -293,7 +293,7 @@ Slices 01–11 are done. Daily use on this computer moves to mindfullog, and `~/
 
 ## 13 — Pairing and sync
 
-- **Status**: done ([issues](issues/slice-13-pairing-sync/)). Verified 2026-12-10 on https://mindfullog.github.io over public relays: demo steps 1–4 (pair, live edit, offline conflict, wrong code). Issue 07 is partial: a wrong code cannot reach the existing node (see 07-pairing.md).
+- **Status**: done ([issues](issues/slice-13-pairing-sync/)). Verified 2026-12-10 on https://mindfullog.github.io over public relays: demo steps 1–4 (pair, live edit, offline conflict, wrong code).
 - **Goal**: Two computers share one journal.
 - **Scope**:
   - Create account. The account key is stored encrypted.
@@ -309,7 +309,7 @@ Slices 01–11 are done. Daily use on this computer moves to mindfullog, and `~/
   1. Profile A: create an account. Profile B: pair using A's code. B gets all of A's pages.
   2. Type on A. It appears on B within seconds.
   3. Take both offline. Edit different blocks on each, and the same block on both. Bring them back online. They converge, with one conflict block on both.
-  4. A wrong code fails, and the code can't be used again. An expired code fails.
+  4. A wrong code fails on the new node. A used code can't be used again. An expired code fails.
   5. Open two tabs on A. Only one tab joins the room. An edit in the other tab still reaches B.
   6. A third profile imports A's export: it becomes a new, separate account.
 
