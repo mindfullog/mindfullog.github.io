@@ -29,7 +29,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 10 | Habits | 05 | done |
 | 11 | Timers | 10 | done |
 | — | **MVP cut-over**: stop using `~/diary` on this computer | 01–11 | — |
-| 12 | Vault | 04 | planned |
+| 12 | Vault | 04 | done |
 | 13 | Pairing and sync | 12 | planned |
 | 14 | Device management | 13 | planned |
 | 15 | Contacts and vCard | 05 | planned |
@@ -275,7 +275,7 @@ Slices 01–11 are done. Daily use on this computer moves to mindfullog, and `~/
 
 ## 12 — Vault
 
-- **Status**: planned
+- **Status**: done ([issues](issues/slice-12-vault/))
 - **Goal**: Data on disk is encrypted. Unlocking needs the passphrase only after logout or when the session expires.
 - **Scope**:
   - Local passphrase setup, with PBKDF2 and the DEK wrapped.
