@@ -42,6 +42,15 @@ export async function decryptRecord(dek, row) {
     return JSON.parse(new TextDecoder().decode(await subtle.decrypt({ name: 'AES-GCM', iv: row.iv, additionalData: bound(row) }, dek, row.ct)));
 }
 
+export async function encryptValue(dek, bytes) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    return { iv, ct: new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, dek, bytes)) };
+}
+
+export async function decryptValue(dek, { iv, ct }) {
+    return new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv }, dek, ct));
+}
+
 // A copy of the DEK that can encrypt and decrypt but never be exported, for the session store.
 export async function nonExtractable(dek) {
     return subtle.importKey('raw', await subtle.exportKey('raw', dek), 'AES-GCM', false, ['encrypt', 'decrypt']);

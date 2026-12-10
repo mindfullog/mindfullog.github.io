@@ -38,6 +38,33 @@
             </div>
         </section>
     </main>
+    <main class="app-main max-w-md" data-account-screen data-testid="account-screen" x-data="accountScreen" x-cloak>
+        <h1 class="mb-2 text-2xl font-bold">Set up this node</h1>
+        <p class="mb-4 text-muted">Create a new account, or pair with a device that already has one. Give this device a name to tell it apart from your others.</p>
+        <div class="grid gap-2">
+            <label for="device-name">Device name</label>
+            <input id="device-name" type="text" class="rounded-ctl border px-2 py-1" data-testid="device-name" x-model="name" x-init="$el.focus()" :disabled="busy">
+            <p class="text-danger" role="alert" data-testid="account-error" x-show="error" x-text="error"></p>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="rounded-ctl border px-3 py-1" data-testid="create-account" :disabled="busy || !name.trim()" @click="create()">Create account</button>
+                <button type="button" class="rounded-ctl border px-3 py-1" data-testid="pair-device" disabled title="Coming soon">Pair with a device</button>
+                <label class="rounded-ctl border px-3 py-1" :class="busy || !name.trim() ? 'opacity-50' : 'cursor-pointer'">
+                    Import an export
+                    <input type="file" accept=".zip,application/zip" class="sr-only" data-testid="import-export" :disabled="busy || !name.trim()" @change="importExport($event)">
+                </label>
+            </div>
+            <template x-if="errors.length">
+                <div class="rounded-ctl bg-danger-soft p-2 text-sm text-danger" role="alert" data-testid="import-errors">
+                    <p class="font-bold">Import failed. Nothing was written.</p>
+                    <ul class="list-disc pl-5">
+                        <template x-for="message in errors" :key="message">
+                            <li x-text="message"></li>
+                        </template>
+                    </ul>
+                </div>
+            </template>
+        </div>
+    </main>
     <div class="desk:pl-56" x-data="shell" data-vault-gated>
         <nav class="app-nav" aria-label="Main">
             <span class="app-name">Mindful Log</span>

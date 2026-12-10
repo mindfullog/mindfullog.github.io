@@ -13,10 +13,20 @@ export async function setUpVault(page, passphrase = PASSPHRASE) {
     const { pathname } = new URL(page.url());
     if (pathname !== '/' && pathname !== '/index.html') return;
     await booted(page);
-    if (!await page.getByTestId('vault-confirm').isVisible()) return;
-    await page.getByTestId('vault-passphrase').fill(passphrase);
-    await page.getByTestId('vault-confirm').fill(passphrase);
-    await Promise.all([page.waitForEvent('load'), page.getByTestId('vault-submit').click()]);
+    if (await page.getByTestId('vault-confirm').isVisible()) {
+        await page.getByTestId('vault-passphrase').fill(passphrase);
+        await page.getByTestId('vault-confirm').fill(passphrase);
+        await Promise.all([page.waitForEvent('load'), page.getByTestId('vault-submit').click()]);
+        await booted(page);
+    }
+    await createAccount(page);
+}
+
+// A node with an open vault and no account shows the account screen (slice 13); creates one named 'Test device'.
+export async function createAccount(page, name = 'Test device') {
+    if (page.autoAccount === false || !await page.getByTestId('account-screen').isVisible()) return;
+    await page.getByTestId('device-name').fill(name);
+    await Promise.all([page.waitForEvent('load'), page.getByTestId('create-account').click()]);
     await booted(page);
 }
 

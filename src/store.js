@@ -1,5 +1,5 @@
 import { validate } from './records.js';
-import { encryptRecord, decryptRecord } from './crypto.js';
+import { encryptRecord, decryptRecord, encryptValue, decryptValue } from './crypto.js';
 
 let opened;
 let dek;
@@ -7,7 +7,7 @@ let dek;
 function open() {
     if (opened) return opened;
     const attempt = new Promise((resolve, reject) => {
-        const request = indexedDB.open('mindfullog', 2);
+        const request = indexedDB.open('mindfullog', 3);
         request.onupgradeneeded = event => {
             const db = request.result;
             if (event.oldVersion < 1) {
@@ -19,6 +19,9 @@ function open() {
             if (event.oldVersion < 2) {
                 db.createObjectStore('vault');
                 db.createObjectStore('session');
+            }
+            if (event.oldVersion < 3) {
+                db.createObjectStore('account');
             }
         };
         request.onsuccess = () => {
@@ -76,6 +79,14 @@ async function key() {
     return dek;
 }
 
+export async function sealValue(bytes) {
+    return encryptValue(await key(), bytes);
+}
+
+export async function openValue(sealed) {
+    return decryptValue(await key(), sealed);
+}
+
 // At rest a record is { id, type, hlc, iv, ct }; only id, type and hlc stay in plaintext (SPEC §4.3).
 async function seal(record, withKey) {
     validate(record);
@@ -116,7 +127,7 @@ export async function getRecord(id) {
     return unseal(await wrap((await store('records')).get(id)));
 }
 
-// The fixed-key stores `vault` and `session`. Writing undefined deletes the value.
+// The fixed-key stores `vault`, `session` and `account`. Writing undefined deletes the value.
 export async function getFixed(name) {
     return wrap((await store(name)).get(name));
 }
