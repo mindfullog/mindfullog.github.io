@@ -5,6 +5,8 @@ import { allRecords, getRecord, putRecords, onWrite } from './store.js';
 import { getClock, remember, sync as showRecords } from './session.js';
 import { searchIndex } from './search.js';
 import { roomId, roomPassword } from './crypto.js';
+import { signHello, verifyHello } from './commands.js';
+import { connectionTranscript } from './dtls.js';
 
 const APP_ID = 'mindfullog.github.io';
 const BATCH = 200;
@@ -94,10 +96,14 @@ export async function applyRemote(records, { from } = {}) {
 }
 
 let room = null;
-let started = null;
-let oldRooms = [];
+// The running sync session: set as soon as startSync begins so that stopSync can cancel one still waiting on an await.
+let session = null;
+let syncOptions = null;
 const actions = {};
+// peerId -> deviceId once the peer's signed hello checked out for this connection, else null.
 const peers = new Map();
+// peerId -> the signed hello of a peer that is not verified yet: its device record may still be on its way.
+const unverified = new Map();
 
 const guarded = handler => async (message, { peerId }) => {
     try {
@@ -131,18 +137,36 @@ function synced(peerId) {
 
 // Joins the sync room of the account's epoch. account is { accountKey, epoch } from getAccount().
 export async function startSync({ account, deviceId, relays = [] }) {
-    if (room) return;
-    started = { deviceId, relays };
-    const { joinRoom } = await import('../vendor/trystero-nostr.js');
-    const joined = joinRoom(roomConfig(relays, await roomPassword(account.accountKey, account.epoch)), await roomId(account.accountKey, account.epoch));
+    if (session) return;
+    const mine = session = { oldRooms: [] };
+    syncOptions = { deviceId, relays };
+    const [{ joinRoom }, password, id] = await Promise.all([import('../vendor/trystero-nostr.js'), roomPassword(account.accountKey, account.epoch), roomId(account.accountKey, account.epoch)]);
+    if (session !== mine) return;
+    const joined = joinRoom(roomConfig(relays, password), id);
     room = joined;
     for (const name of ['hello', 'want', 'recs', 'cmd']) actions[name] = joined.makeAction(name);
     document.documentElement.dataset.syncRoom = 'joined';
 
-    actions.cmd.onMessage = guarded(async command => (await import('./rotation.js')).onCommand(command));
+    const transcriptOf = peerId => connectionTranscript(joined.getPeers()[peerId]);
+
+    actions.cmd.onMessage = guarded(async (command, peerId) => (await import('./rotation.js')).onCommand(command, reply => actions.cmd.send(reply, { target: peerId })));
+    // A peer counts as the device it claims once its signed hello checks out for this connection.
+    const verifyPeer = async peerId => {
+        if (!unverified.has(peerId)) return;
+        try {
+            const deviceId = verifyHello(unverified.get(peerId), await allRecords('device'), transcriptOf(peerId));
+            if (deviceId && peers.has(peerId)) {
+                peers.set(peerId, deviceId);
+                unverified.delete(peerId);
+            }
+        } catch {}
+    };
+
     actions.hello.onMessage = guarded(async (hello, peerId) => {
-        if (hello === null || typeof hello !== 'object' || hello.epoch !== account.epoch || typeof hello.deviceId !== 'string' || !isDigest(hello.digest)) return;
-        peers.set(peerId, hello.deviceId);
+        if (hello === null || typeof hello !== 'object' || hello.epoch !== account.epoch || !isDigest(hello.digest)) return;
+        peers.set(peerId, null);
+        unverified.set(peerId, hello.auth);
+        await verifyPeer(peerId);
         const want = wantIds(digest(await allRecords()), hello.digest);
         if (want.length > 0) await actions.want.send(want, { target: peerId });
         else synced(peerId);
@@ -154,24 +178,31 @@ export async function startSync({ account, deviceId, relays = [] }) {
     actions.recs.onMessage = guarded(async (records, peerId) => {
         if (!isRecordList(records)) return;
         await applyRemote(records, { from: peerId });
+        await verifyPeer(peerId);
         synced(peerId);
     });
     joined.onPeerJoin = async peerId => {
         peers.set(peerId, null);
         try {
-            await actions.hello.send({ deviceId, epoch: account.epoch, digest: digest(await allRecords()) }, { target: peerId });
+            const auth = signHello(account.deviceSecret, { from: deviceId, transcript: transcriptOf(peerId) });
+            await actions.hello.send({ deviceId, epoch: account.epoch, digest: digest(await allRecords()), auth }, { target: peerId });
         } catch (error) {
             console.warn('sync: hello failed', error?.message);
         }
     };
-    joined.onPeerLeave = peerId => peers.delete(peerId);
-    for (const old of account.oldKeys) listenInOldRoom(old, relays, joinRoom).catch(error => console.warn('sync: old room failed', error?.message));
+    joined.onPeerLeave = peerId => {
+        peers.delete(peerId);
+        unverified.delete(peerId);
+    };
+    for (const old of account.oldKeys) listenInOldRoom(old, relays, joinRoom, mine).catch(error => console.warn('sync: old room failed', error?.message));
 }
 
 // SPEC §6.5 step 4: a node left behind at `epoch` still says hello in that room; the answer tells it what happened.
-async function listenInOldRoom({ epoch, key }, relays, joinRoom) {
-    const old = joinRoom(roomConfig(relays, await roomPassword(key, epoch)), await roomId(key, epoch));
-    oldRooms.push(old);
+async function listenInOldRoom({ epoch, key }, relays, joinRoom, mine) {
+    const [password, id] = await Promise.all([roomPassword(key, epoch), roomId(key, epoch)]);
+    if (session !== mine) return;
+    const old = joinRoom(roomConfig(relays, password), id);
+    mine.oldRooms.push(old);
     const cmd = old.makeAction('cmd');
     old.makeAction('hello').onMessage = guarded(async (hello, peerId) => {
         if (typeof hello?.deviceId !== 'string') return;
@@ -182,16 +213,26 @@ async function listenInOldRoom({ epoch, key }, relays, joinRoom) {
 
 export function stopSync() {
     room?.leave();
-    oldRooms.forEach(old => old.leave());
+    session?.oldRooms.forEach(old => old.leave());
     room = null;
-    oldRooms = [];
+    session = null;
     peers.clear();
+    unverified.clear();
 }
 
 // Leaves the current room and joins the one of `account`'s epoch.
 export async function restartSync(account) {
     stopSync();
-    await startSync({ ...started, account });
+    await startSync({ ...syncOptions, account });
+}
+
+// The device ids of the connected peers that proved who they are.
+export const connectedDeviceIds = () => [...peers.values()].filter(Boolean);
+
+export const otherTabError = what => new Error(`${what} runs in one tab only. Close the other Mindfullog tabs and try again.`);
+
+export function requireLeader(what) {
+    if (!leader) throw otherTabError(what);
 }
 
 // Sends a signed command to the connected peers that belong to `deviceId`. Resolves to whether any peer got it.

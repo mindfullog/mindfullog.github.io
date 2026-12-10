@@ -4,6 +4,8 @@ import { getFixed, setFixed, createVault, refreshSession, deleteDatabase, getMet
 // Log out and Reset node end every open tab of this node, not only the one they were pressed in.
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('mindfullog-vault');
 if (channel) channel.onmessage = () => location.reload();
+// Node only: an open channel would keep a unit test that imports this module from exiting.
+channel?.unref?.();
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;

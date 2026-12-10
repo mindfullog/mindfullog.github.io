@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { addDevice, newNode, pair } from './helpers.js';
+import { addDevice, newNode, pair, peerGone } from './helpers.js';
 
 test.setTimeout(180_000);
 
@@ -82,7 +82,7 @@ test('slice 14 rotate: the UI names a device that did not receive the key', asyn
     const other = await pairedNodes(page, browser);
     await other.evaluate(async relays => (await import('/src/store.js')).setMeta('relays', relays), OFFLINE);
     await other.reload();
-    await page.waitForTimeout(3000);
+    await peerGone(page, other);
 
     await page.getByTestId('rotate-key').click();
     await expect(page.getByTestId('rotate-missed')).toContainText('Second', { timeout: 30_000 });

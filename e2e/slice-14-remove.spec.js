@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { addDevice, newNode, pair } from './helpers.js';
+import { addDevice, newNode, pair, peerGone } from './helpers.js';
 
 test.setTimeout(240_000);
 
@@ -52,7 +52,7 @@ test('slice 14 remove: an offline device is wiped when it next opens while anoth
     const other = await pairedNodes(page, browser);
     await setRelays(other, OFFLINE);
     await other.reload();
-    await page.waitForTimeout(2000);
+    await peerGone(page, other);
 
     await remove(page, 'Second');
     await expect(other.getByTestId('removed-message')).toHaveCount(0);
@@ -77,7 +77,6 @@ test('slice 14 remove: a wipe for another device or with a bad signature is igno
         await onCommand(signCommand(account.deviceSecret, { from: me, type: 'wipe', payload: { deviceId: peer } }));
         await onCommand(signCommand(generateSecretKey(), { from: peer, type: 'wipe', payload: { deviceId: me } }));
     });
-    await other.waitForTimeout(1000);
     await expect(other.getByTestId('removed-message')).toHaveCount(0);
     expect(await other.evaluate(async () => (await (await import('/src/store.js')).allRecords('device')).length)).toBe(2);
 });

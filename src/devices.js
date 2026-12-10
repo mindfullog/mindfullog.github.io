@@ -1,7 +1,8 @@
-import { allRecords, getDeviceId, getMeta, putRecord } from './store.js';
+import { allRecords, getDevice, getDeviceId, getMeta, putRecord } from './store.js';
 import { getClock } from './session.js';
 import { editRecord } from './records.js';
 import { relativeTime } from './last-synced.js';
+import { rotateKey, removeDevice } from './rotation.js';
 
 // One row per device record: this device first, the others by the date they were added. `lastSynced` maps a peer's
 // deviceId to the ISO time this node last synced with it (the same data as the nav indicator).
@@ -55,19 +56,19 @@ export function devicesScreen() {
             const deviceId = this.editing;
             this.editing = null;
             if (!name) return;
-            const record = (await allRecords('device')).find(({ data }) => data.deviceId === deviceId);
+            const record = await getDevice(deviceId);
             if (!record || record.data.name === name) return;
             await putRecord(editRecord(record, { name }, (await getClock([record])).tick()));
             await this.refresh();
         },
 
         async rotate() {
-            await this.run(async () => { this.missed = await (await import('./rotation.js')).rotateKey(); });
+            await this.run(async () => { this.missed = await rotateKey(); });
         },
 
         async remove(row) {
             this.confirming = null;
-            await this.run(async () => { this.missed = await (await import('./rotation.js')).removeDevice(row.deviceId); });
+            await this.run(async () => { this.missed = await removeDevice(row.deviceId); });
         },
 
         async run(action) {
@@ -81,6 +82,33 @@ export function devicesScreen() {
             } finally {
                 this.busy = false;
                 await this.refresh();
+            }
+        },
+    };
+}
+
+// The notice on a node that was left behind. It keeps its data; pairing again replaces the keys.
+export function rotatedNotice() {
+    return {
+        rotated: false,
+        code: '',
+        error: '',
+        busy: false,
+
+        async init() {
+            this.rotated = Boolean(await getMeta('rotated'));
+        },
+
+        async pair() {
+            this.busy = true;
+            this.error = '';
+            try {
+                const me = await getDevice(await getDeviceId());
+                await (await import('./pairing.js')).pairWithCode(this.code, me.data.name);
+                location.reload();
+            } catch (error) {
+                this.error = error.message;
+                this.busy = false;
             }
         },
     };
