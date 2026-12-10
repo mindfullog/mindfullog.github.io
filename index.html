@@ -67,6 +67,15 @@
             </template>
         </div>
     </main>
+    <div class="desk:pl-56 border-b p-4" x-data="rotatedNotice" x-show="rotated" data-testid="rotated-notice" data-vault-gated>
+        <p class="font-bold">This account's key was rotated. Pair again to continue.</p>
+        <p class="text-muted">Your data on this device is kept. Syncing is stopped until you pair again. On another device open Settings and choose Add device, then enter the code here.</p>
+        <form class="mt-2 flex flex-wrap gap-2" @submit.prevent="pair()">
+            <input type="text" class="rounded-ctl border px-2 py-1" aria-label="Pairing code" data-testid="repair-code" x-model="code" autocomplete="off">
+            <button type="submit" class="rounded-ctl border px-3 py-1" data-testid="repair-pair" :disabled="busy">Pair again</button>
+        </form>
+        <p class="mt-2 text-danger" role="alert" data-testid="repair-error" x-show="error" x-text="error"></p>
+    </div>
     <div class="desk:pl-56" x-data="shell" data-vault-gated>
         <nav class="app-nav" aria-label="Main">
             <span class="app-name">Mindful Log</span>

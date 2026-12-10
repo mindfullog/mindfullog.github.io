@@ -1,4 +1,4 @@
-import { allRecords, getDeviceId } from './store.js';
+import { allRecords, getDeviceId, getMeta, setMeta } from './store.js';
 import { getAccount, rotateAccount } from './account.js';
 import { signCommand, verifyCommand } from './commands.js';
 import { isLeader, restartSync, sendCommand } from './sync.js';
@@ -24,8 +24,8 @@ export async function rotateKey({ except = [] } = {}) {
     for (const { data } of others) {
         if (!await sendCommand(command, data.deviceId)) missed.push(data.name);
     }
-    await settle();
     await rotateAccount(next);
+    await settle();
     await restartSync(await getAccount());
     return missed;
 }
@@ -39,4 +39,43 @@ export async function onCommand(command) {
         await rotateAccount({ epoch: payload.epoch, accountKey: Uint8Array.from(payload.accountKey) });
         await restartSync(await getAccount());
     }
+    if (type === 'rotated' && Number.isInteger(payload?.epoch) && payload.epoch > account.epoch) {
+        await setMeta('rotated', true);
+        location.reload();
+    }
+}
+
+// The signed answer for a node that said hello in an old room, or null when it is not on the device list.
+export async function answerOldRoom(deviceId) {
+    if (!(await allRecords('device')).some(({ deleted, data }) => !deleted && data.deviceId === deviceId)) return null;
+    const account = await getAccount();
+    return signCommand(account.deviceSecret, { from: await getDeviceId(), type: 'rotated', payload: { epoch: account.epoch } });
+}
+
+// The notice on a node that was left behind. It keeps its data; pairing again replaces the keys.
+export function rotatedNotice() {
+    return {
+        rotated: false,
+        code: '',
+        error: '',
+        busy: false,
+
+        async init() {
+            this.rotated = Boolean(await getMeta('rotated'));
+        },
+
+        async pair() {
+            this.busy = true;
+            this.error = '';
+            try {
+                const deviceId = await getDeviceId();
+                const me = (await allRecords('device')).find(({ data }) => data.deviceId === deviceId);
+                await (await import('./pairing.js')).pairWithCode(this.code, me.data.name);
+                location.reload();
+            } catch (error) {
+                this.error = error.message;
+                this.busy = false;
+            }
+        },
+    };
 }

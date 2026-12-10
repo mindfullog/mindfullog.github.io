@@ -1,7 +1,8 @@
 import { generateSecretKey, getPublicKey } from '../vendor/nostr-tools.js';
-import { getFixed, setFixed, putRecord, getDeviceId, sealValue, openValue } from './store.js';
+import { getFixed, setFixed, setMeta, putRecord, getRecord, getDeviceId, sealValue, openValue } from './store.js';
 import { getClock } from './session.js';
 import { importZip } from './export.js';
+import { editRecord } from './records.js';
 
 // SPEC §4.3: the `account` store holds { epoch, accountKeyCt, oldKeys: [{ epoch, keyCt }], deviceSecretCt }, each value
 // encrypted with the DEK. Callers get the plaintext: { epoch, accountKey, deviceSecret, oldKeys: [{ epoch, key }] }.
@@ -16,19 +17,18 @@ export async function getAccount() {
     };
 }
 
-export async function joinAccount({ accountKey, epoch, oldKeys = [] }, name, deviceSecret = generateSecretKey()) {
+// With `replace`, a node that already has an account takes the new keys and keeps its device id and records (SPEC §6.4).
+export async function joinAccount({ accountKey, epoch, oldKeys = [] }, name, deviceSecret = generateSecretKey(), { replace = false } = {}) {
     const existing = await getAccount();
-    if (existing) throw new Error('This device already has an account');
+    if (existing && !replace) throw new Error('This device already has an account');
     const deviceId = await getDeviceId();
     const clock = await getClock();
-    await putRecord({
-        id: `device:${deviceId}`,
-        type: 'device',
-        hlc: clock.tick(),
-        base: null,
-        deleted: false,
-        data: { deviceId, name, pubkey: getPublicKey(deviceSecret), addedAt: new Date().toISOString() },
-    });
+    const mine = existing && await getRecord(`device:${deviceId}`);
+    const pubkey = getPublicKey(deviceSecret);
+    await putRecord(mine
+        ? editRecord(mine, { name, pubkey }, clock.tick())
+        : { id: `device:${deviceId}`, type: 'device', hlc: clock.tick(), base: null, deleted: false, data: { deviceId, name, pubkey, addedAt: new Date().toISOString() } });
+    await setMeta('rotated', false);
     await setFixed('account', {
         epoch,
         accountKeyCt: await sealValue(accountKey),

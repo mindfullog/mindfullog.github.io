@@ -197,7 +197,7 @@ async function pairing(code, name) {
             async bundle(message, send) {
                 const { iv, ct } = message;
                 const bundle = validateBundle(await decryptBundle(session.keys.kenc, { iv: bytes(iv, 12), ct: Uint8Array.from(ct) }));
-                await (await import('./account.js')).joinAccount(bundle, name, deviceSecret);
+                await (await import('./account.js')).joinAccount(bundle, name, deviceSecret, { replace: true });
                 await send('ack', true);
                 settle.resolve();
                 session.finish();

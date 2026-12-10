@@ -13,6 +13,7 @@ import { routinesPanel } from './routines.js';
 import { calendarScreen } from './calendar.js';
 import { habitsScreen } from './habits-screen.js';
 import { devicesScreen } from './devices.js';
+import { rotatedNotice } from './rotation.js';
 import { palette } from './palette.js';
 import { allRecords, getFixed, getMeta, getDeviceId } from './store.js';
 import { syncedIndicator } from './synced-indicator.js';
@@ -36,6 +37,7 @@ Alpine.data('routinesPanel', routinesPanel);
 Alpine.data('calendarScreen', calendarScreen);
 Alpine.data('habitsScreen', habitsScreen);
 Alpine.data('devicesScreen', devicesScreen);
+Alpine.data('rotatedNotice', rotatedNotice);
 Alpine.data('palette', palette);
 Alpine.magic('displayDate', () => displayDate);
 
@@ -62,6 +64,6 @@ Alpine.start();
 if (shown === 'app') {
     allRecords().then(buildSearch, () => {});
     watchIdle();
-    startTabs({ account: await getAccount(), deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] });
+    if (!await getMeta('rotated')) startTabs({ account: await getAccount(), deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] });
 }
 registerServiceWorker();

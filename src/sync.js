@@ -95,6 +95,7 @@ export async function applyRemote(records, { from } = {}) {
 
 let room = null;
 let started = null;
+let oldRooms = [];
 const actions = {};
 const peers = new Map();
 
@@ -164,11 +165,26 @@ export async function startSync({ account, deviceId, relays = [] }) {
         }
     };
     joined.onPeerLeave = peerId => peers.delete(peerId);
+    for (const old of account.oldKeys) listenInOldRoom(old, relays, joinRoom).catch(error => console.warn('sync: old room failed', error?.message));
+}
+
+// SPEC §6.5 step 4: a node left behind at `epoch` still says hello in that room; the answer tells it what happened.
+async function listenInOldRoom({ epoch, key }, relays, joinRoom) {
+    const old = joinRoom(roomConfig(relays, await roomPassword(key, epoch)), await roomId(key, epoch));
+    oldRooms.push(old);
+    const cmd = old.makeAction('cmd');
+    old.makeAction('hello').onMessage = guarded(async (hello, peerId) => {
+        if (typeof hello?.deviceId !== 'string') return;
+        const command = await (await import('./rotation.js')).answerOldRoom(hello.deviceId);
+        if (command) await cmd.send(command, { target: peerId });
+    });
 }
 
 export function stopSync() {
     room?.leave();
+    oldRooms.forEach(old => old.leave());
     room = null;
+    oldRooms = [];
     peers.clear();
 }
 
