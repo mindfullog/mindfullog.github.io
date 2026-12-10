@@ -1,7 +1,7 @@
 # 04 — Android notifications
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Android Chrome throws on `new Notification()`, so notifications raised by timers
 
 ## Acceptance criteria
 
-- [ ] When the constructor throws, notifications go through `registration.showNotification` with the same title, body and tag.
-- [ ] Where the constructor works (desktop), it is used, as before.
-- [ ] A notification click focuses an open app window, or opens the app.
+- [x] When the constructor throws, notifications go through `registration.showNotification` with the same title, body and tag.
+- [x] Where the constructor works (desktop), it is used, as before.
+- [x] A notification click focuses an open app window, or opens the app.
 
 ## Blocked by
 

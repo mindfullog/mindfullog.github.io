@@ -1,7 +1,7 @@
 # 02 — Install prompt
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Settings gets an "Install app" section. When the browser offers installation (`b
 
 ## Acceptance criteria
 
-- [ ] With a deferred `beforeinstallprompt`, the Install button calls `prompt()` and hides after the choice.
-- [ ] Without it, the instructions show.
-- [ ] In standalone display mode, the section says the app is installed.
+- [x] With a deferred `beforeinstallprompt`, the Install button calls `prompt()` and hides after the choice.
+- [x] Without it, the instructions show.
+- [x] In standalone display mode, the section says the app is installed.
 
 ## Blocked by
 

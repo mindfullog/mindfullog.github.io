@@ -1,4 +1,4 @@
-import { withSignifier } from './signifiers.js';
+import { withSignifier, parse } from './signifiers.js';
 
 export const TOOLBAR_SYMBOLS = ['.', 'o', '-', '<', 'x', '!', '='];
 
@@ -40,6 +40,11 @@ export function installToolbar() {
         if (!symbol || !isBlock(textarea)) return;
         if (symbol === 'indent' || symbol === 'outdent') {
             textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: symbol === 'outdent', bubbles: true, cancelable: true }));
+            return;
+        }
+        // Completing an open task goes the Ctrl-Enter way, so a recurring task gets its next occurrence and sub-tasks are offered.
+        if (symbol === 'x' && parse(textarea.value).signifier === '.') {
+            textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
             return;
         }
         const { text, caret } = toolbarEdit(textarea.value, textarea.selectionStart, symbol);

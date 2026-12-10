@@ -1,7 +1,7 @@
 # 03 — Persistent storage
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,8 +13,8 @@ When the app opens, it requests `navigator.storage.persist()` once (unless stora
 
 ## Acceptance criteria
 
-- [ ] `persist()` is requested on open when `persisted()` is false; failure or a missing API is ignored.
-- [ ] Settings shows the current storage state.
+- [x] `persist()` is requested on open when `persisted()` is false; failure or a missing API is ignored.
+- [x] Settings shows the current storage state.
 
 ## Blocked by
 

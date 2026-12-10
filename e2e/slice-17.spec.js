@@ -72,6 +72,18 @@ test('slice 17 demo 2-4: capture with the toolbar, indent and outdent, works off
     expect(problems).toEqual([]);
 });
 
+test('slice 17: the Done button completes a recurring task and adds its next occurrence', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phone only');
+    await page.goto('/');
+    await expect(page.locator('textarea')).toBeFocused();
+    await page.keyboard.type('. every 1d water plants');
+    await tap(page, 'Done');
+    await expect.poll(() => page.evaluate(async () => {
+        const { allRecords } = await import('/src/store.js');
+        return (await allRecords()).filter(record => record.type === 'block' && !record.deleted && /water plants/.test(record.data.text)).map(record => record.data.text[0]).sort();
+    })).toEqual(['.', 'x']);
+});
+
 test('slice 17: Settings offers install instructions and shows the storage state', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => { location.hash = '#/settings'; });

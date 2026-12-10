@@ -1,7 +1,7 @@
 # 05 — E2E demo
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,8 +13,8 @@ A Playwright test at a 390px viewport with touch: capture `. call bank` with the
 
 ## Acceptance criteria
 
-- [ ] The test passes locally (`npm run e2e`), with the existing suite.
-- [ ] `docs/manual-tests.md` has a Slice 17 section for demo steps 1–4 on an Android phone.
+- [x] The test passes locally (`npm run e2e`), with the existing suite.
+- [x] `docs/manual-tests.md` has a Slice 17 section for demo steps 1–4 on an Android phone.
 
 ## Blocked by
 
