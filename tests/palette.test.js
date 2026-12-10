@@ -77,3 +77,13 @@ test('"/goal text" offers only adding the goal to the current month page', () =>
     assert.deepEqual(items, [{ type: 'goal', label: "Add goal 'read 2 books' to 2026-12", text: '. read 2 books', title: '2026-12', href: '#/page/2026-12' }]);
     assert.equal(paletteItems({ query: '/goal', pages: [], blocks: [], titles: new Map() }).some(item => item.type === 'goal'), false);
 });
+
+test('"devices" offers the Devices screen first, before page results', () => {
+    const [item, ...rest] = paletteItems({ query: 'Device', pages: [{ id: 'page:devices-ideas', title: 'devices-ideas' }], blocks: [], titles });
+    assert.deepEqual(item, { type: 'screen', label: 'Devices', href: '#/devices' });
+    assert.equal(rest[0].type, 'page');
+});
+
+test('a query that is not part of "devices" does not offer the Devices screen', () => {
+    assert.ok(!paletteItems({ query: 'dune', pages: [], blocks: [], titles }).some(item => item.type === 'screen'));
+});

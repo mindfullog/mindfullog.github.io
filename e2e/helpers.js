@@ -141,3 +141,9 @@ export async function pair(page, code, name = 'Second') {
     await page.getByTestId('pairing-code-input').fill(code);
     await page.getByTestId('pair-device').click();
 }
+
+// Waits until `page` has no verified sync connection to the node `other` any more.
+export async function peerGone(page, other) {
+    const deviceId = await other.evaluate(async () => (await import('/src/store.js')).getDeviceId());
+    await expect.poll(() => page.evaluate(async () => (await import('/src/sync.js')).connectedDeviceIds()), { timeout: 60_000 }).not.toContain(deviceId);
+}

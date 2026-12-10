@@ -12,15 +12,19 @@ import { earlierPanel } from './earlier.js';
 import { routinesPanel } from './routines.js';
 import { calendarScreen } from './calendar.js';
 import { habitsScreen } from './habits-screen.js';
+import { devicesScreen, rotatedNotice } from './devices.js';
+import { listenForWipe } from './rotation.js';
 import { palette } from './palette.js';
 import { allRecords, getFixed, getMeta, getDeviceId } from './store.js';
 import { syncedIndicator } from './synced-indicator.js';
 import { startTabs } from './sync.js';
-import { accountScreen, getAccount } from './account.js';
+import { accountScreen } from './account.js';
 import { addDeviceScreen } from './pairing.js';
 import { buildSearch } from './search.js';
 import { displayDate } from './dates.js';
 import { status, vaultScreen, logOut, watchIdle } from './vault.js';
+
+listenForWipe();
 
 Alpine.data('journalApp', journalApp);
 Alpine.data('toastHost', toastHost);
@@ -34,6 +38,8 @@ Alpine.data('earlierPanel', earlierPanel);
 Alpine.data('routinesPanel', routinesPanel);
 Alpine.data('calendarScreen', calendarScreen);
 Alpine.data('habitsScreen', habitsScreen);
+Alpine.data('devicesScreen', devicesScreen);
+Alpine.data('rotatedNotice', rotatedNotice);
 Alpine.data('palette', palette);
 Alpine.magic('displayDate', () => displayDate);
 
@@ -60,6 +66,6 @@ Alpine.start();
 if (shown === 'app') {
     allRecords().then(buildSearch, () => {});
     watchIdle();
-    startTabs({ account: await getAccount(), deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] });
+    if (!await getMeta('rotated')) startTabs({ deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] });
 }
 registerServiceWorker();

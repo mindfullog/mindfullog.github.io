@@ -3,8 +3,10 @@ import { encryptRecord, decryptRecord, encryptValue, decryptValue } from './cryp
 
 let opened;
 let dek;
+let deleted = false;
 
 function open() {
+    if (deleted) return Promise.reject(new Error('The database was deleted'));
     if (opened) return opened;
     const attempt = new Promise((resolve, reject) => {
         const request = indexedDB.open('mindfullog', 3);
@@ -27,7 +29,9 @@ function open() {
         request.onsuccess = () => {
             const db = request.result;
             // Let another tab upgrade the schema instead of blocking it.
-            db.onversionchange = () => {
+            db.onversionchange = event => {
+                // Another tab deleted the database (a wipe): nothing in this tab may recreate it.
+                if (event.newVersion === null) deleted = true;
                 db.close();
                 dek = undefined;
                 if (opened === attempt) opened = undefined;
@@ -195,11 +199,30 @@ export function refreshSession(now, timeout) {
     });
 }
 
+// Nothing reopens the database afterwards: the page is reloaded or shows a message.
 export async function deleteDatabase() {
     (await open()).close();
+    markDeleted();
+    return wrap(indexedDB.deleteDatabase('mindfullog'));
+}
+
+function markDeleted() {
+    deleted = true;
     opened = undefined;
     dek = undefined;
-    return wrap(indexedDB.deleteDatabase('mindfullog'));
+}
+
+// SPEC §6.5 step 5 in the other tabs: closes the connection and makes every later access fail, deleting nothing.
+export async function forgetDatabase() {
+    const pending = opened;
+    markDeleted();
+    (await pending?.catch(() => null))?.close();
+}
+
+// The device record of a device id, or undefined when there is none or it was deleted.
+export async function getDevice(deviceId) {
+    const record = await getRecord(`device:${deviceId}`);
+    return record?.deleted ? undefined : record;
 }
 
 export async function getMeta(key) {

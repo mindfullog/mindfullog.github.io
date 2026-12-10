@@ -20,3 +20,4 @@ Each slice folder has a README listing its issues, the slices it depends on, and
 | [19 calendar editing](slice-19-calendar-editing/) | 01–05 | 06 |
 | [20 timed events](slice-20-timed-events/) | 01–06 | 06 |
 | [13 pairing and sync](slice-13-pairing-sync/) | 01–09 | 12 |
+| [14 device management](slice-14-device-management/) | 01–07 | 13 |
