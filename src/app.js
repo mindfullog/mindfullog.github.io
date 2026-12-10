@@ -21,6 +21,7 @@ export function journalApp(day) {
     let onVisibility;
     let onHabitCreated;
     let onHashChange;
+    const creating = new Set();
 
     function addRow({ order, parentId }, record = null) {
         const id = record ? record.id : ulid();
@@ -146,9 +147,15 @@ export function journalApp(day) {
         async createHabit(name) {
             const title = `habits/${name}`;
             const id = pageId(title);
-            await session.ensurePage(title, await session.getClock(), record => this.persist(record));
-            if ((await blocksOfPage(id)).length === 0) {
-                this.persist(newBlock({ pageId: id, parentId: null, order: orderAfter([], -1), text: HABIT_TEMPLATE, createdAt: new Date().toISOString() }, this.tick()));
+            if (creating.has(id)) return;
+            creating.add(id);
+            try {
+                await session.ensurePage(title, await session.getClock(), record => this.persist(record));
+                if ((await blocksOfPage(id)).length === 0) {
+                    this.persist(newBlock({ pageId: id, parentId: null, order: orderAfter([], -1), text: HABIT_TEMPLATE, createdAt: new Date().toISOString() }, this.tick()));
+                }
+            } finally {
+                creating.delete(id);
             }
             window.dispatchEvent(new CustomEvent('habit-created', { detail: { id, definition: { name, ...parseHabit(HABIT_TEMPLATE) } } }));
         },
@@ -198,7 +205,7 @@ export function journalApp(day) {
         },
 
         renderBody(block) {
-            return this.properties(block).length ? renderBlock(parseProperties(block.text).rest, block.createdAt, block.dateOverride) : this.render(block);
+            return this.properties(block).length ? renderBlock(parseProperties(block.text).rest, block.createdAt, block.dateOverride, this.habits) : this.render(block);
         },
 
         onViewClick(block, event) {

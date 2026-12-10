@@ -20,7 +20,7 @@ export function parseEntry(text) {
 
 // The definition in the properties of a habit page's first block: { type, params: [{ name, unit }], goal, chart }.
 export function parseHabit(text) {
-    const properties = Object.fromEntries(parseProperties(text).properties.map(({ key, value }) => [key, value]));
+    const properties = Object.fromEntries(parseProperties(text).properties.reverse().map(({ key, value }) => [key, value]));
     const goal = Number(properties.goal);
     return {
         type: properties.type === 'quantified' ? 'quantified' : 'boolean',

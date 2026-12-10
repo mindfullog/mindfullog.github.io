@@ -4,10 +4,13 @@ import { entriesFor, series, streaks } from '../src/habit-stats.js';
 
 const HLC = '0000000001000-0000-test';
 const page = title => ({ id: `page:${title}`, type: 'page', hlc: HLC, base: null, deleted: false, data: { title, kind: title.startsWith('20') ? 'journal' : 'named', createdAt: 'x' } });
-const block = (id, title, text, deleted = false) => ({ id, type: 'block', hlc: HLC, base: null, deleted, data: { pageId: `page:${title}`, parentId: null, order: 'n', text, createdAt: 'x' } });
+const block = (id, title, text, deleted = false, createdAt = 'x') => ({ id, type: 'block', hlc: HLC, base: null, deleted, data: { pageId: `page:${title}`, parentId: null, order: 'n', text, createdAt } });
+const habit = (name, type = 'quantified', params = [], chart = null) => ({ name, type, params, goal: null, chart });
+const flat = [{ name: 'amount', unit: '' }];
+const pair = [{ name: 'weight', unit: 'kg' }, { name: 'reps', unit: '' }];
 
 test('entriesFor gives the date and amount of each live entry of the habit on a journal page', () => {
-    const pages = [page('2026-12-01'), page('2026-12-02'), page('notes')];
+    const pages = [page('2026-12-01'), page('2026-12-02')];
     const blocks = [
         block('a', '2026-12-01', '= water 250'),
         block('b', '2026-12-01', '= Water 500'),
@@ -16,19 +19,42 @@ test('entriesFor gives the date and amount of each live entry of the habit on a 
         block('e', '2026-12-02', '= water abc'),
         block('f', '2026-12-02', '= read'),
         block('g', '2026-12-02', 'water 100'),
-        block('h', 'notes', '= water 100'),
     ];
-    assert.deepEqual(entriesFor('water', blocks, pages), [{ date: '2026-12-01', amount: 250 }, { date: '2026-12-01', amount: 500 }]);
-    assert.deepEqual(entriesFor('workout', blocks, pages), [{ date: '2026-12-02', amount: 600 }]);
-    assert.deepEqual(entriesFor('read', blocks, pages), [{ date: '2026-12-02', amount: 1 }]);
+    assert.deepEqual(entriesFor(habit('water', 'quantified', flat), blocks, pages), [{ date: '2026-12-01', amount: 250 }, { date: '2026-12-01', amount: 500 }]);
+    assert.deepEqual(entriesFor(habit('workout', 'quantified', pair), blocks, pages), [{ date: '2026-12-02', amount: 600 }]);
+    assert.deepEqual(entriesFor(habit('read', 'boolean'), blocks, pages), [{ date: '2026-12-02', amount: 1 }]);
+});
+
+test('entriesFor counts a boolean habit at most once a day', () => {
+    const pages = [page('2026-12-01'), page('2026-12-02')];
+    const blocks = [block('a', '2026-12-01', '= read'), block('b', '2026-12-01', '= read'), block('c', '2026-12-02', '= read')];
+    assert.deepEqual(entriesFor(habit('read', 'boolean'), blocks, pages), [{ date: '2026-12-01', amount: 1 }, { date: '2026-12-02', amount: 1 }]);
+});
+
+test('entriesFor takes the first value of a habit with one param, and the product when it has several or charts volume', () => {
+    const pages = [page('2026-12-01')];
+    const blocks = [block('a', '2026-12-01', '= lift 60x10')];
+    assert.deepEqual(entriesFor(habit('lift', 'quantified', flat), blocks, pages), [{ date: '2026-12-01', amount: 60 }]);
+    assert.deepEqual(entriesFor(habit('lift', 'quantified', flat, 'volume'), blocks, pages), [{ date: '2026-12-01', amount: 600 }]);
+    assert.deepEqual(entriesFor(habit('lift', 'quantified', pair), blocks, pages), [{ date: '2026-12-01', amount: 600 }]);
+});
+
+test('entriesFor counts an entry on another page on the local day the block was created', () => {
+    const pages = [page('2026-12-01'), page('notes')];
+    const blocks = [
+        block('a', 'notes', '= water 100', false, new Date(2026, 11, 5, 23, 30).toISOString()),
+        block('b', 'notes', '= water 100', true, new Date(2026, 11, 5, 9).toISOString()),
+        block('c', '2026-12-01', '= water 50', false, new Date(2026, 11, 9, 9).toISOString()),
+    ];
+    assert.deepEqual(entriesFor(habit('water', 'quantified', flat), blocks, pages), [{ date: '2026-12-05', amount: 100 }, { date: '2026-12-01', amount: 50 }]);
 });
 
 test('three = water 250 entries on one day give 750 for that day, and 60x10 gives 600', () => {
     const pages = [page('2026-12-01')];
     const blocks = ['a', 'b', 'c'].map(id => block(id, '2026-12-01', '= water 250')).concat(block('d', '2026-12-01', '= workout 60x10'));
     const range = { from: '2026-12-01', to: '2026-12-01' };
-    assert.deepEqual(series(entriesFor('water', blocks, pages), 'day', range), [{ label: '2026-12-01', value: 750 }]);
-    assert.deepEqual(series(entriesFor('workout', blocks, pages), 'day', range), [{ label: '2026-12-01', value: 600 }]);
+    assert.deepEqual(series(entriesFor(habit('water', 'quantified', flat), blocks, pages), 'day', range), [{ label: '2026-12-01', value: 750 }]);
+    assert.deepEqual(series(entriesFor(habit('workout', 'quantified', pair), blocks, pages), 'day', range), [{ label: '2026-12-01', value: 600 }]);
 });
 
 const water = [

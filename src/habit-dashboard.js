@@ -20,7 +20,7 @@ export function habitDashboard(blocks, pages, today, scale) {
     return [...habitDefinitions(blocks, pages).values()]
         .sort((a, b) => a.name.localeCompare(b.name))
         .map(habit => {
-            const entries = entriesFor(habit.name, blocks, pages);
+            const entries = entriesFor(habit, blocks, pages);
             const points = series(entries, scale, range);
             return {
                 name: habit.name,

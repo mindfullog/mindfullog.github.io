@@ -92,7 +92,10 @@ Vendored dependencies. Every version is pinned exactly:
 | `outline.js` | Building the tree, fractional ordering, tree repair, indent, outdent, move, delete subtree | yes |
 | `views.js` | Queries: open tasks, scheduled here, calendar, future log, open from earlier, linked references | yes |
 | `actions.js` | `/` actions: migrate, schedule, goal, move, completing a recurring task, rename page | yes |
-| `habits.js` | Parsing habit entries, streaks, buckets, volume, chart series | yes |
+| `habits.js` | Parsing habit entries and habit pages, the Today chips | yes |
+| `habit-stats.js` | The entries of a habit, its chart series by day, week and month, and its streaks | yes |
+| `habit-dashboard.js` | One card for each habit page: its goal, streaks and chart series | yes |
+| `habits-screen.js` | Habits screen: the cards and their Chart.js charts | – |
 | `timers.js` | Timer state machine computed from timestamps | yes |
 | `review.js` | Review statistics, link audit | yes |
 | `properties.js` | Parse and write `key:: value` lines | yes |
