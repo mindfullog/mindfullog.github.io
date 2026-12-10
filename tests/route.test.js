@@ -84,3 +84,7 @@ test('"#/future" opens the Future Log page of this year, "#/future/YYYY" of that
     assert.deepEqual(parseRoute('#/future/2027'), { screen: 'page', day: null, title: 'future/2027' });
     assert.equal(titleHref('future/2027'), '#/future/2027');
 });
+
+test('"#/devices" is the Devices screen', () => {
+    assert.deepEqual(parseRoute('#/devices'), { screen: 'devices', day: null });
+});

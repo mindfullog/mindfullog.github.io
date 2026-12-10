@@ -12,6 +12,7 @@ import { earlierPanel } from './earlier.js';
 import { routinesPanel } from './routines.js';
 import { calendarScreen } from './calendar.js';
 import { habitsScreen } from './habits-screen.js';
+import { devicesScreen } from './devices.js';
 import { palette } from './palette.js';
 import { allRecords, getFixed, getMeta, getDeviceId } from './store.js';
 import { syncedIndicator } from './synced-indicator.js';
@@ -34,6 +35,7 @@ Alpine.data('earlierPanel', earlierPanel);
 Alpine.data('routinesPanel', routinesPanel);
 Alpine.data('calendarScreen', calendarScreen);
 Alpine.data('habitsScreen', habitsScreen);
+Alpine.data('devicesScreen', devicesScreen);
 Alpine.data('palette', palette);
 Alpine.magic('displayDate', () => displayDate);
 
