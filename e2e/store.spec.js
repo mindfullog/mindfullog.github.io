@@ -191,7 +191,7 @@ test('setMeta rejects if its transaction aborts', async ({ page }) => {
 test('a failed open is not cached, so a later call can succeed', async ({ page }) => {
     const result = await page.evaluate(async () => {
         await new Promise((resolve, reject) => {
-            const request = indexedDB.open('mindfullog', 3);
+            const request = indexedDB.open('mindfullog', 4);
             request.onsuccess = () => { request.result.close(); resolve(); };
             request.onerror = () => reject(request.error);
         });
@@ -208,7 +208,7 @@ test('a version change from elsewhere closes the connection instead of blocking,
         const store = await import('/src/store.js');
         await store.getRecord('a');
         const upgraded = await new Promise(resolve => {
-            const request = indexedDB.open('mindfullog', 3);
+            const request = indexedDB.open('mindfullog', 4);
             request.onblocked = () => resolve('blocked');
             request.onsuccess = () => { request.result.close(); resolve('upgraded'); };
         });

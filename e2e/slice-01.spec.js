@@ -3,7 +3,7 @@ import { today, texts, reload, loadControlled } from './helpers.js';
 
 test('slice 01 demo: type, edit, delete, reload, then reload offline', async ({ page, context }) => {
     const problems = [];
-    page.on('console', msg => { if (msg.type() === 'error') problems.push(msg.text()); });
+    page.on('console', msg => { if (msg.type() === 'error' && !msg.text().startsWith('WebSocket connection')) problems.push(msg.text()); });
     page.on('pageerror', err => problems.push(err.message));
     await loadControlled(page);
     await expect(page.locator('textarea')).toBeFocused();

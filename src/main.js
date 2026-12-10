@@ -13,7 +13,11 @@ import { routinesPanel } from './routines.js';
 import { calendarScreen } from './calendar.js';
 import { habitsScreen } from './habits-screen.js';
 import { palette } from './palette.js';
-import { allRecords } from './store.js';
+import { allRecords, getFixed, getMeta, getDeviceId } from './store.js';
+import { syncedIndicator } from './synced-indicator.js';
+import { startTabs } from './sync.js';
+import { accountScreen, getAccount } from './account.js';
+import { addDeviceScreen } from './pairing.js';
 import { buildSearch } from './search.js';
 import { displayDate } from './dates.js';
 import { status, vaultScreen, logOut, watchIdle } from './vault.js';
@@ -34,18 +38,28 @@ Alpine.data('palette', palette);
 Alpine.magic('displayDate', () => displayDate);
 
 Alpine.data('vaultScreen', vaultScreen);
+Alpine.data('accountScreen', accountScreen);
+Alpine.data('addDeviceScreen', addDeviceScreen);
+Alpine.data('syncedIndicator', syncedIndicator);
 Alpine.magic('logOut', () => logOut);
 
 // A node without an open session shows only the vault screen: nothing else may try to read records (SPEC §5.2).
+// An open node with no account shows only the account screen (SPEC §9.2).
 const state = await status();
-document.querySelectorAll(state === 'open' ? '[data-vault-screen]' : '[data-vault-gated]').forEach(element => element.remove());
+const hasAccount = state === 'open' && Boolean(await getFixed('account'));
+const shown = state !== 'open' ? 'vault' : hasAccount ? 'app' : 'account';
+document.querySelectorAll('[data-vault-screen], [data-account-screen], [data-vault-gated]').forEach(element => {
+    const screen = element.hasAttribute('data-vault-gated') ? 'app' : element.hasAttribute('data-account-screen') ? 'account' : 'vault';
+    if (screen !== shown) element.remove();
+});
 document.querySelector('[data-vault-screen]')?.setAttribute('x-data', `vaultScreen('${state}')`);
 
 window.Alpine = Alpine;
 Alpine.start();
 
-if (state === 'open') {
+if (shown === 'app') {
     allRecords().then(buildSearch, () => {});
     watchIdle();
+    startTabs({ account: await getAccount(), deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] });
 }
 registerServiceWorker();

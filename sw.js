@@ -1,4 +1,4 @@
-const VERSION = 'fa59d868150e';
+const VERSION = '26372a45da47';
 const CACHE = `mindfullog-${VERSION}`;
 
 // Every file the app loads. tests/precache.test.js fails if a file under src/, vendor/ or icons/ is missing here.
@@ -8,6 +8,7 @@ const PRECACHE = [
     'icons/icon-192.png',
     'icons/icon-512.png',
     'icons/icon-maskable-512.png',
+    'src/account.js',
     'src/app.js',
     'src/block-editor.js',
     'src/calendar.js',
@@ -24,6 +25,7 @@ const PRECACHE = [
     'src/habits-screen.js',
     'src/habits.js',
     'src/hlc.js',
+    'src/last-synced.js',
     'src/main.js',
     'src/markdown.js',
     'src/markers.js',
@@ -34,6 +36,8 @@ const PRECACHE = [
     'src/recurrence.js',
     'src/outline.js',
     'src/page.js',
+    'src/pairing-code.js',
+    'src/pairing.js',
     'src/properties.js',
     'src/palette.js',
     'src/pwa.js',
@@ -47,6 +51,8 @@ const PRECACHE = [
     'src/shell.js',
     'src/signifiers.js',
     'src/store.js',
+    'src/sync.js',
+    'src/synced-indicator.js',
     'src/tasks.js',
     'src/timer-blocks.js',
     'src/timers.js',
@@ -61,9 +67,11 @@ const PRECACHE = [
     'vendor/fullcalendar.global.min.js',
     'vendor/marked.esm.js',
     'vendor/minisearch.esm.js',
+    'vendor/nostr-tools.js',
     'vendor/purify.esm.js',
     'vendor/textarea-caret.esm.js',
     'vendor/tailwind.css',
+    'vendor/trystero-nostr.js',
 ];
 
 const url = path => new URL(path, self.registration.scope).href;

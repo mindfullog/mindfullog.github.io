@@ -1,5 +1,5 @@
 import { validate } from './records.js';
-import { encryptRecord, decryptRecord } from './crypto.js';
+import { encryptRecord, decryptRecord, encryptValue, decryptValue } from './crypto.js';
 
 let opened;
 let dek;
@@ -7,7 +7,7 @@ let dek;
 function open() {
     if (opened) return opened;
     const attempt = new Promise((resolve, reject) => {
-        const request = indexedDB.open('mindfullog', 2);
+        const request = indexedDB.open('mindfullog', 3);
         request.onupgradeneeded = event => {
             const db = request.result;
             if (event.oldVersion < 1) {
@@ -19,6 +19,9 @@ function open() {
             if (event.oldVersion < 2) {
                 db.createObjectStore('vault');
                 db.createObjectStore('session');
+            }
+            if (event.oldVersion < 3) {
+                db.createObjectStore('account');
             }
         };
         request.onsuccess = () => {
@@ -76,6 +79,14 @@ async function key() {
     return dek;
 }
 
+export async function sealValue(bytes) {
+    return encryptValue(await key(), bytes);
+}
+
+export async function openValue(sealed) {
+    return decryptValue(await key(), sealed);
+}
+
 // At rest a record is { id, type, hlc, iv, ct }; only id, type and hlc stay in plaintext (SPEC §4.3).
 async function seal(record, withKey) {
     validate(record);
@@ -93,13 +104,21 @@ async function unseal(row) {
 // record write already under way has created its transaction; IndexedDB then runs them in order.
 const writing = new Set();
 
-async function writeRecords(records) {
+// Called with the ids of every record write that committed, unless the caller passed { silent: true }.
+let writeHook = () => {};
+
+export function onWrite(hook) {
+    writeHook = hook;
+}
+
+async function writeRecords(records, { silent } = {}) {
     let created;
     const gate = new Promise(resolve => { created = () => { writing.delete(gate); resolve(); }; });
     writing.add(gate);
     try {
         const sealed = await Promise.all(records.map(record => seal(record)));
-        return await write('records', store => sealed.forEach(row => store.put(row)), created);
+        await write('records', store => sealed.forEach(row => store.put(row)), created);
+        if (!silent) writeHook(records.map(record => record.id));
     } finally {
         created();
     }
@@ -107,8 +126,8 @@ async function writeRecords(records) {
 
 const written = () => Promise.all(writing);
 
-export function putRecord(record) {
-    return writeRecords([record]);
+export function putRecord(record, options) {
+    return writeRecords([record], options);
 }
 
 export async function getRecord(id) {
@@ -116,7 +135,7 @@ export async function getRecord(id) {
     return unseal(await wrap((await store('records')).get(id)));
 }
 
-// The fixed-key stores `vault` and `session`. Writing undefined deletes the value.
+// The fixed-key stores `vault`, `session` and `account`. Writing undefined deletes the value.
 export async function getFixed(name) {
     return wrap((await store(name)).get(name));
 }
@@ -216,6 +235,6 @@ export async function blocksOfPage(pageId) {
 }
 
 // Writes every record in one transaction: either all of them are stored or none is.
-export function putRecords(records) {
-    return writeRecords(records);
+export function putRecords(records, options) {
+    return writeRecords(records, options);
 }

@@ -1,10 +1,9 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from '../vendor/fflate.esm.js';
 import { exportTree, importTree } from './export-tree.js';
-import { merge } from './merge.js';
-import { allRecords, putRecords, getDeviceId, setMeta } from './store.js';
+import { allRecords, getDeviceId, getMeta, setMeta } from './store.js';
+import { parseRelays, applyRemote } from './sync.js';
 import { loadTimerSettings } from './timer-blocks.js';
 import { TIMER_DEFAULTS } from './timers.js';
-import { getClock } from './session.js';
 import { TIMEOUTS, idleTimeout, setIdleTimeout, passphraseProblem, changePassphrase, resetNode } from './vault.js';
 
 const pad = n => String(n).padStart(2, '0');
@@ -29,27 +28,15 @@ function unzip(bytes) {
 }
 
 // Returns { errors, written }. Nothing is written unless the whole export is valid.
-export async function importZip(bytes) {
+// beforeWrite runs once the export has passed its checks and before anything is stored.
+export async function importZip(bytes, { beforeWrite } = {}) {
     const files = unzip(bytes);
     if (!files) return { errors: ['Not a zip file'], written: 0 };
     const { records, errors } = importTree(files);
     if (errors.length) return { errors, written: 0 };
-    const local = new Map((await allRecords()).map(record => [record.id, record]));
-    const clock = await getClock([...records, ...local.values()]);
-    const writes = [];
-    for (const remote of records) {
-        const mine = local.get(remote.id);
-        if (!mine) {
-            writes.push(remote);
-            continue;
-        }
-        const siblings = [...local.values()].filter(r => r.type === 'block' && !r.deleted && r.data.pageId === remote.data?.pageId);
-        const { keep, conflict } = await merge(mine, remote, { siblings, tick: () => clock.tick() });
-        if (keep) writes.push(keep);
-        if (conflict) writes.push(conflict);
-    }
-    await putRecords(writes);
-    return { errors: [], written: writes.length };
+    await beforeWrite?.();
+    const written = await applyRemote(records);
+    return { errors: [], written: written.length };
 }
 
 export function settingsScreen() {
@@ -60,6 +47,7 @@ export function settingsScreen() {
         timers: { ...TIMER_DEFAULTS },
         timeouts: TIMEOUTS,
         idleTimeout: 0,
+        relays: '',
         current: '',
         next: '',
         nextConfirm: '',
@@ -74,6 +62,7 @@ export function settingsScreen() {
             } catch {}
             this.timers = await loadTimerSettings();
             this.idleTimeout = await idleTimeout();
+            this.relays = ((await getMeta('relays')) ?? []).join('\n');
         },
 
         saveIdleTimeout() {
@@ -104,6 +93,10 @@ export function settingsScreen() {
             this.timers = timers;
             try { await setMeta('timers', timers); } catch {}
             window.dispatchEvent(new CustomEvent('timer-settings', { detail: timers }));
+        },
+
+        async saveRelays() {
+            try { await setMeta('relays', parseRelays(this.relays)); } catch {}
         },
 
         async exportData() {
