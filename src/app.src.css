@@ -188,6 +188,8 @@
     .calendar .fc-event.cal-task, .calendar .fc-event.cal-scheduled, .calendar .fc-event.cal-idea, .calendar .fc-event.cal-done, .calendar .fc-event.cal-cancelled { --fc-event-text-color: rgb(var(--c-ink)); }
     .calendar .fc-event.cal-task .fc-event-main, .calendar .fc-event.cal-scheduled .fc-event-main, .calendar .fc-event.cal-idea .fc-event-main { @apply text-ink; }
     .calendar .fc-event.cal-done .fc-event-main, .calendar .fc-event.cal-cancelled .fc-event-main { @apply text-muted line-through; }
+    .calendar .fc-daygrid-event { @apply whitespace-normal; }
+    .calendar .fc-daygrid-event .fc-event-title { overflow-wrap: anywhere; }
     .calendar .fc-toolbar { @apply flex-wrap gap-2; }
     .calendar .fc-toolbar-title { @apply text-lg font-bold; }
     .calendar .fc-button { @apply rounded-ctl; }
