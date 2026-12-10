@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { addDevice, newNode, pair, peerGone } from './helpers.js';
+import { addDevice, newNode, pair, peerGone, ONLINE } from './helpers.js';
 
 test.setTimeout(240_000);
 
@@ -57,7 +57,7 @@ test('slice 14 remove: an offline device is wiped when it next opens while anoth
     await remove(page, 'Second');
     await expect(other.getByTestId('removed-message')).toHaveCount(0);
 
-    await setRelays(other, [process.env.RELAY_URL]);
+    await setRelays(other, ONLINE);
     await other.reload();
     await expect(other.getByTestId('removed-message')).toHaveText(REMOVED, { timeout: 60_000 });
     expect(await other.evaluate(async () => (await indexedDB.databases()).map(db => db.name))).not.toContain('mindfullog');
