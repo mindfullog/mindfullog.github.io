@@ -933,6 +933,47 @@
             </div>
         </div>
     </div>
+    <div x-data="auditOverlay" @open-audit.window="show()" @keydown.escape.window="open && hide()" data-vault-gated>
+        <div class="palette-backdrop" x-show="open" x-cloak @click.self="hide()">
+            <div class="palette max-h-[80vh] overflow-y-auto" role="dialog" aria-modal="true" aria-label="Link audit" data-testid="audit-overlay">
+                <div class="flex items-center justify-between gap-3 border-b px-4 py-2">
+                    <h2 class="font-bold">Link audit</h2>
+                    <button type="button" class="text-accent" x-ref="close" data-testid="audit-close" @click="hide()">Close</button>
+                </div>
+                <div class="space-y-3 px-4 py-3 text-sm" @click="$event.target.closest('a') && hide()">
+                    <div data-testid="audit-orphans">
+                        <h3 class="font-bold">Orphan pages</h3>
+                        <p class="text-muted" data-testid="audit-orphans-empty" x-show="orphans.length === 0">None.</p>
+                        <template x-for="item in orphans" :key="item.title">
+                            <p data-testid="audit-orphan"><a class="text-accent" :href="href(item.title)" x-text="item.title"></a></p>
+                        </template>
+                    </div>
+                    <div data-testid="audit-empty-links">
+                        <h3 class="font-bold">Links to empty pages</h3>
+                        <p class="text-muted" data-testid="audit-empty-links-empty" x-show="emptyLinks.length === 0">None.</p>
+                        <template x-for="item in emptyLinks" :key="item.title">
+                            <p data-testid="audit-empty-link">
+                                <a class="text-accent" :href="href(item.title)" x-text="item.title"></a>
+                                <span class="text-muted">linked from</span>
+                                <template x-for="source in item.from" :key="source"><a class="mr-1 text-accent" :href="href(source)" x-text="source"></a></template>
+                            </p>
+                        </template>
+                    </div>
+                    <div data-testid="audit-suggestions">
+                        <h3 class="font-bold">Suggested links</h3>
+                        <p class="text-muted" data-testid="audit-suggestions-empty" x-show="suggestions.length === 0">None.</p>
+                        <template x-for="item in suggestions" :key="item.a + '|' + item.b">
+                            <p data-testid="audit-suggestion">
+                                <a class="text-accent" :href="href(item.a)" x-text="item.a"></a>
+                                and <a class="text-accent" :href="href(item.b)" x-text="item.b"></a>
+                                <span class="text-muted" x-text="item.tags.join(' ')"></span>
+                            </p>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     <div class="toast" role="status" x-data="toastHost" x-show="current" x-cloak @toast.window="show($event.detail)" @toast-dismiss.window="dismiss()" @keydown.escape.window="$event.defaultPrevented || dismiss()">
         <template x-if="current">
             <span x-text="current.message"></span>
