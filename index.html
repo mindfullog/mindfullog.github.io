@@ -76,6 +76,7 @@
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'habits' }" href="#/habits" :aria-current="screen === 'habits' ? 'page' : null">Habits</a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'settings' }" href="#/settings" :aria-current="screen === 'settings' ? 'page' : null">Settings</a></li>
             </ul>
+            <span class="sync-status" data-testid="synced-indicator" x-data="syncedIndicator" x-text="label"></span>
             <button type="button" class="nav-item" data-testid="log-out" @click="$logOut()">Log out</button>
         </nav>
         <div x-data="journalFeed" x-show="screen === 'journal'">
