@@ -74,6 +74,7 @@ export async function applyRemote(records, { from } = {}) {
     // A conflict block is new here, so the sender gets it too.
     broadcast(writes.filter(record => records.includes(record)), from);
     broadcast(writes.filter(record => !records.includes(record)));
+    announce(writes.map(record => record.id));
     return writes;
 }
 
@@ -90,7 +91,7 @@ function broadcast(records, except) {
     for (const peerId of peers.keys()) if (peerId !== except) sendRecords(records, peerId);
 }
 
-// Every local write ends up here with the ids written (SPEC §7.5: tabs will route this through the leader).
+// Sends the records with these ids to every peer.
 export async function localWrite(ids) {
     if (!room || peers.size === 0) return;
     broadcast((await Promise.all(ids.map(id => getRecord(id)))).filter(Boolean));
@@ -108,7 +109,7 @@ export async function startSync({ account, deviceId, relays = [] }) {
     const joined = joinRoom(roomConfig(relays, await roomPassword(account.accountKey, account.epoch)), await roomId(account.accountKey, account.epoch));
     room = joined;
     for (const name of ['hello', 'want', 'recs']) actions[name] = joined.makeAction(name);
-    onWrite(localWrite);
+    document.documentElement.dataset.syncRoom = 'joined';
 
     actions.hello.onMessage = async (hello, { peerId }) => {
         if (hello.epoch !== account.epoch) return;
@@ -132,8 +133,46 @@ export async function startSync({ account, deviceId, relays = [] }) {
 }
 
 export function stopSync() {
-    onWrite(() => {});
+    delete document.documentElement.dataset.syncRoom;
     room?.leave();
     room = null;
     peers.clear();
+}
+
+// SPEC §7.5: tabs tell each other about changed records on a BroadcastChannel; the leader tab sends them to the peers.
+let channel = null;
+let leader = false;
+
+export function isLeader() {
+    return leader;
+}
+
+function announce(ids) {
+    channel?.postMessage({ ids });
+}
+
+async function showIds(ids) {
+    const records = (await Promise.all(ids.map(id => getRecord(id)))).filter(Boolean);
+    records.forEach(record => {
+        remember(record);
+        searchIndex.upsert(record);
+    });
+    showRecords(records);
+}
+
+export function startTabs(options) {
+    channel = new BroadcastChannel('mindfullog');
+    channel.onmessage = async ({ data: { ids } }) => {
+        await showIds(ids);
+        if (leader) localWrite(ids);
+    };
+    onWrite(ids => {
+        announce(ids);
+        if (leader) localWrite(ids);
+    });
+    navigator.locks.request('mindfullog-sync', () => {
+        leader = true;
+        startSync(options).catch(() => {});
+        return new Promise(() => {});
+    });
 }
