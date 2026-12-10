@@ -3,6 +3,8 @@ import { getRecord, blocksOfPage, journalTitlesBefore, allRecords, getMeta, setM
 import { previousMonth, openFromEarlier } from './migrate.js';
 import { pageHref } from './route.js';
 import { withSignifier } from './signifiers.js';
+import { parseProperties } from './properties.js';
+import { renderBlock } from './markdown.js';
 import { orderAfter, focusAfterDelete, gutterTime, restoreCaret } from './editor.js';
 import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, dropAt } from './outline.js';
 import { attachDrag } from './drag.js';
@@ -139,6 +141,19 @@ export function journalApp(day) {
                 block.depth = depth;
                 return block;
             });
+        },
+
+        // Only the first top-level block of a page holds properties (SPEC §8.11).
+        properties(block) {
+            return this.blocks.find(first => first.depth === 0)?.key === block.key ? parseProperties(block.text).properties : [];
+        },
+
+        hasBody(block) {
+            return this.properties(block).length === 0 || parseProperties(block.text).rest !== '';
+        },
+
+        renderBody(block) {
+            return this.properties(block).length ? renderBlock(parseProperties(block.text).rest, block.createdAt, block.dateOverride) : this.render(block);
         },
 
         onViewClick(block, event) {
