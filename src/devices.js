@@ -31,7 +31,7 @@ export function devicesScreen() {
         error: '',
 
         init() {
-            window.addEventListener('mindfullog:synced', () => this.refresh());
+            window.addEventListener('mindfullog:last-synced', () => this.refresh());
             window.addEventListener('hashchange', () => location.hash === '#/devices' && this.refresh());
             this.refresh();
         },
