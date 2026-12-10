@@ -15,6 +15,7 @@ import { habitsScreen } from './habits-screen.js';
 import { palette } from './palette.js';
 import { allRecords, getFixed, getMeta, getDeviceId } from './store.js';
 import { startSync } from './sync.js';
+import { syncedIndicator } from './synced-indicator.js';
 import { accountScreen, getAccount } from './account.js';
 import { buildSearch } from './search.js';
 import { displayDate } from './dates.js';
@@ -37,6 +38,7 @@ Alpine.magic('displayDate', () => displayDate);
 
 Alpine.data('vaultScreen', vaultScreen);
 Alpine.data('accountScreen', accountScreen);
+Alpine.data('syncedIndicator', syncedIndicator);
 Alpine.magic('logOut', () => logOut);
 
 // A node without an open session shows only the vault screen: nothing else may try to read records (SPEC §5.2).
