@@ -33,7 +33,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 13 | Pairing and sync | 12 | planned |
 | 14 | Device management | 13 | done |
 | 15 | Contacts and vCard | 05 | planned |
-| 16 | Review, audit and notifications | 10, 11 | planned |
+| 16 | Review, audit and notifications | 10, 11 | done |
 | 17 | Phone | 13 | planned |
 | — | **Backlog** (not yet ordered) | | |
 | 18 | Date picker: log on any date | 06, 07 | done |
