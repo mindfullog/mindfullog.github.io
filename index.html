@@ -895,6 +895,44 @@
             </div>
         </div>
     </div>
+    <div x-data="reviewOverlay" @open-review.window="show($event.detail)" @keydown.escape.window="open && hide()" data-vault-gated>
+        <div class="palette-backdrop" x-show="open" x-cloak @click.self="hide()">
+            <div class="palette max-h-[80vh] overflow-y-auto" role="dialog" aria-modal="true" aria-label="Review" data-testid="review-overlay">
+                <div class="flex items-center justify-between gap-3 border-b px-4 py-2">
+                    <h2 class="font-bold" data-testid="review-title" x-text="title"></h2>
+                    <button type="button" class="text-accent" x-ref="close" data-testid="review-close" @click="hide()">Close</button>
+                </div>
+                <template x-if="stats">
+                    <div class="space-y-3 px-4 py-3 text-sm">
+                        <p>Tasks completed: <strong data-testid="review-tasks-done" x-text="stats.tasksDone"></strong></p>
+                        <p>Journal days with blocks: <strong data-testid="review-journal-days" x-text="stats.journalDays"></strong></p>
+                        <p>Pages created: <strong data-testid="review-pages-created" x-text="stats.pagesCreated"></strong></p>
+                        <p>Blocks migrated: <strong data-testid="review-migrated" x-text="stats.migrated"></strong></p>
+                        <div data-testid="review-habits">
+                            <h3 class="font-bold">Habits</h3>
+                            <p class="text-muted" x-show="stats.habits.length === 0">No habits.</p>
+                            <template x-for="habit in stats.habits" :key="habit.name">
+                                <p data-testid="review-habit" :data-habit="habit.name">
+                                    <span x-text="habit.name"></span>:
+                                    <span data-testid="review-habit-days" x-text="`${habit.days}/${habit.of} days`"></span>,
+                                    streak <span data-testid="review-habit-current" x-text="habit.current"></span>, best <span data-testid="review-habit-best" x-text="habit.best"></span>
+                                </p>
+                            </template>
+                        </div>
+                        <template x-for="[kind, heading] in [['tags', 'Top tags'], ['contexts', 'Top contexts'], ['projects', 'Top projects']]" :key="kind">
+                            <div :data-testid="`review-${kind}`">
+                                <h3 class="font-bold" x-text="heading"></h3>
+                                <p class="text-muted" x-show="stats[kind].length === 0">None.</p>
+                                <template x-for="item in stats[kind]" :key="item.name">
+                                    <p data-testid="review-top-item"><span x-text="item.name"></span> <span class="text-muted" x-text="item.count"></span></p>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
     <div class="toast" role="status" x-data="toastHost" x-show="current" x-cloak @toast.window="show($event.detail)" @toast-dismiss.window="dismiss()" @keydown.escape.window="$event.defaultPrevented || dismiss()">
         <template x-if="current">
             <span x-text="current.message"></span>

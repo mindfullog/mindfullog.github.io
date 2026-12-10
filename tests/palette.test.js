@@ -87,3 +87,8 @@ test('"devices" offers the Devices screen first, before page results', () => {
 test('a query that is not part of "devices" does not offer the Devices screen', () => {
     assert.ok(!paletteItems({ query: 'dune', pages: [], blocks: [], titles }).some(item => item.type === 'screen'));
 });
+
+test('/review week and /review month offer the review overlay', () => {
+    assert.deepEqual(paletteItems({ query: '/review week', pages: [], blocks: [], titles }), [{ type: 'review', label: 'Review week', kind: 'week' }]);
+    assert.deepEqual(paletteItems({ query: '/Review  month', pages: [], blocks: [], titles }), [{ type: 'review', label: 'Review month', kind: 'month' }]);
+});

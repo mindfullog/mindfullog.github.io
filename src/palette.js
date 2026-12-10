@@ -19,6 +19,8 @@ export function paletteItems({ query, pages, blocks, titles, today = new Date() 
         const month = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
         return [{ type: 'goal', label: `Add goal '${goal}' to ${month}`, text: `. ${goal}`, title: month, href: titleHref(month) }];
     }
+    const review = /^\/review\s+(week|month)$/i.exec(title)?.[1].toLowerCase();
+    if (review) return [{ type: 'review', label: `Review ${review}`, kind: review }];
     const items = title.length >= 2 && 'devices'.startsWith(title.toLowerCase()) ? [{ type: 'screen', label: 'Devices', href: '#/devices' }] : [];
     items.push(...pages.map(page => ({ type: 'page', label: page.title, href: titleHref(page.title) })));
     for (const block of blocks) {
@@ -128,6 +130,10 @@ export function palette() {
             if (item.type === 'create') await ensurePage(item.title, await getClock(), writer(() => {}));
             if (item.type === 'goal') await addGoal(item);
             this.hide();
+            if (item.type === 'review') {
+                window.dispatchEvent(new CustomEvent('open-review', { detail: { kind: item.kind } }));
+                return;
+            }
             if (location.hash !== item.href) location.hash = item.href;
             if (item.type === 'block') revealBlock(item.blockId);
         },
