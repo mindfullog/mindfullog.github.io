@@ -44,16 +44,30 @@ function valid(record) {
     }
 }
 
+const BULK = 50;
+
+async function localVersions(ids) {
+    const found = ids.length > BULK
+        ? new Map((await allRecords()).map(record => [record.id, record]))
+        : new Map((await Promise.all(ids.map(id => getRecord(id)))).filter(Boolean).map(record => [record.id, record]));
+    return found;
+}
+
+export const isDigest = value => value !== null && typeof value === 'object' && !Array.isArray(value) && Object.values(value).every(hlc => typeof hlc === 'string');
+export const isIdList = value => Array.isArray(value) && value.every(id => typeof id === 'string');
+export const isRecordList = value => Array.isArray(value) && value.every(record => record !== null && typeof record === 'object');
+
 // SPEC §7.3: merges received records into the store, moves the clock forward and shows the winners on every screen
 // without moving focus. Received records are forwarded to the peers other than `from`. Returns the records written.
 export async function applyRemote(records, { from } = {}) {
     records = records.filter(valid);
     if (records.length === 0) return [];
-    const clock = await getClock(records);
+    const local = await localVersions(records.map(record => record.id));
+    const clock = await getClock([...records, ...local.values()]);
     let blocks;
     const writes = [];
     for (const remote of records) {
-        const mine = await getRecord(remote.id);
+        const mine = local.get(remote.id);
         if (!mine) {
             writes.push(remote);
             continue;
@@ -72,8 +86,9 @@ export async function applyRemote(records, { from } = {}) {
     });
     showRecords(writes);
     // A conflict block is new here, so the sender gets it too.
-    broadcast(writes.filter(record => records.includes(record)), from);
-    broadcast(writes.filter(record => !records.includes(record)));
+    const received = new Set(records);
+    broadcast(writes.filter(record => received.has(record)), from);
+    broadcast(writes.filter(record => !received.has(record)));
     announce(writes.map(record => record.id));
     return writes;
 }
@@ -83,12 +98,14 @@ const actions = {};
 const peers = new Map();
 
 function sendRecords(records, peerId) {
-    batches(records, BATCH).forEach(batch => actions.recs.send(batch, { target: peerId }));
+    return Promise.all(batches(records, BATCH).map(batch => actions.recs.send(batch, { target: peerId })));
 }
 
 function broadcast(records, except) {
     if (!room) return;
-    for (const peerId of peers.keys()) if (peerId !== except) sendRecords(records, peerId);
+    for (const peerId of peers.keys()) {
+        if (peerId !== except) sendRecords(records, peerId).catch(error => console.warn('sync: send failed', error?.message));
+    }
 }
 
 // Sends the records with these ids to every peer.
@@ -111,32 +128,38 @@ export async function startSync({ account, deviceId, relays = [] }) {
     for (const name of ['hello', 'want', 'recs']) actions[name] = joined.makeAction(name);
     document.documentElement.dataset.syncRoom = 'joined';
 
-    actions.hello.onMessage = async (hello, { peerId }) => {
-        if (hello.epoch !== account.epoch) return;
+    const guarded = handler => async (message, { peerId }) => {
+        try {
+            await handler(message, peerId);
+        } catch (error) {
+            console.warn('sync: message from a peer failed', error?.message);
+        }
+    };
+    actions.hello.onMessage = guarded(async (hello, peerId) => {
+        if (hello === null || typeof hello !== 'object' || hello.epoch !== account.epoch || typeof hello.deviceId !== 'string' || !isDigest(hello.digest)) return;
         peers.set(peerId, hello.deviceId);
         const want = wantIds(digest(await allRecords()), hello.digest);
-        if (want.length > 0) actions.want.send(want, { target: peerId });
+        if (want.length > 0) await actions.want.send(want, { target: peerId });
         else synced(peerId);
-    };
-    actions.want.onMessage = async (ids, { peerId }) => {
-        sendRecords((await Promise.all(ids.map(id => getRecord(id)))).filter(Boolean), peerId);
-    };
-    actions.recs.onMessage = async (records, { peerId }) => {
+    });
+    actions.want.onMessage = guarded(async (ids, peerId) => {
+        if (!isIdList(ids)) return;
+        await sendRecords((await Promise.all(ids.map(id => getRecord(id)))).filter(Boolean), peerId);
+    });
+    actions.recs.onMessage = guarded(async (records, peerId) => {
+        if (!isRecordList(records)) return;
         await applyRemote(records, { from: peerId });
         synced(peerId);
-    };
+    });
     joined.onPeerJoin = async peerId => {
         peers.set(peerId, null);
-        actions.hello.send({ deviceId, epoch: account.epoch, digest: digest(await allRecords()) }, { target: peerId });
+        try {
+            await actions.hello.send({ deviceId, epoch: account.epoch, digest: digest(await allRecords()) }, { target: peerId });
+        } catch (error) {
+            console.warn('sync: hello failed', error?.message);
+        }
     };
     joined.onPeerLeave = peerId => peers.delete(peerId);
-}
-
-export function stopSync() {
-    delete document.documentElement.dataset.syncRoom;
-    room?.leave();
-    room = null;
-    peers.clear();
 }
 
 // SPEC §7.5: tabs tell each other about changed records on a BroadcastChannel; the leader tab sends them to the peers.
@@ -161,18 +184,24 @@ async function showIds(ids) {
 }
 
 export function startTabs(options) {
-    channel = new BroadcastChannel('mindfullog');
-    channel.onmessage = async ({ data: { ids } }) => {
-        await showIds(ids);
-        if (leader) localWrite(ids);
-    };
+    if (typeof BroadcastChannel !== 'undefined') {
+        channel = new BroadcastChannel('mindfullog');
+        channel.onmessage = async ({ data: { ids } }) => {
+            await showIds(ids);
+            if (leader) localWrite(ids);
+        };
+    }
     onWrite(ids => {
         announce(ids);
         if (leader) localWrite(ids);
     });
-    navigator.locks.request('mindfullog-sync', () => {
+    const lead = () => {
         leader = true;
-        startSync(options).catch(() => {});
+        startSync(options).catch(error => console.warn('sync: could not start', error?.message));
+    };
+    if (!navigator.locks) return lead();
+    navigator.locks.request('mindfullog-sync', () => {
+        lead();
         return new Promise(() => {});
     });
 }

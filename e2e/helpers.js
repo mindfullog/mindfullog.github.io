@@ -124,10 +124,11 @@ export async function addDevice(page) {
     return page.getByTestId('pairing-code').innerText();
 }
 
-export async function newNode(browser, { badMac = false, ttl = false } = {}) {
+export async function newNode(browser, { badMac = false, ttl = false, peerMs = 0 } = {}) {
     const page = await (await browser.newContext()).newPage();
     page.autoAccount = false;
     if (ttl) await shorten(page);
+    if (peerMs) await page.addInitScript(ms => { window.__pairingPeerMs = ms; }, peerMs);
     if (badMac) await page.addInitScript(() => { window.__pairingBadMac = true; });
     await page.goto('/');
     await setUpVault(page);

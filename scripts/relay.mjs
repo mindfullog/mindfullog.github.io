@@ -100,4 +100,4 @@ server.on('upgrade', (req, socket) => {
     socket.on('close', drop);
     socket.on('error', drop);
 });
-server.listen(port, () => console.log(`relay on ws://localhost:${port}`));
+server.listen(port, '127.0.0.1', () => console.log(`relay on ws://localhost:${port}`));

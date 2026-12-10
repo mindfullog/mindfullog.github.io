@@ -4,6 +4,7 @@ import { shorten, addDevice, newNode, pair } from './helpers.js';
 test.setTimeout(120_000);
 
 const FAILED = 'Pairing failed: start again';
+const NO_DEVICE = 'No device found with this code. Check it and try again.';
 
 const addBlock = page => page.evaluate(async () => {
     const { putRecords } = await import('/src/store.js');
@@ -45,15 +46,15 @@ test('slice 13 pairing: the right code gives the new node the account and the pa
 test('slice 13 pairing: a wrong code fails the new node, and the code on the first node expires', async ({ page, browser }) => {
     await shorten(page);
     const code = await addDevice(page);
-    const other = await newNode(browser, { ttl: true });
+    const other = await newNode(browser, { ttl: true, peerMs: 2000 });
     await pair(other, code.slice(0, -1) + (code.endsWith('0') ? '1' : '0'));
 
-    await expect(other.getByTestId('account-error')).toHaveText(FAILED, { timeout: 30_000 });
+    await expect(other.getByTestId('account-error')).toHaveText(NO_DEVICE, { timeout: 30_000 });
     await expect(page.getByTestId('pairing-error')).toHaveText(FAILED, { timeout: 30_000 });
     await expect(page.getByTestId('pairing-code')).toHaveCount(0);
 
     await pair(other, code);
-    await expect(other.getByTestId('account-error')).toHaveText(FAILED, { timeout: 30_000 });
+    await expect(other.getByTestId('account-error')).toHaveText(NO_DEVICE, { timeout: 30_000 });
     expect(await deviceNames(page)).toEqual(['Test device']);
 });
 

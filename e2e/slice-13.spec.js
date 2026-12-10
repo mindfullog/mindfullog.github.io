@@ -5,6 +5,7 @@ import { texts, addDevice, newNode, pair } from './helpers.js';
 const OFFLINE = ['ws://localhost:1'];
 const NAME = 'demo page';
 const FAILED = 'Pairing failed: start again';
+const NO_DEVICE = 'No device found with this code. Check it and try again.';
 
 test.setTimeout(300_000);
 
@@ -96,13 +97,13 @@ test('slice 13 demo: pair, sync, offline conflict, bad codes, two tabs, separate
     // 4. A wrong code fails N. The right code on A then dies at expiry (E cannot see a wrong-room attempt), and an expired code fails.
     await a.evaluate(() => { window.__pairingTtlMs = 4000; });
     const fresh = await addDevice(a);
-    const wrong = await newNode(browser, { ttl: true });
+    const wrong = await newNode(browser, { ttl: true, peerMs: 2000 });
     await pair(wrong, fresh.slice(0, -1) + (fresh.endsWith('0') ? '1' : '0'));
-    await expect(wrong.getByTestId('account-error')).toHaveText(FAILED, { timeout: 30_000 });
+    await expect(wrong.getByTestId('account-error')).toHaveText(NO_DEVICE, { timeout: 30_000 });
     await expect(a.getByTestId('pairing-error')).toHaveText(FAILED, { timeout: 30_000 });
     await expect(a.getByTestId('pairing-code')).toHaveCount(0);
     await pair(wrong, fresh);
-    await expect(wrong.getByTestId('account-error')).toHaveText(FAILED, { timeout: 30_000 });
+    await expect(wrong.getByTestId('account-error')).toHaveText(NO_DEVICE, { timeout: 30_000 });
     await expect(wrong.getByTestId('account-screen')).toBeVisible();
     expect(await deviceNames(a)).toEqual(['Second', 'Test device']);
     await wrong.context().close();
