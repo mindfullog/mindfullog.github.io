@@ -1,7 +1,7 @@
 # 05 — Habit stats
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ Pure functions in `habits.js` that turn entries into chart series. Each entry's 
 
 ## Acceptance criteria
 
-- [ ] Unit tests: three `= water 250` entries on one day give 750 for that day; `60x10` gives 600.
-- [ ] Unit tests: week and month averages count missing days as 0.
-- [ ] Unit tests: current and best streak, including a gap and a streak that ends yesterday.
-- [ ] `npm test` passes.
+- [x] Unit tests: three `= water 250` entries on one day give 750 for that day; `60x10` gives 600.
+- [x] Unit tests: week and month averages count missing days as 0.
+- [x] Unit tests: current and best streak, including a gap and a streak that ends yesterday.
+- [x] `npm test` passes.
 
 ## Blocked by
 
