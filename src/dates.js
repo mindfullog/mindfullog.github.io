@@ -175,6 +175,17 @@ export function recurrenceOf(block, fallback = new Date()) {
     return { rule: recurrence.rule, anchor, time: recurrence.rule.time ?? found?.time ?? null };
 }
 
+// `text` with the range of its date phrase changed by `patch` ({ time, endDate, endTime }, where '' clears one), or null when
+// it has no date phrase or the range would not end after it starts. The effective date is written, so an override moves into the text.
+export function rangeText(text, createdAt, dateOverride, patch) {
+    const found = effectiveDate({ data: { text, createdAt, dateOverride } });
+    if (!found) return null;
+    const value = { ...found, ...Object.fromEntries(Object.entries(patch).map(([key, part]) => [key, part || null])) };
+    const ranged = value.endDate || value.endTime;
+    const range = ranged ? rangeOf(value, value) : { endDate: null, endTime: null };
+    return range && text.slice(0, found.start) + rangePhrase({ ...value, ...range }) + text.slice(found.end);
+}
+
 const CLOCK_TIME = /(?:\bat\s+)?(?:\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b)/gi;
 
 // The date phrase of a block's text as written, without its time, or null. An override belongs to this phrase.

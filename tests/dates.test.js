@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDate, effectiveDate, isDateValue, rangePhrase } from '../src/dates.js';
+import { parseDate, effectiveDate, isDateValue, rangePhrase, rangeText } from '../src/dates.js';
 
 // Wednesday 2026-12-09, local time.
 const REF = new Date(2026, 11, 9, 10, 0);
@@ -175,4 +175,17 @@ test('rangePhrase writes a range back in a form parseDate reads', () => {
 test('an override that moves the start past the end day drops the end', () => {
     const block = { data: { text: 'o 2027 Mar 14 - 2027 Mar 16 conf', dateOverride: '2027-03-20', createdAt: REF.toISOString() } };
     assert.deepEqual([effectiveDate(block).date, effectiveDate(block).endDate], ['2027-03-20', null]);
+});
+
+test('rangeText changes the start or end of a range in the text, and refuses an end before the start', () => {
+    const at = REF.toISOString();
+    assert.equal(rangeText('o fri 14:30-15:30 dentist', at, undefined, { endTime: '16:00' }), 'o 2026-12-11 14:30-16:00 dentist');
+    assert.equal(rangeText('o fri 14:30 dentist', at, undefined, { endTime: '15:00' }), 'o 2026-12-11 14:30-15:00 dentist');
+    assert.equal(rangeText('o fri 14:30-15:30 dentist', at, undefined, { endTime: '' }), 'o 2026-12-11 14:30 dentist');
+    assert.equal(rangeText('o 2027 Mar 14 conf', at, undefined, { endDate: '2027-03-16' }), 'o 2027-03-14 - 2027-03-16 conf');
+    assert.equal(rangeText('o 14:30 call', at, undefined, { endTime: '15:00' }), 'o 14:30-15:00 call');
+    assert.equal(rangeText('o fri 14:30 dentist', at, '2026-12-12', { endTime: '15:00' }), 'o 2026-12-12 14:30-15:00 dentist');
+    assert.equal(rangeText('o fri 14:30-15:30 dentist', at, undefined, { endTime: '14:00' }), null);
+    assert.equal(rangeText('o 2027 Mar 14 conf', at, undefined, { endDate: '2027-03-10' }), null);
+    assert.equal(rangeText('o fri 14:30 dentist', at, undefined, { endTime: '14:00' }), null);
 });
