@@ -27,7 +27,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 08 | Migration | 07 | done |
 | 09 | Recurrence and routines | 06 | done |
 | 10 | Habits | 05 | done |
-| 11 | Timers | 10 | planned |
+| 11 | Timers | 10 | in progress |
 | — | **MVP cut-over**: stop using `~/diary` on this computer | 01–11 | — |
 | 12 | Vault | 04 | planned |
 | 13 | Pairing and sync | 12 | planned |
@@ -247,7 +247,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 11 — Timers
 
-- **Status**: planned
+- **Status**: in progress ([issues](issues/slice-11-timers/))
 - **Goal**: Pomodoro and meditation run inside the journal.
 - **Scope**:
   - `timers.js`: state computed from timestamps.

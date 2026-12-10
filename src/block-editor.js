@@ -179,7 +179,7 @@ export function blockEditor() {
             this.stored(changes.map(([, after]) => after));
             for (const [, after] of changes) {
                 const entry = this.entry(after.id);
-                if (entry) entry.dateOverride = after.data.dateOverride;
+                if (entry) Object.assign(entry, { dateOverride: after.data.dateOverride, timer: after.data.timer });
             }
         },
 
@@ -299,6 +299,12 @@ export function blockEditor() {
         },
 
         onKeydown(entry, event) {
+            // `/pomo …` or `/med …` and Enter turns the block into a timer block (SPEC §8.9), even with `/med` still in the popup.
+            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && this.startTimer?.(entry)) {
+                event.preventDefault();
+                this.completion = null;
+                return;
+            }
             const completing = this.completion ? completionKey(event) : null;
             if (completing) {
                 event.preventDefault();

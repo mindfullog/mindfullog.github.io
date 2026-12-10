@@ -195,8 +195,44 @@
                                                 </template>
                                             </ul>
                                         </template>
-                                        <template x-if="focusedKey !== block.key">
+                                        <template x-if="focusedKey !== block.key && !block.timer">
                                             <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="render(block)"></div>
+                                        </template>
+                                        <template x-if="focusedKey !== block.key && block.timer">
+                                            <div class="timer-block" data-testid="timer" :data-kind="block.timer?.kind" :data-phase="block.timer?.phase">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <span class="font-semibold" data-testid="timer-label" x-text="timerLabel(block)"></span>
+                                                    <span class="timer-count" data-testid="timer-remaining" x-text="timerRemaining(block)"></span>
+                                                    <template x-if="!awaitingConfirm(block)">
+                                                        <span class="flex flex-wrap gap-1">
+                                                            <button type="button" class="timer-button" data-testid="timer-pause" x-show="!timerPaused(block)" @click="pauseTimer(block)">Pause</button>
+                                                            <button type="button" class="timer-button" data-testid="timer-resume" x-show="timerPaused(block)" @click="resumeTimer(block)">Resume</button>
+                                                            <button type="button" class="timer-button" data-testid="timer-skip" x-show="block.timer?.kind === 'pomodoro'" @click="skipPhase(block)">Skip</button>
+                                                            <button type="button" class="timer-button" data-testid="timer-fullscreen" aria-label="Full screen" @click="openOverlay(block)">Full screen</button>
+                                                            <button type="button" class="timer-button" data-testid="timer-stop" @click="stopTimer(block)">Stop</button>
+                                                        </span>
+                                                    </template>
+                                                </div>
+                                                <template x-if="awaitingConfirm(block)">
+                                                    <form class="mt-2 flex flex-wrap gap-2" data-testid="timer-confirm-form" @submit.prevent="confirmPomodoro(block, $el.elements.intention.value)">
+                                                        <input name="intention" class="min-w-0 flex-1 rounded-ctl border px-2" aria-label="Intention" data-testid="timer-intention" :value="intentionOf(block.text)">
+                                                        <button type="submit" class="timer-button" data-testid="timer-confirm">Confirm</button>
+                                                        <button type="button" class="timer-button" data-testid="timer-skip-focus" @click="skipPhase(block)">Skip</button>
+                                                    </form>
+                                                </template>
+                                            </div>
+                                        </template>
+                                        <template x-if="overlayKey === block.key && block.timer">
+                                            <div class="timer-overlay" role="dialog" aria-modal="true" aria-label="Timer" data-testid="timer-overlay" @keydown.escape.window="closeOverlay()">
+                                                <p class="text-xl" x-text="timerLabel(block)"></p>
+                                                <p class="timer-overlay-count" data-testid="timer-overlay-remaining" x-text="timerRemaining(block)"></p>
+                                                <div class="flex flex-wrap justify-center gap-2" x-show="!awaitingConfirm(block)">
+                                                    <button type="button" class="timer-button" x-show="!timerPaused(block)" @click="pauseTimer(block)">Pause</button>
+                                                    <button type="button" class="timer-button" x-show="timerPaused(block)" @click="resumeTimer(block)">Resume</button>
+                                                    <button type="button" class="timer-button" x-show="block.timer?.kind === 'pomodoro'" @click="skipPhase(block)">Skip</button>
+                                                </div>
+                                                <button type="button" class="timer-button" data-testid="timer-overlay-close" @click="closeOverlay()">Close</button>
+                                            </div>
                                         </template>
                                         <template x-if="dateEditKey === block.key">
                                             <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
@@ -442,8 +478,44 @@
                                             </template>
                                         </table>
                                     </template>
-                                    <template x-if="focusedKey !== block.key && hasBody(block)">
+                                    <template x-if="focusedKey !== block.key && hasBody(block) && !block.timer">
                                         <div class="block-text block-view" @click="onViewClick(block, $event)" x-html="renderBody(block)"></div>
+                                    </template>
+                                    <template x-if="focusedKey !== block.key && block.timer">
+                                        <div class="timer-block" data-testid="timer" :data-kind="block.timer?.kind" :data-phase="block.timer?.phase">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span class="font-semibold" data-testid="timer-label" x-text="timerLabel(block)"></span>
+                                                <span class="timer-count" data-testid="timer-remaining" x-text="timerRemaining(block)"></span>
+                                                <template x-if="!awaitingConfirm(block)">
+                                                    <span class="flex flex-wrap gap-1">
+                                                        <button type="button" class="timer-button" data-testid="timer-pause" x-show="!timerPaused(block)" @click="pauseTimer(block)">Pause</button>
+                                                        <button type="button" class="timer-button" data-testid="timer-resume" x-show="timerPaused(block)" @click="resumeTimer(block)">Resume</button>
+                                                        <button type="button" class="timer-button" data-testid="timer-skip" x-show="block.timer?.kind === 'pomodoro'" @click="skipPhase(block)">Skip</button>
+                                                        <button type="button" class="timer-button" data-testid="timer-fullscreen" aria-label="Full screen" @click="openOverlay(block)">Full screen</button>
+                                                        <button type="button" class="timer-button" data-testid="timer-stop" @click="stopTimer(block)">Stop</button>
+                                                    </span>
+                                                </template>
+                                            </div>
+                                            <template x-if="awaitingConfirm(block)">
+                                                <form class="mt-2 flex flex-wrap gap-2" data-testid="timer-confirm-form" @submit.prevent="confirmPomodoro(block, $el.elements.intention.value)">
+                                                    <input name="intention" class="min-w-0 flex-1 rounded-ctl border px-2" aria-label="Intention" data-testid="timer-intention" :value="intentionOf(block.text)">
+                                                    <button type="submit" class="timer-button" data-testid="timer-confirm">Confirm</button>
+                                                    <button type="button" class="timer-button" data-testid="timer-skip-focus" @click="skipPhase(block)">Skip</button>
+                                                </form>
+                                            </template>
+                                        </div>
+                                    </template>
+                                    <template x-if="overlayKey === block.key && block.timer">
+                                        <div class="timer-overlay" role="dialog" aria-modal="true" aria-label="Timer" data-testid="timer-overlay" @keydown.escape.window="closeOverlay()">
+                                            <p class="text-xl" x-text="timerLabel(block)"></p>
+                                            <p class="timer-overlay-count" data-testid="timer-overlay-remaining" x-text="timerRemaining(block)"></p>
+                                            <div class="flex flex-wrap justify-center gap-2" x-show="!awaitingConfirm(block)">
+                                                <button type="button" class="timer-button" x-show="!timerPaused(block)" @click="pauseTimer(block)">Pause</button>
+                                                <button type="button" class="timer-button" x-show="timerPaused(block)" @click="resumeTimer(block)">Resume</button>
+                                                <button type="button" class="timer-button" x-show="block.timer?.kind === 'pomodoro'" @click="skipPhase(block)">Skip</button>
+                                            </div>
+                                            <button type="button" class="timer-button" data-testid="timer-overlay-close" @click="closeOverlay()">Close</button>
+                                        </div>
                                     </template>
                                     <template x-if="dateEditKey === block.key">
                                         <div class="date-editor" data-testid="date-editor" @click.outside="closeDateEditor($event)" x-init="$nextTick(() => $el.querySelector('input').focus())" @keydown.escape="closeDateEditor()">
@@ -562,6 +634,22 @@
         </main>
         <main class="app-main" x-data="settingsScreen" x-show="screen === 'settings'" data-testid="settings-screen">
             <h1 class="mb-4 text-2xl font-bold">Settings</h1>
+            <section class="mb-6" aria-labelledby="timers-heading" data-testid="timer-settings">
+                <h2 id="timers-heading" class="mb-2 text-lg font-bold">Timers</h2>
+                <p class="mb-3 text-muted">Minutes for <code>/pomo</code> and <code>/med</code>. These settings stay on this device.</p>
+                <div class="grid max-w-sm grid-cols-[1fr_6rem] items-center gap-2">
+                    <label for="timer-focus">Focus</label>
+                    <input id="timer-focus" type="number" min="1" step="1" class="rounded-ctl border px-2 py-1" data-testid="timer-setting-focus" x-model.number="timers.focus" @change="saveTimers()">
+                    <label for="timer-break">Break</label>
+                    <input id="timer-break" type="number" min="1" step="1" class="rounded-ctl border px-2 py-1" data-testid="timer-setting-break" x-model.number="timers.break" @change="saveTimers()">
+                    <label for="timer-long">Long break</label>
+                    <input id="timer-long" type="number" min="1" step="1" class="rounded-ctl border px-2 py-1" data-testid="timer-setting-longBreak" x-model.number="timers.longBreak" @change="saveTimers()">
+                    <label for="timer-med">Meditation</label>
+                    <input id="timer-med" type="number" min="1" step="1" class="rounded-ctl border px-2 py-1" data-testid="timer-setting-meditation" x-model.number="timers.meditation" @change="saveTimers()">
+                    <label for="timer-auto">Start the next phase on its own</label>
+                    <input id="timer-auto" type="checkbox" class="h-5 w-5 justify-self-start" data-testid="timer-setting-autoStart" x-model="timers.autoStart" @change="saveTimers()">
+                </div>
+            </section>
             <section aria-labelledby="data-heading">
                 <h2 id="data-heading" class="mb-2 text-lg font-bold">Data</h2>
                 <p class="mb-3 text-muted">Export every page as a zip of markdown outlines, or import one. An import that has any error writes nothing.</p>

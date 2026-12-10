@@ -176,13 +176,20 @@ test('detectTrigger reads the slash nearest the caret', () => {
 });
 
 test('suggest lists every alias for an empty query, in the documented order', () => {
-    assert.deepEqual(suggest('actions', '').map(item => item.name), ['note', 'task', 'done', 'migrate', 'schedule', 'cancel', 'event', 'idea', 'priority', 'habit', 'move']);
+    assert.deepEqual(suggest('actions', '').map(item => item.name), ['note', 'task', 'done', 'migrate', 'schedule', 'cancel', 'event', 'idea', 'priority', 'habit', 'move', 'pomo', 'med']);
 });
 
 test('suggest matches the alias name case-insensitively, prefix matches before substring matches', () => {
     assert.deepEqual(suggest('actions', 'ta').map(item => item.name), ['task']);
     assert.deepEqual(suggest('actions', 'TA').map(item => item.name), ['task']);
-    assert.deepEqual(suggest('actions', 'e').map(item => item.name), ['event', 'note', 'done', 'migrate', 'schedule', 'cancel', 'idea', 'move']);
+    assert.deepEqual(suggest('actions', 'e').map(item => item.name), ['event', 'note', 'done', 'migrate', 'schedule', 'cancel', 'idea', 'move', 'med']);
+});
+
+test('accepting /pomo or /med leaves the command to finish typing', () => {
+    const [pomo] = suggest('actions', 'po');
+    assert.deepEqual(accept('/po', { mode: 'actions', start: 0, query: 'po' }, 3, pomo), { text: '/pomo ', caret: 6, continues: true });
+    const [med] = suggest('actions', 'med');
+    assert.deepEqual(accept('/med', { mode: 'actions', start: 0, query: 'med' }, 4, med), { text: '/med ', caret: 5, continues: true });
 });
 
 test('suggest returns nothing when no alias matches', () => {

@@ -77,7 +77,9 @@ const ALIASES = [
     { name: 'priority', priority: true },
     { name: 'habit', signifier: '=', continues: true },
     { name: 'move', move: true },
-].map(alias => ({ ...alias, label: `/${alias.name}`, glyph: alias.move ? '\u2192' : alias.priority ? PRIORITY_GLYPH : GLYPHS[alias.signifier] }));
+    { name: 'pomo', command: true },
+    { name: 'med', command: true },
+].map(alias => ({ ...alias, label: `/${alias.name}`, glyph: alias.move ? '\u2192' : alias.command ? '\u23F1' : alias.priority ? PRIORITY_GLYPH : GLYPHS[alias.signifier] }));
 
 // Page search for `[[` and `#`: the pages `sources.pages(query)` finds, then "Create page" for the query itself. An item is
 // { title, label, glyph }; an empty query offers nothing.
@@ -133,7 +135,10 @@ const MODES = {
         },
         // Removes `/query` and rewrites the prefix of the block; the prefix sits before the trigger, so the caret shifts by the change in length.
         accept(text, start, caret, alias) {
-            if (alias.move) return { text: `${text.slice(0, start)}/move ${text.slice(caret)}`, caret: start + 6, continues: true };
+            if (alias.move || alias.command) {
+                const typed = `/${alias.name} `;
+                return { text: `${text.slice(0, start)}${typed}${text.slice(caret)}`, caret: start + typed.length, continues: true };
+            }
             const without = text.slice(0, start) + text.slice(caret);
             const result = alias.priority ? togglePriority(without) : withSignifier(without, alias.signifier);
             return { text: result, caret: start + result.length - without.length, ...(alias.continues && { continues: true }) };
