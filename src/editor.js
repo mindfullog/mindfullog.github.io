@@ -75,6 +75,7 @@ const ALIASES = [
     { name: 'event', signifier: 'o' },
     { name: 'idea', signifier: '!' },
     { name: 'priority', priority: true },
+    { name: 'habit', signifier: '=', continues: true },
     { name: 'move', move: true },
 ].map(alias => ({ ...alias, label: `/${alias.name}`, glyph: alias.move ? '\u2192' : alias.priority ? PRIORITY_GLYPH : GLYPHS[alias.signifier] }));
 
@@ -135,7 +136,24 @@ const MODES = {
             if (alias.move) return { text: `${text.slice(0, start)}/move ${text.slice(caret)}`, caret: start + 6, continues: true };
             const without = text.slice(0, start) + text.slice(caret);
             const result = alias.priority ? togglePriority(without) : withSignifier(without, alias.signifier);
-            return { text: result, caret: start + result.length - without.length };
+            return { text: result, caret: start + result.length - without.length, ...(alias.continues && { continues: true }) };
+        },
+    },
+    // `= ` at the start of the block (after an optional priority star) and a habit name from `sources.habits()`.
+    habits: {
+        pattern: /^(\* |)= (\S*)$/,
+        suggest(query, sources) {
+            const needle = query.toLowerCase();
+            const rank = name => (name.toLowerCase().startsWith(needle) ? 0 : name.toLowerCase().includes(needle) ? 1 : 2);
+            const names = sources.habits?.() ?? [];
+            // A complete name needs no completing, so Enter still ends the block.
+            if (names.includes(query)) return [];
+            return names.filter(name => !/\s/.test(name) && rank(name) < 2)
+                .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).map(name => ({ name, label: name, glyph: GLYPHS['='] }));
+        },
+        accept(text, start, caret, habit) {
+            const entry = `= ${habit.name} `;
+            return { text: text.slice(0, start) + entry + text.slice(caret), caret: start + entry.length };
         },
     },
 };
@@ -145,7 +163,7 @@ export function detectTrigger(before) {
     const line = before.slice(lineStart);
     for (const [mode, { pattern }] of Object.entries(MODES)) {
         const match = pattern.exec(line);
-        if (match) return { mode, start: lineStart + match.index + match[1].length, query: match[2] };
+        if (match && (mode !== 'habits' || lineStart === 0)) return { mode, start: lineStart + match.index + match[1].length, query: match[2] };
     }
     return null;
 }

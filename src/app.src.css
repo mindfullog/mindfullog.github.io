@@ -108,6 +108,12 @@
     .block-view pre code { @apply bg-transparent p-0; }
     .block-view a.marker { @apply rounded bg-accent-soft px-1 text-sm text-accent no-underline; }
     .block-view .date-chip { @apply mr-1 cursor-pointer rounded bg-surface2 px-1 text-sm tabular-nums text-muted; }
+    .property-table { @apply mb-1 w-full cursor-text border-collapse text-sm; }
+    .property-table td { @apply border px-2 py-0.5; }
+    .property-table td:first-child { @apply w-1/3 text-muted; }
+    .block-view .habit-name { @apply font-semibold; }
+    .block-view .habit-warning { @apply rounded bg-warn-soft px-1 text-sm text-warn; }
+    .block-view .create-habit { @apply rounded-ctl border px-2 py-0.5 text-xs; }
     .date-editor { @apply absolute left-0 top-full z-20 flex items-center gap-2 rounded-ctl border bg-surface p-2 shadow-lg; }
     .date-editor input { @apply rounded-ctl border bg-surface px-1 text-sm; }
     .date-editor button { @apply rounded-ctl border px-2 py-1 text-sm; }
@@ -128,6 +134,9 @@
     .palette-item-active { @apply bg-accent-soft text-accent; }
     .palette-label { @apply min-w-0 truncate; }
     .palette-detail { @apply shrink-0 text-xs text-muted; }
+    .scale-button { @apply rounded-ctl border px-3 py-1 text-sm; }
+    .scale-button[aria-pressed=true] { @apply border-accent bg-accent-soft font-semibold text-accent; }
+    .habit-card { @apply mb-6 rounded-ctl border bg-surface p-3; }
     .calendar {
         --fc-page-bg-color: rgb(var(--c-surface));
         --fc-neutral-bg-color: rgb(var(--c-surface2));

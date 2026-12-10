@@ -26,7 +26,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 07 | Future log and month pages | 06 | done |
 | 08 | Migration | 07 | done |
 | 09 | Recurrence and routines | 06 | done |
-| 10 | Habits | 05 | planned |
+| 10 | Habits | 05 | ready |
 | 11 | Timers | 10 | planned |
 | — | **MVP cut-over**: stop using `~/diary` on this computer | 01–11 | — |
 | 12 | Vault | 04 | planned |
@@ -228,7 +228,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 
 ## 10 — Habits
 
-- **Status**: planned
+- **Status**: ready ([issues](issues/slice-10-habits/))
 - **Goal**: Track habits by writing `=` lines.
 - **Scope**:
   - Properties (`key:: value`) parsed and rendered as a table (§8.11).

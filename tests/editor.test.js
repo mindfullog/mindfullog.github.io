@@ -176,7 +176,7 @@ test('detectTrigger reads the slash nearest the caret', () => {
 });
 
 test('suggest lists every alias for an empty query, in the documented order', () => {
-    assert.deepEqual(suggest('actions', '').map(item => item.name), ['note', 'task', 'done', 'migrate', 'schedule', 'cancel', 'event', 'idea', 'priority', 'move']);
+    assert.deepEqual(suggest('actions', '').map(item => item.name), ['note', 'task', 'done', 'migrate', 'schedule', 'cancel', 'event', 'idea', 'priority', 'habit', 'move']);
 });
 
 test('suggest matches the alias name case-insensitively, prefix matches before substring matches', () => {
@@ -411,4 +411,38 @@ test('accepting the /move action keeps the popup going: it writes "/move " and a
 test('accepting a page for /move removes the /move text and names the page to move to', () => {
     assert.deepEqual(choose('move', 'buy milk /move read', 'read', 'reading/books'), { text: 'buy milk', caret: 8, move: 'reading/books' });
     assert.deepEqual(choose('move', '/move new idea', 'new idea', 'new idea'), { text: '', caret: 0, move: 'new idea' });
+});
+
+test('detectTrigger opens habit mode for "= " at the start of the block, after an optional priority star', () => {
+    assert.deepEqual(detectTrigger('= wa'), { mode: 'habits', start: 0, query: 'wa' });
+    assert.deepEqual(detectTrigger('= '), { mode: 'habits', start: 0, query: '' });
+    assert.deepEqual(detectTrigger('* = wa'), { mode: 'habits', start: 2, query: 'wa' });
+    assert.equal(detectTrigger('='), null);
+    assert.equal(detectTrigger('= water 2'), null);
+    assert.equal(detectTrigger('a = '), null);
+    assert.equal(detectTrigger('first\n= '), null);
+});
+
+test('suggest in habit mode ranks prefix matches first, ignores case and skips names with spaces', () => {
+    const sources = { habits: () => ['walk', 'water', 'stairwell', 'two words'] };
+    assert.deepEqual(suggest('habits', '', sources).map(item => item.name), ['stairwell', 'walk', 'water']);
+    assert.deepEqual(suggest('habits', 'w', sources).map(item => item.name), ['walk', 'water', 'stairwell']);
+    assert.deepEqual(suggest('habits', 'walk', { habits: () => ['walk', 'walking'] }), []);
+    assert.deepEqual(suggest('habits', 'WA', sources).map(item => item.name), ['walk', 'water']);
+    assert.deepEqual(suggest('habits', 'ter', sources).map(item => item.name), ['water']);
+    assert.deepEqual(suggest('habits', 'well', sources).map(item => item.name), ['stairwell']);
+    assert.deepEqual(suggest('habits', 'x', sources), []);
+    assert.deepEqual(suggest('habits', ''), []);
+});
+
+test('accept in habit mode writes "= <habit> " and puts the caret after it', () => {
+    const text = '= wa';
+    assert.deepEqual(accept(text, detectTrigger(text), text.length, { name: 'water' }), { text: '= water ', caret: 8 });
+    const starred = '* = wa';
+    assert.deepEqual(accept(starred, detectTrigger(starred), starred.length, { name: 'water' }), { text: '* = water ', caret: 10 });
+});
+
+test('accepting /habit makes the block a habit entry and carries on typing', () => {
+    assert.deepEqual(run('/hab', 'habit'), { text: '= ', caret: 2, continues: true });
+    assert.deepEqual(run('* /habit', 'habit'), { text: '* = ', caret: 4, continues: true });
 });
