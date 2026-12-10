@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures.js';
 
 test('relays setting persists across reload', async ({ page }) => {
+    page.autoRelay = false;
     await page.goto('/#/settings');
     const field = page.getByTestId('relay-setting');
     await expect(field).toHaveValue('');

@@ -1,11 +1,9 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from '../vendor/fflate.esm.js';
 import { exportTree, importTree } from './export-tree.js';
-import { merge } from './merge.js';
-import { allRecords, putRecords, getDeviceId, getMeta, setMeta } from './store.js';
-import { parseRelays } from './sync.js';
+import { allRecords, getDeviceId, getMeta, setMeta } from './store.js';
+import { parseRelays, applyRemote } from './sync.js';
 import { loadTimerSettings } from './timer-blocks.js';
 import { TIMER_DEFAULTS } from './timers.js';
-import { getClock } from './session.js';
 import { TIMEOUTS, idleTimeout, setIdleTimeout, passphraseProblem, changePassphrase, resetNode } from './vault.js';
 
 const pad = n => String(n).padStart(2, '0');
@@ -37,22 +35,8 @@ export async function importZip(bytes, { beforeWrite } = {}) {
     const { records, errors } = importTree(files);
     if (errors.length) return { errors, written: 0 };
     await beforeWrite?.();
-    const local = new Map((await allRecords()).map(record => [record.id, record]));
-    const clock = await getClock([...records, ...local.values()]);
-    const writes = [];
-    for (const remote of records) {
-        const mine = local.get(remote.id);
-        if (!mine) {
-            writes.push(remote);
-            continue;
-        }
-        const siblings = [...local.values()].filter(r => r.type === 'block' && !r.deleted && r.data.pageId === remote.data?.pageId);
-        const { keep, conflict } = await merge(mine, remote, { siblings, tick: () => clock.tick() });
-        if (keep) writes.push(keep);
-        if (conflict) writes.push(conflict);
-    }
-    await putRecords(writes);
-    return { errors: [], written: writes.length };
+    const written = await applyRemote(records);
+    return { errors: [], written: written.length };
 }
 
 export function settingsScreen() {

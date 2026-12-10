@@ -104,13 +104,21 @@ async function unseal(row) {
 // record write already under way has created its transaction; IndexedDB then runs them in order.
 const writing = new Set();
 
-async function writeRecords(records) {
+// Called with the ids of every record write that committed, unless the caller passed { silent: true }.
+let writeHook = () => {};
+
+export function onWrite(hook) {
+    writeHook = hook;
+}
+
+async function writeRecords(records, { silent } = {}) {
     let created;
     const gate = new Promise(resolve => { created = () => { writing.delete(gate); resolve(); }; });
     writing.add(gate);
     try {
         const sealed = await Promise.all(records.map(record => seal(record)));
-        return await write('records', store => sealed.forEach(row => store.put(row)), created);
+        await write('records', store => sealed.forEach(row => store.put(row)), created);
+        if (!silent) writeHook(records.map(record => record.id));
     } finally {
         created();
     }
@@ -118,8 +126,8 @@ async function writeRecords(records) {
 
 const written = () => Promise.all(writing);
 
-export function putRecord(record) {
-    return writeRecords([record]);
+export function putRecord(record, options) {
+    return writeRecords([record], options);
 }
 
 export async function getRecord(id) {
@@ -227,6 +235,6 @@ export async function blocksOfPage(pageId) {
 }
 
 // Writes every record in one transaction: either all of them are stored or none is.
-export function putRecords(records) {
-    return writeRecords(records);
+export function putRecords(records, options) {
+    return writeRecords(records, options);
 }

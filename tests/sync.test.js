@@ -1,6 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { roomConfig, parseRelays } from '../src/sync.js';
+import { roomConfig, parseRelays, digest, wantIds, batches } from '../src/sync.js';
+
+test('digest maps each record id to its hlc', () => {
+    assert.deepEqual(digest([{ id: 'a', hlc: '1' }, { id: 'b', hlc: '2' }]), { a: '1', b: '2' });
+});
+
+test('wantIds lists records the peer has newer or the local node lacks', () => {
+    const local = { same: '1', older: '1', newer: '3', mine: '1' };
+    const remote = { same: '1', older: '2', newer: '2', fresh: '1' };
+    assert.deepEqual(wantIds(local, remote).sort(), ['fresh', 'older']);
+});
+
+test('batches splits a list into chunks of at most the given size', () => {
+    assert.deepEqual(batches([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
+    assert.deepEqual(batches([], 2), []);
+});
 
 test('roomConfig uses the mindfullog appId and omits empty relays and password', () => {
     assert.deepEqual(roomConfig([]), { appId: 'mindfullog.github.io' });
