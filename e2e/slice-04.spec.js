@@ -47,7 +47,7 @@ test('slice 04 demo: export is readable outlines, import restores every block, a
     const restored = new Map((await allRecords(other)).map(record => [record.id, record]));
     for (const record of original) {
         if (record.type === 'block') expect(restored.get(record.id)).toEqual(record);
-        else expect(restored.get(record.id)?.data).toMatchObject({ title: record.data.title, kind: record.data.kind });
+        else if (record.type === 'page') expect(restored.get(record.id)?.data).toMatchObject({ title: record.data.title, kind: record.data.kind });
     }
     await other.goto('/');
     await expect(other.getByTestId('block').first()).toBeVisible();

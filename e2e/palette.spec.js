@@ -114,6 +114,6 @@ test('the palette icon opens it on a phone and is absent on desktop; the palette
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);
     await dialog(page).getByRole('option').first().click();
-    await expect(page.locator('textarea')).toBeFocused();
+    await expect(page.locator('textarea').first()).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
