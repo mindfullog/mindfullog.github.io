@@ -1,7 +1,7 @@
 # 06 — Habits dashboard
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ Vendor Chart.js (an exact version, listed in `vendor/VERSIONS.md` and the servic
 
 ## Acceptance criteria
 
-- [ ] After three `= water 250` entries today, today's bar is 750 and the goal line is at 2000.
-- [ ] The day, week and month toggle redraws the chart.
-- [ ] Streaks are shown for each habit.
-- [ ] Chart.js loads offline from the precache.
+- [x] After three `= water 250` entries today, today's bar is 750 and the goal line is at 2000.
+- [x] The day, week and month toggle redraws the chart.
+- [x] Streaks are shown for each habit.
+- [x] Chart.js loads offline from the precache.
 
 ## Blocked by
 
