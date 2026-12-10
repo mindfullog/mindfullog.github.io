@@ -343,7 +343,7 @@ Slices 01–11 are done. Daily use on this computer moves to mindfullog, and `~/
 
 ## 16 — Review, audit and notifications
 
-- **Status**: planned
+- **Status**: done ([issues](issues/slice-16-review-audit-notifications/)). Verified 2026-12-10 on https://mindfullog.github.io: demo steps 1–4, desktop and 390px.
 - **Goal**: A weekly or monthly look back, keeping the link graph tidy, and timely nudges.
 - **Scope**:
   - `/review week` and `/review month` as an overlay (§8.13).
