@@ -19,7 +19,8 @@ export function paletteItems({ query, pages, blocks, titles, today = new Date() 
         const month = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
         return [{ type: 'goal', label: `Add goal '${goal}' to ${month}`, text: `. ${goal}`, title: month, href: titleHref(month) }];
     }
-    const items = pages.map(page => ({ type: 'page', label: page.title, href: titleHref(page.title) }));
+    const items = title.length >= 2 && 'devices'.startsWith(title.toLowerCase()) ? [{ type: 'screen', label: 'Devices', href: '#/devices' }] : [];
+    items.push(...pages.map(page => ({ type: 'page', label: page.title, href: titleHref(page.title) })));
     for (const block of blocks) {
         const where = titles.get(block.pageId);
         if (where === undefined) continue;

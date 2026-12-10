@@ -7,6 +7,7 @@ export function parseRoute(hash) {
     if (marker) return { screen: 'tasks', day: null, marker };
     if (hash === '#/calendar') return { screen: 'calendar', day: null };
     if (hash === '#/habits') return { screen: 'habits', day: null };
+    if (hash === '#/devices') return { screen: 'devices', day: null };
     if (hash === '#/settings') return { screen: 'settings', day: null };
     // The Future Log of a year is the page `future/YYYY`; without a year it is this year's.
     const future = /^#\/future(?:\/(\d{4}))?$/.exec(hash);

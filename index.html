@@ -76,7 +76,7 @@
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'calendar' }" href="#/calendar" :aria-current="screen === 'calendar' ? 'page' : null">Calendar</a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': future }" href="#/future" :aria-current="future ? 'page' : null">Future</a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'habits' }" href="#/habits" :aria-current="screen === 'habits' ? 'page' : null">Habits</a></li>
-                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'settings' }" href="#/settings" :aria-current="screen === 'settings' ? 'page' : null">Settings</a></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'settings' || screen === 'devices' }" href="#/settings" :aria-current="screen === 'settings' || screen === 'devices' ? 'page' : null">Settings</a></li>
             </ul>
             <span class="sync-status" data-testid="synced-indicator" x-data="syncedIndicator" x-text="label"></span>
             <button type="button" class="nav-item" data-testid="log-out" @click="$logOut()">Log out</button>
@@ -732,6 +732,33 @@
                 </section>
             </template>
         </main>
+        <main class="app-main" x-data="devicesScreen" x-show="screen === 'devices'" data-testid="devices-screen">
+            <h1 class="mb-4 text-2xl font-bold">Devices</h1>
+            <ul class="grid max-w-xl gap-3">
+                <template x-for="row in rows" :key="row.deviceId">
+                    <li class="rounded-ctl border p-3" data-testid="device-row" :data-device-id="row.deviceId">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <template x-if="editing !== row.deviceId">
+                                <span class="font-bold" data-testid="device-name" x-text="row.name"></span>
+                            </template>
+                            <template x-if="editing === row.deviceId">
+                                <form class="flex gap-2" @submit.prevent="saveRename()" @keydown.escape="cancelRename()">
+                                    <input type="text" class="rounded-ctl border px-2 py-1" aria-label="Device name" data-testid="device-name-input" x-model="draft">
+                                    <button type="submit" class="rounded-ctl border px-3 py-1" data-testid="device-rename-save">Save</button>
+                                </form>
+                            </template>
+                            <span class="text-muted" data-testid="device-this" x-show="row.isThis">This device</span>
+                            <span class="text-danger" data-testid="device-revoked" x-show="row.revoked">Revoked</span>
+                            <button type="button" class="ml-auto rounded-ctl border px-3 py-1" data-testid="device-rename" x-show="editing !== row.deviceId" @click="startRename(row)">Rename</button>
+                            <!-- Remove device (slice 14 ticket 04) goes here -->
+                        </div>
+                        <p class="text-sm text-muted">Added <span data-testid="device-added" x-text="row.added"></span></p>
+                        <p class="text-sm text-muted" x-show="!row.isThis">Last synced: <span data-testid="device-last-synced" x-text="row.lastSynced"></span></p>
+                    </li>
+                </template>
+            </ul>
+            <!-- Rotate key (slice 14 ticket 03) goes here -->
+        </main>
         <main class="app-main" x-data="settingsScreen" x-show="screen === 'settings'" data-testid="settings-screen">
             <h1 class="mb-4 text-2xl font-bold">Settings</h1>
             <section class="mb-6" aria-labelledby="timers-heading" data-testid="timer-settings">
@@ -757,6 +784,7 @@
                     <textarea rows="3" class="w-full max-w-sm rounded-ctl border px-2 py-1" aria-labelledby="relays-heading" placeholder="wss://relay.example" data-testid="relay-setting" x-model="relays" @change="saveRelays()"></textarea>
                 </template>
             </section>
+            <p class="mb-6"><a class="underline" href="#/devices" data-testid="devices-link">Devices</a></p>
             <section class="mb-6" aria-labelledby="devices-heading" data-testid="add-device-settings" x-data="addDeviceScreen">
                 <h2 id="devices-heading" class="mb-2 text-lg font-bold">Add device</h2>
                 <p class="mb-3 text-muted">Shows a one-time code for a new device. Type it on the new device within 5 minutes.</p>
