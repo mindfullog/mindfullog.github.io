@@ -37,7 +37,7 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 17 | Phone | 13 | planned |
 | — | **Backlog** (not yet ordered) | | |
 | 18 | Date picker: log on any date | 06, 07 | done |
-| 19 | Calendar editing | 06 | ready |
+| 19 | Calendar editing | 06 | done |
 | 20 | Timed events with start and end | 06 | backlog |
 
 ---
@@ -395,7 +395,7 @@ Slices that are not yet in the build order. A backlog slice moves to `planned` w
 
 ## 19 — Calendar editing
 
-- **Status**: ready ([issues](issues/slice-19-calendar-editing/))
+- **Status**: done ([issues](issues/slice-19-calendar-editing/))
 - **Goal**: Create, edit and move events directly in the Calendar from 06, like Google Calendar or Outlook.
 - **Scope**:
   - Click an empty slot to create an event at that date and time (`select`). The block is created on today's page with the date set.
