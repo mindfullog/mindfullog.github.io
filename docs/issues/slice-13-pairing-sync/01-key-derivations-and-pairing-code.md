@@ -1,7 +1,7 @@
 # 01 — Key derivations and pairing code
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,11 +13,11 @@ Pure functions: HKDF-SHA256 room ID (16 bytes hex) and room password (32 bytes b
 
 ## Acceptance criteria
 
-- [ ] Same key and epoch give the same room ID and password; another epoch gives different ones.
-- [ ] Code format/parse round-trips; lookalike letters and lower case parse to the same code; bad length or characters are rejected.
-- [ ] MAC verifies for the right code and transcript and fails for a different code, role or transcript.
-- [ ] Key bundle encrypt/decrypt round-trips; a wrong code fails.
-- [ ] `node --test` covers all of the above.
+- [x] Same key and epoch give the same room ID and password; another epoch gives different ones.
+- [x] Code format/parse round-trips; lookalike letters and lower case parse to the same code; bad length or characters are rejected.
+- [x] MAC verifies for the right code and transcript and fails for a different code, role or transcript.
+- [x] Key bundle encrypt/decrypt round-trips; a wrong code fails.
+- [x] `node --test` covers all of the above.
 
 ## Blocked by
 
