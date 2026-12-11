@@ -76,6 +76,7 @@ test('slice 12 demo: encrypt existing data, session, log out, idle lock, change 
     expect(await texts(page)).toEqual(['written before the vault']);
 
     // 3. Log out: the lock screen; a wrong passphrase is rejected, the right one unlocks.
+    await page.goto('/#/settings');
     await Promise.all([page.waitForEvent('load'), page.getByTestId('log-out').click()]);
     await booted(page);
     await expect(vaultScreen(page)).toBeVisible();
@@ -110,6 +111,7 @@ test('slice 12 demo: encrypt existing data, session, log out, idle lock, change 
     await page.getByTestId('current-passphrase').fill(PASSPHRASE);
     await page.getByTestId('change-passphrase').click();
     await expect(page.getByTestId('passphrase-message')).toHaveText('Passphrase changed');
+    await page.goto('/#/settings');
     await Promise.all([page.waitForEvent('load'), page.getByTestId('log-out').click()]);
     await booted(page);
     await unlock(page, PASSPHRASE);
@@ -132,6 +134,7 @@ test('slice 12 demo: encrypt existing data, session, log out, idle lock, change 
 test('a forgotten passphrase: Reset node from the lock screen', async ({ page }) => {
     await page.goto('/');
     await page.keyboard.type('secret');
+    await page.goto('/#/settings');
     await Promise.all([page.waitForEvent('load'), page.getByTestId('log-out').click()]);
     await booted(page);
     await page.getByTestId('vault-forgot').click();

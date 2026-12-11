@@ -5,13 +5,14 @@ test('the desktop sidebar can be hidden and shown again', async ({ page }, info)
     await page.goto('/');
 
     const navigation = page.getByRole('navigation', { name: 'Main' });
-    const toggle = page.getByTestId('sidebar-toggle');
+    const hide = page.getByTestId('sidebar-hide');
+    const show = page.getByTestId('sidebar-show');
     await expect(navigation).toBeVisible();
-    await expect(toggle).toHaveAccessibleName('Hide sidebar');
-    await toggle.click();
+    await expect(hide).toHaveAccessibleName('Hide sidebar');
+    await hide.click();
     await expect(navigation).toBeHidden();
-    await expect(toggle).toHaveAccessibleName('Show sidebar');
-    await toggle.click();
+    await expect(show).toHaveAccessibleName('Show sidebar');
+    await show.click();
     await expect(navigation).toBeVisible();
 });
 

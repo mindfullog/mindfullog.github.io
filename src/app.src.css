@@ -74,13 +74,15 @@
 
 @layer components {
     .app-nav { @apply fixed inset-x-0 bottom-0 z-30 border-t bg-surface pb-[env(safe-area-inset-bottom)] desk:inset-y-0 desk:right-auto desk:flex desk:w-56 desk:flex-col desk:gap-4 desk:border-r desk:border-t-0 desk:px-3 desk:py-6; }
-    .sidebar-toggle { @apply fixed left-60 top-4 z-30 hidden rounded-ctl border bg-surface px-3 py-2 text-sm shadow-sm desk:block; }
+    .sidebar-heading { @apply hidden desk:flex desk:items-center desk:justify-between desk:px-3; }
+    .sidebar-nav-toggle { @apply hidden rounded-ctl p-1 text-muted desk:inline-flex; }
+    .sidebar-reveal { @apply fixed left-3 top-4 z-30 hidden rounded-ctl border bg-surface p-2 text-muted shadow-sm; }
     @media (min-width: 900px) {
         :root.sidebar-hidden .app-nav { display: none; }
         :root.sidebar-hidden .app-shell, :root.sidebar-hidden .sidebar-offset { padding-left: 0; }
-        :root.sidebar-hidden .sidebar-toggle { left: 0.75rem; }
+        :root.sidebar-hidden .sidebar-reveal { display: flex; }
     }
-    .app-name { @apply hidden px-3 text-lg font-bold text-ink desk:block; }
+    .app-name { @apply hidden text-lg font-bold text-ink desk:block; }
     .phone-toolbar { @apply fixed inset-x-0 bottom-0 z-40 flex gap-1 border-t bg-surface px-2 py-1; }
     .phone-toolbar button { @apply min-h-11 min-w-0 flex-1 rounded-ctl border text-lg; }
     .app-nav-list { @apply flex justify-around desk:flex-col desk:justify-start desk:gap-1; }

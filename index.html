@@ -15,6 +15,8 @@
 <body>
     <svg class="hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
         <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/></symbol>
+        <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="m14.25 18-6-6 6-6"/></symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" d="M4.5 6.75h15m-15 5.25h15m-15 5.25h15"/></symbol>
         <symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></symbol>
         <symbol id="i-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></symbol>
         <symbol id="i-install" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"/></symbol>
@@ -105,7 +107,10 @@
             <button type="button" data-symbol="indent" aria-label="Indent">&#8677;</button>
         </div>
         <nav class="app-nav" aria-label="Main">
-            <span class="app-name">Mindful Log</span>
+            <div class="sidebar-heading">
+                <span class="app-name">Mindful Log</span>
+                <button type="button" class="sidebar-nav-toggle" data-testid="sidebar-hide" aria-label="Hide sidebar" title="Hide sidebar" @click="toggleSidebar()"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+            </div>
             <ul class="app-nav-list">
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'journal' }" href="#/" :aria-current="screen === 'journal' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-journal"/></svg><span>Journal</span></a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'tasks' }" href="#/tasks" :aria-current="screen === 'tasks' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-tasks"/></svg><span>Tasks</span></a></li>
@@ -116,9 +121,8 @@
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'settings' || screen === 'devices' }" href="#/settings" :aria-current="screen === 'settings' || screen === 'devices' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></a></li>
             </ul>
             <span class="sync-status" data-testid="synced-indicator" x-data="syncedIndicator" x-text="label"></span>
-            <button type="button" class="nav-item" data-testid="log-out" @click="$logOut()"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg><span>Log out</span></button>
         </nav>
-        <button type="button" class="sidebar-toggle" data-testid="sidebar-toggle" :aria-label="sidebarHidden ? 'Show sidebar' : 'Hide sidebar'" :title="sidebarHidden ? 'Show sidebar' : 'Hide sidebar'" @click="toggleSidebar()" x-text="sidebarHidden ? 'Show sidebar' : 'Hide sidebar'"></button>
+        <button type="button" class="sidebar-reveal" data-testid="sidebar-show" aria-label="Show sidebar" title="Show sidebar" @click="toggleSidebar()"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
         <div x-data="journalFeed" x-show="screen === 'journal'">
             <main class="app-main" @page-ready="start()">
                 <div class="day-picker" data-testid="day-picker">
@@ -911,6 +915,7 @@
                     <input type="text" class="rounded-ctl border px-2 py-1" aria-label="Type reset to confirm" data-testid="reset-confirm" x-model="resetWord">
                     <button type="button" class="justify-self-start rounded-ctl border px-3 py-1 text-danger" data-testid="reset-node" :disabled="resetWord !== 'reset'" @click="resetNode()">Reset node</button>
                 </div>
+                <button type="button" class="mt-4 inline-flex items-center gap-1.5 rounded-ctl border px-3 py-1 text-danger" data-testid="log-out" @click="$logOut()"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg><span>Log out</span></button>
             </section>
             <section class="mb-6" aria-labelledby="install-heading" data-testid="install-settings" x-data="phoneSettings">
                 <h2 id="install-heading" class="mb-2 text-lg font-bold">Install app</h2>
