@@ -961,6 +961,22 @@
                 </ul>
             </div>
         </div>
+        <div class="palette-backdrop" x-show="help" x-cloak @click="help = false">
+            <div class="palette" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" tabindex="-1" x-ref="help" data-testid="shortcut-help">
+                <div class="shortcut-help">
+                    <template x-for="group in groups" :key="group.title">
+                        <section :aria-label="group.title">
+                            <h2 class="shortcut-help-title" x-text="group.title"></h2>
+                            <ul class="shortcut-list">
+                                <template x-for="row in group.rows" :key="row.keys">
+                                    <li><span class="shortcut-key" x-text="row.keys"></span><span x-text="row.label"></span></li>
+                                </template>
+                            </ul>
+                        </section>
+                    </template>
+                </div>
+            </div>
+        </div>
     </div>
     <div x-data="palette" @keydown.window="onKey($event)" @open-palette.window="show()" data-vault-gated>
         <button type="button" class="palette-button" aria-label="Search" x-show="showButton" @click="show()">

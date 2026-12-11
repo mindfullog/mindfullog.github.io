@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolve, children, isRoot, tooltipFor, SEQUENCES } from '../src/shortcuts.js';
+import { resolve, children, isRoot, tooltipFor, modLabel, formatKeys, helpGroups, SEQUENCES, EDITOR } from '../src/shortcuts.js';
 
 test('a root key alone is pending and lists its children', () => {
     assert.equal(resolve(['g']).type, 'pending');
@@ -47,4 +47,34 @@ test('tooltipFor names the shortcut for a hash', () => {
 
 test('the registry exposes the groups later tickets read', () => {
     assert.ok(SEQUENCES.g.label);
+});
+
+test('modifier names follow the platform', () => {
+    assert.equal(modLabel('MacIntel'), 'Cmd');
+    assert.equal(modLabel('iPhone'), 'Cmd');
+    assert.equal(modLabel('Win32'), 'Ctrl');
+    assert.equal(modLabel('Linux x86_64'), 'Ctrl');
+});
+
+test('key combos print the platform modifier and arrow glyphs', () => {
+    assert.equal(formatKeys('mod+Shift+Z', 'MacIntel'), 'Cmd+Shift+Z');
+    assert.equal(formatKeys('mod+Enter', 'Win32'), 'Ctrl+Enter');
+    assert.equal(formatKeys('Alt+Up / Alt+Down', 'Win32'), 'Alt+↑ / Alt+↓');
+    assert.equal(formatKeys('Tab / Shift+Tab', 'Win32'), 'Tab / Shift+Tab');
+});
+
+test('help groups hold every registry entry: one group per sequence root, then Editor and Global', () => {
+    const grouped = helpGroups('MacIntel');
+    assert.deepEqual(grouped.map(group => group.title), [...Object.values(SEQUENCES).map(tree => tree.label), 'Editor', 'Global']);
+    assert.equal(grouped[0].rows.length, SEQUENCES.g.children.length);
+    assert.deepEqual(grouped[0].rows[0], { keys: 'g j', label: 'Journal' });
+    assert.deepEqual(grouped.at(-2).rows.map(row => row.keys), EDITOR.map(row => formatKeys(row.keys, 'MacIntel')));
+    assert.ok(grouped.at(-1).rows.some(row => row.keys === 'Cmd+K'));
+    assert.ok(grouped.at(-1).rows.some(row => row.keys === '?'));
+});
+
+test('every sequence row prints its full key path', () => {
+    for (const group of helpGroups('Win32').slice(0, -2)) {
+        assert.ok(group.rows.every(row => row.keys.includes(' ')));
+    }
 });

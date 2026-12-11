@@ -75,3 +75,65 @@ test('g does nothing while typing, with a modifier or with the palette open', as
     await page.keyboard.press('g');
     await expect(overlay(page)).toBeVisible();
 });
+
+const help = page => page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+
+test('? opens the shortcut overlay with every group and closes on ?, Esc and click', async ({ page }) => {
+    test.skip(test.info().project.use.hasTouch, 'physical keyboard only');
+    const problems = [];
+    page.on('pageerror', err => problems.push(err.stack));
+    await page.goto('/');
+    await expect(page.locator('textarea')).toBeFocused();
+    await page.keyboard.type('?');
+    await expect(page.locator('textarea')).toHaveValue('?');
+    await expect(help(page)).toBeHidden();
+
+    await blurEditor(page);
+    await page.keyboard.press('Shift+?');
+    await expect(help(page)).toBeVisible();
+    await expect(help(page)).toBeFocused();
+    for (const group of ['Go', 'Editor', 'Global']) await expect(help(page).getByLabel(group, { exact: true })).toBeVisible();
+    await expect(help(page).getByLabel('Go', { exact: true })).toContainText('Calendar');
+    await expect(help(page).getByLabel('Go', { exact: true }).locator('li')).toHaveCount(8);
+
+    const mod = await page.evaluate(() => (/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'));
+    await expect(help(page).getByLabel('Global', { exact: true })).toContainText(`${mod}+K`);
+    await expect(help(page).getByLabel('Editor', { exact: true })).toContainText(`${mod}+Enter`);
+
+    await page.keyboard.press('g');
+    await expect(overlay(page)).toBeHidden();
+    await page.keyboard.press('c');
+    expect(await hash(page)).not.toBe('#/calendar');
+
+    await page.keyboard.press('Shift+?');
+    await expect(help(page)).toBeHidden();
+    await page.keyboard.press('Shift+?');
+    await expect(help(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(help(page)).toBeHidden();
+    await page.keyboard.press('Shift+?');
+    await expect(help(page)).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(help(page)).toBeHidden();
+
+    await page.keyboard.press('g');
+    await expect(overlay(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(problems).toEqual([]);
+});
+
+test('? does nothing with the palette open or on a touch device', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('textarea')).toBeFocused();
+    await blurEditor(page);
+    if (test.info().project.use.hasTouch) {
+        await page.keyboard.press('Shift+?');
+        await expect(help(page)).toBeHidden();
+        return;
+    }
+    await page.keyboard.press('ControlOrMeta+k');
+    await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
+    await page.keyboard.type('?');
+    await expect(page.getByRole('combobox')).toHaveValue('?');
+    await expect(help(page)).toBeHidden();
+});

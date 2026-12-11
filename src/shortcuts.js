@@ -28,6 +28,7 @@ export const EDITOR = [
 ];
 
 export const GLOBAL = [
+    { keys: '?', label: 'This overlay' },
     { keys: 'mod+K', label: 'Search' },
 ];
 
@@ -67,6 +68,28 @@ export function tooltipFor(label, hash) {
     return label;
 }
 
+// Cmd on Apple platforms, Ctrl elsewhere (same test as the palette key).
+export const modLabel = platform => (/Mac|iPhone|iPad/.test(platform) ? 'Cmd' : 'Ctrl');
+
+export const formatKeys = (keys, platform) => keys
+    .replace(/\bmod\b/g, modLabel(platform))
+    .replace(/\bUp\b/g, '↑')
+    .replace(/\bDown\b/g, '↓');
+
+const leaves = (node, path) => (Array.isArray(node.children)
+    ? node.children.flatMap(child => leaves(child, [...path, child.key]))
+    : [{ keys: path.join(' '), label: node.label }]);
+
+// The `?` overlay's columns: one per sequence root, then Editor and Global.
+export function helpGroups(platform) {
+    const sequences = Object.entries(SEQUENCES).map(([root, tree]) => ({
+        title: tree.label,
+        rows: tree.children.flatMap(child => leaves(child, [root, child.key])),
+    }));
+    const plain = rows => rows.map(row => ({ keys: formatKeys(row.keys, platform), label: row.label }));
+    return [...sequences, { title: 'Editor', rows: plain(EDITOR) }, { title: 'Global', rows: plain(GLOBAL) }];
+}
+
 const TEXT_FIELD = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
 const typing = element => Boolean(element?.matches?.(TEXT_FIELD));
@@ -81,6 +104,7 @@ export function shortcuts() {
     return {
         keys: [],
         timer: null,
+        help: false,
 
         get open() {
             return this.keys.length > 0;
@@ -94,6 +118,15 @@ export function shortcuts() {
             return SEQUENCES[this.keys[0]]?.label ?? '';
         },
 
+        get groups() {
+            return helpGroups(navigator.platform);
+        },
+
+        openHelp() {
+            this.help = true;
+            this.$nextTick(() => this.$refs.help.focus());
+        },
+
         reset() {
             clearTimeout(this.timer);
             this.timer = null;
@@ -101,6 +134,13 @@ export function shortcuts() {
         },
 
         onKey(event) {
+            if (this.help) {
+                if (event.key === '?' || event.key === 'Escape') {
+                    event.preventDefault();
+                    this.help = false;
+                }
+                return;
+            }
             if (event.key === 'Escape') {
                 if (this.open) {
                     event.preventDefault();
@@ -110,6 +150,11 @@ export function shortcuts() {
             }
             if (event.defaultPrevented || event.isComposing || !bareKey(event)) return;
             if (!this.open && (typing(document.activeElement) || blocking())) return;
+            if (event.key === '?' && !this.open) {
+                if (!matchMedia('(pointer: fine)').matches) return;
+                event.preventDefault();
+                return this.openHelp();
+            }
             if (!this.open && !isRoot(event.key)) return;
             event.preventDefault();
             const result = resolve([...this.keys, event.key]);
