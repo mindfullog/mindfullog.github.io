@@ -118,16 +118,16 @@ test('the editor font is at least 16px so iOS does not zoom', async ({ page }) =
     expect(size).toBeGreaterThanOrEqual(16);
 });
 
-test('the shell shows the navigation for this width with Journal, Tasks, Pages, Calendar, Future, Habits and Settings enabled', async ({ page }, testInfo) => {
+test('the shell shows the navigation for this width with Journal, Tasks, Pages, Calendar, Future, Habits, Settings and Help enabled', async ({ page }, testInfo) => {
     const nav = page.getByRole('navigation', { name: 'Main' });
     await expect(nav).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Journal' })).toHaveAttribute('aria-current', 'page');
-    await expect(nav.getByRole('link')).toHaveCount(7);
+    await expect(nav.getByRole('link')).toHaveCount(8);
     await expect(nav.getByRole('link', { name: 'Tasks' })).not.toHaveAttribute('aria-current');
     await expect(nav.getByRole('link', { name: 'Calendar' })).not.toHaveAttribute('aria-current');
     await expect(nav.getByRole('link', { name: 'Future' })).not.toHaveAttribute('aria-current');
     const labels = await nav.locator('li:visible').allInnerTexts();
-    expect(labels).toEqual(['Journal', 'Tasks', 'Pages', 'Calendar', 'Future', 'Habits', 'Settings']);
+    expect(labels).toEqual(['Journal', 'Tasks', 'Pages', 'Calendar', 'Future', 'Habits', 'Settings', 'Help']);
 
     const box = await nav.boundingBox();
     const viewport = page.viewportSize();

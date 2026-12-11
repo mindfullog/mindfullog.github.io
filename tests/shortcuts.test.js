@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { SECTIONS } from '../src/help.js';
 import { resolve, children, isRoot, tooltipFor, modLabel, isApplePlatform, formatKeys, helpGroups, SEQUENCES, EDITOR } from '../src/shortcuts.js';
 
 test('a root key alone is pending and lists its children', () => {
     assert.equal(resolve(['g']).type, 'pending');
-    assert.deepEqual(children(['g']).map(child => child.key), ['j', 'd', 't', 'p', 'c', 'f', 'h', 's']);
+    assert.deepEqual(children(['g']).map(child => child.key), ['j', 'd', 't', 'p', 'c', 'f', 'h', 's', '?']);
     assert.equal(children(['g'])[0].label, 'Journal');
 });
 
@@ -19,7 +20,7 @@ test('Today is an action, not a plain hash', () => {
 });
 
 test('every go leaf resolves', () => {
-    const expected = { j: '#/', t: '#/tasks', p: '#/pages', c: '#/calendar', f: '#/future', h: '#/habits', s: '#/settings' };
+    const expected = { j: '#/', t: '#/tasks', p: '#/pages', c: '#/calendar', f: '#/future', h: '#/habits', s: '#/settings', '?': '#/help' };
     for (const [key, hash] of Object.entries(expected)) assert.equal(resolve(['g', key]).hash, hash);
 });
 
@@ -85,7 +86,7 @@ test('help groups hold every registry entry: one group per sequence root, then E
     const grouped = helpGroups('MacIntel');
     assert.deepEqual(grouped.map(group => group.title), [...Object.values(SEQUENCES).map(tree => tree.label), 'Editor', 'Global']);
     assert.equal(grouped[0].rows.length, SEQUENCES.g.children.length);
-    assert.deepEqual(grouped[0].rows[0], { keys: 'g j', label: 'Journal' });
+    assert.deepEqual(grouped[0].rows[0], { keys: 'g j', label: 'Journal', help: 'getting-started' });
     assert.deepEqual(grouped.at(-2).rows.map(row => row.keys), EDITOR.map(row => formatKeys(row.keys, 'MacIntel')));
     assert.ok(grouped.at(-1).rows.some(row => row.keys === 'Cmd+K'));
     assert.ok(grouped.at(-1).rows.some(row => row.keys === '?'));
@@ -102,4 +103,16 @@ test('isApplePlatform tells Apple platforms from the rest', () => {
     assert.equal(isApplePlatform('iPhone'), true);
     assert.equal(isApplePlatform('Win32'), false);
     assert.equal(isApplePlatform('Linux x86_64'), false);
+});
+
+test('every shortcut row names a Help section that exists', () => {
+    const ids = SECTIONS.map(section => section.id);
+    for (const row of helpGroups('Win32').flatMap(group => group.rows)) {
+        assert.ok(ids.includes(row.help), `${row.keys} -> ${row.help}`);
+    }
+});
+
+test('g ? goes to Help', () => {
+    assert.equal(resolve(['g', '?']).hash, '#/help');
+    assert.equal(tooltipFor('Help', '#/help'), 'Help (g ?)');
 });

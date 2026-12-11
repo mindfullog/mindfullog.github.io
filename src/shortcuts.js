@@ -4,33 +4,34 @@
 // Window event that opens today's Journal and appends a block holding `detail.text`, caret at its end.
 export const NEW_ENTRY = 'new-entry';
 
-// A child is a leaf ({ hash } or { action }) or a branch ({ children }).
+// A child is a leaf ({ hash } or { action }) or a branch ({ children }). `help` is the Help section that explains a leaf.
 export const SEQUENCES = {
     g: {
         label: 'Go',
         children: [
-            { key: 'j', label: 'Journal', hash: '#/' },
-            { key: 'd', label: 'Today', action: 'go-today' },
-            { key: 't', label: 'Tasks', hash: '#/tasks' },
-            { key: 'p', label: 'Pages', hash: '#/pages' },
-            { key: 'c', label: 'Calendar', hash: '#/calendar' },
-            { key: 'f', label: 'Future', hash: '#/future' },
-            { key: 'h', label: 'Habits', hash: '#/habits' },
-            { key: 's', label: 'Settings', hash: '#/settings' },
+            { key: 'j', label: 'Journal', hash: '#/', help: 'getting-started' },
+            { key: 'd', label: 'Today', action: 'go-today', help: 'getting-started' },
+            { key: 't', label: 'Tasks', hash: '#/tasks', help: 'tasks' },
+            { key: 'p', label: 'Pages', hash: '#/pages', help: 'pages' },
+            { key: 'c', label: 'Calendar', hash: '#/calendar', help: 'future-calendar-habits' },
+            { key: 'f', label: 'Future', hash: '#/future', help: 'future-calendar-habits' },
+            { key: 'h', label: 'Habits', hash: '#/habits', help: 'future-calendar-habits' },
+            { key: 's', label: 'Settings', hash: '#/settings', help: 'sync' },
+            { key: '?', label: 'Help', hash: '#/help', help: 'shortcuts' },
         ],
     },
     n: {
         label: 'New',
         children: [
-            { key: 't', label: 'Task', action: NEW_ENTRY, text: '. ' },
-            { key: 'p', label: 'Priority task', action: NEW_ENTRY, text: '* . ' },
-            { key: 'e', label: 'Event', action: NEW_ENTRY, text: 'o ' },
-            { key: 'n', label: 'Note', action: NEW_ENTRY, text: '- ' },
-            { key: 'i', label: 'Idea', action: NEW_ENTRY, text: '! ' },
-            { key: 'h', label: 'Habit entry', action: NEW_ENTRY, text: '= ' },
-            { key: 's', label: 'Scheduled', action: NEW_ENTRY, text: '< ' },
-            { key: 'f', label: 'Focus timer', action: NEW_ENTRY, text: '/pomo ' },
-            { key: 'm', label: 'Meditation timer', action: NEW_ENTRY, text: '/med ' },
+            { key: 't', label: 'Task', action: NEW_ENTRY, text: '. ', help: 'signifiers' },
+            { key: 'p', label: 'Priority task', action: NEW_ENTRY, text: '* . ', help: 'signifiers' },
+            { key: 'e', label: 'Event', action: NEW_ENTRY, text: 'o ', help: 'signifiers' },
+            { key: 'n', label: 'Note', action: NEW_ENTRY, text: '- ', help: 'signifiers' },
+            { key: 'i', label: 'Idea', action: NEW_ENTRY, text: '! ', help: 'signifiers' },
+            { key: 'h', label: 'Habit entry', action: NEW_ENTRY, text: '= ', help: 'future-calendar-habits' },
+            { key: 's', label: 'Scheduled', action: NEW_ENTRY, text: '< ', help: 'dates' },
+            { key: 'f', label: 'Focus timer', action: NEW_ENTRY, text: '/pomo ', help: 'timers' },
+            { key: 'm', label: 'Meditation timer', action: NEW_ENTRY, text: '/med ', help: 'timers' },
         ],
     },
 };
@@ -95,14 +96,14 @@ export const formatKeys = (keys, platform) => keys
 
 const leaves = (node, path) => (Array.isArray(node.children)
     ? node.children.flatMap(child => leaves(child, [...path, child.key]))
-    : [{ keys: path.join(' '), label: node.label }]);
+    : [{ keys: path.join(' '), label: node.label, help: node.help }]);
 
 export function helpGroups(platform) {
     const sequences = Object.entries(SEQUENCES).map(([root, tree]) => ({
         title: tree.label,
         rows: tree.children.flatMap(child => leaves(child, [root, child.key])),
     }));
-    const plain = rows => rows.map(row => ({ keys: formatKeys(row.keys, platform), label: row.label }));
+    const plain = rows => rows.map(row => ({ keys: formatKeys(row.keys, platform), label: row.label, help: 'shortcuts' }));
     return [...sequences, { title: 'Editor', rows: plain(EDITOR) }, { title: 'Global', rows: plain(GLOBAL) }];
 }
 
@@ -145,6 +146,12 @@ export function shortcuts() {
             this.$nextTick(() => this.$refs.help.focus());
         },
 
+        // A row links to its Help section; focus stays on the page Help opens rather than going back to the opener.
+        followHelp() {
+            this.helpOpener = null;
+            this.closeHelp();
+        },
+
         closeHelp() {
             this.help = false;
             this.helpOpener?.focus?.();
@@ -160,8 +167,12 @@ export function shortcuts() {
         onKey(event) {
             if (this.help) {
                 if (event.key === 'Tab') {
+                    // Focus cycles through the row links and stays inside the overlay.
                     event.preventDefault();
-                    this.$refs.help.focus();
+                    const links = [...this.$refs.help.querySelectorAll('a')];
+                    const at = links.indexOf(document.activeElement);
+                    const next = at === -1 ? (event.shiftKey ? links.length - 1 : 0) : (at + (event.shiftKey ? -1 : 1) + links.length) % links.length;
+                    links[next]?.focus();
                 } else if (event.key === '?' || event.key === 'Escape') {
                     event.preventDefault();
                     this.closeHelp();

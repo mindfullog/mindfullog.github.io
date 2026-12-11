@@ -26,6 +26,7 @@
         <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></symbol>
         <symbol id="i-future" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></symbol>
         <symbol id="i-habits" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></symbol>
+        <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z"/></symbol>
         <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 6.75h15m-15 5.25h15m-15 5.25h15M8.25 6.75a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0Zm10.5 5.25a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0Zm-7.5 5.25a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0Z"/></symbol>
         <symbol id="i-today" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H18v-.008Zm0 2.25h.008v.008H18V15Z"/></symbol>
     </svg>
@@ -119,6 +120,7 @@
                 <li><a class="nav-item" :class="{ 'nav-item-current': future }" href="#/future" :title="$shortcutTitle('Future', '#/future')" :aria-current="future ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-future"/></svg><span>Future</span></a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'habits' }" href="#/habits" :title="$shortcutTitle('Habits', '#/habits')" :aria-current="screen === 'habits' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-habits"/></svg><span>Habits</span></a></li>
                 <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'settings' || screen === 'devices' }" href="#/settings" :title="$shortcutTitle('Settings', '#/settings')" :aria-current="screen === 'settings' || screen === 'devices' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></a></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'help' }" href="#/help" :title="$shortcutTitle('Help', '#/help')" :aria-current="screen === 'help' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span>Help</span></a></li>
             </ul>
             <span class="sync-status" data-testid="synced-indicator" x-data="syncedIndicator" x-text="label"></span>
         </nav>
@@ -950,6 +952,129 @@
                 </template>
             </section>
         </main>
+        <main class="app-main help-screen" x-data="helpScreen" x-show="screen === 'help'" data-testid="help-screen">
+            <h1 class="mb-4 text-2xl font-bold">Help</h1>
+            <nav class="help-toc" aria-label="Help contents" data-testid="help-toc">
+                <ul>
+                    <template x-for="section in sections" :key="section.id">
+                        <li><a :href="'#/help/' + section.id" :aria-current="current === section.id ? 'true' : null" @click="jump(section.id)" x-text="section.title"></a></li>
+                    </template>
+                </ul>
+            </nav>
+            <div class="help-body">
+                <section id="help-getting-started" class="help-section">
+                    <h2 id="help-h-getting-started">Getting started</h2>
+                    <p>Mindful Log is a bullet journal and second brain that lives in your browser. Everything you write is a <b>block</b>: one line on a <b>page</b>. Today's Journal page is where you capture; a line with no signifier is a note.</p>
+                    <p>Each device is a <b>node</b> with its own <b>local passphrase</b> (at least 12 characters). It unlocks the data on that device only and is never synced. Forgetting it means <b>Reset node</b>, which deletes the data on this device; pair again to get it back.</p>
+                    <p>The first node chooses <b>Create account</b>. To add another device, open Settings → Add device on a device you already use. It shows a <b>pairing code</b> like <code>7K3M-Q9TD-2WXA-H4PB</code>, valid for 5 minutes and used once. On the new device choose <b>Pair with existing device</b> and type the code.</p>
+                    <p>A session lasts until you log out or the idle timeout passes (Settings, default 7 days).</p>
+                    <div class="help-example"><code>buy milk</code><div class="help-row"><span class="help-glyph" data-glyph="–"></span><div class="help-view">buy milk</div></div></div>
+                </section>
+                <section id="help-signifiers" class="help-section">
+                    <h2 id="help-h-signifiers">Signifiers</h2>
+                    <p>The <b>signifier</b> is the symbol at the start of a block that says what it is. It counts only as the first character, followed by a space. When the block loses focus the symbol is drawn as a glyph. Each one also has a <code>/</code> alias, offered as you type <code>/</code>.</p>
+                    <div class="help-table"><table>
+                        <thead><tr><th>Type</th><th>Alias</th><th>Shown</th><th>Meaning</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>-</code></td><td><code>/note</code></td><td>–</td><td>Note. A leading <code>- </code> forces a note, so <code>- o well</code> is a note.</td></tr>
+                            <tr><td><code>.</code></td><td><code>/task</code></td><td>•</td><td>Open task</td></tr>
+                            <tr><td><code>x</code></td><td><code>/done</code></td><td>×</td><td>Done task</td></tr>
+                            <tr><td><code>&gt;</code></td><td><code>/migrate</code></td><td>›</td><td>Migrated to today</td></tr>
+                            <tr><td><code>&lt;</code></td><td><code>/schedule</code></td><td>‹</td><td>Scheduled for a later date (a date is required)</td></tr>
+                            <tr><td><code>~</code></td><td><code>/cancel</code></td><td><s>•</s></td><td>Cancelled, struck through</td></tr>
+                            <tr><td><code>o</code></td><td><code>/event</code></td><td>○</td><td>Event, on its date or on the page's day</td></tr>
+                            <tr><td><code>!</code></td><td><code>/idea</code></td><td>!</td><td>Idea</td></tr>
+                            <tr><td><code>=</code></td><td><code>/habit</code></td><td>=</td><td>Habit entry</td></tr>
+                            <tr><td><code>*</code></td><td><code>/priority</code></td><td>★</td><td>Priority, written before the signifier</td></tr>
+                        </tbody>
+                    </table></div>
+                    <div class="help-example"><code>. call the bank</code><div class="help-row"><span class="help-glyph" data-glyph="•"></span><div class="help-view">call the bank</div></div></div>
+                    <div class="help-example"><code>* . file tax return</code><div class="help-row"><span class="help-glyph" data-glyph="★•"></span><div class="help-view">file tax return</div></div></div>
+                    <div class="help-example"><code>o 14:00 dentist</code><div class="help-row"><span class="help-glyph" data-glyph="○"></span><div class="help-view">14:00 dentist</div></div></div>
+                </section>
+                <section id="help-slash-commands" class="help-section">
+                    <h2 id="help-h-slash-commands">Slash commands</h2>
+                    <p>Type <code>/</code> at the start of a block or after a space. A popup lists the matches; ↑/↓ select, Enter or Tab accepts, Esc closes.</p>
+                    <ul>
+                        <li><code>/task</code>, <code>/done</code>, <code>/note</code>, <code>/migrate</code>, <code>/schedule</code>, <code>/cancel</code>, <code>/event</code>, <code>/idea</code>: set the signifier. <code>/priority</code> adds or removes the ★.</li>
+                        <li><code>/habit</code>: starts a habit entry <code>= </code> and suggests habit names.</li>
+                        <li><code>/pomo [minutes] [intention]</code> and <code>/med [minutes]</code>: turn the block into a timer (see Timers).</li>
+                        <li><code>/date</code>: opens the date picker for the block; a note becomes a task. <code>/future</code>: makes it a <code>&lt;</code> block and asks for a month, for the Future Log.</li>
+                        <li><code>/move</code>: moves the block and its children to the end of another page.</li>
+                    </ul>
+                    <p>These run from the Cmd-K palette instead: <code>/goal text</code> adds a goal to this month's page, <code>/review week</code> or <code>/review month</code> opens a review, <code>/audit</code> opens the link audit.</p>
+                    <div class="help-example"><code>book flights /task</code><div class="help-row"><span class="help-glyph" data-glyph="•"></span><div class="help-view">book flights</div></div></div>
+                    <div class="help-example"><code>/pomo 25 write report</code><span class="help-render-note">A 25-minute focus timer with its controls</span></div>
+                </section>
+                <section id="help-dates" class="help-section">
+                    <h2 id="help-h-dates">Dates and recurrence</h2>
+                    <p>A date counts only right after the signifier (or after <code>every …</code>). It is shown as a <b>date chip</b>; click the chip to correct or remove the date. Phrases such as <code>tomorrow</code>, <code>fri</code> and <code>next week</code> work, as do <code>2027-03-14</code>, <code>2027 Mar 14</code>, a month (<code>2027-03</code>, <code>2027 Mar</code>), a year (<code>2027</code>), and <code>+3d</code> or <code>+2w</code>.</p>
+                    <p>A time <code>HH:MM</code> follows the date, or comes straight after <code>o</code>. A dated block stays where you typed it and also shows under "Scheduled here" on that day's page, on the Calendar, on the Tasks screen and, for later months, in the Future Log.</p>
+                    <p><b>Scheduling</b>: <code>&lt;</code> needs a date; the chip opens so you can pick one.</p>
+                    <p><b>Recurrence</b>: <code>every</code> followed by <code>Nd</code>, <code>Nw</code>, <code>month DD</code> or <code>year MM-DD</code>. Completing a recurring task creates the next occurrence below it. Recurring events are only drawn on the Calendar. A <b>routine</b> is <code>o every day HH:MM</code>; it shows as a checklist in today's header.</p>
+                    <div class="help-example"><code>. 2027 Mar 14 renew passport</code><div class="help-row"><span class="help-glyph" data-glyph="•"></span><div class="help-view"><span class="help-chip">14/03/2027</span>renew passport</div></div></div>
+                    <div class="help-example"><code>. every 2w weekly review</code><div class="help-row"><span class="help-glyph" data-glyph="•"></span><div class="help-view">every 2w weekly review</div></div></div>
+                    <div class="help-example"><code>o every day 07:00 walk</code><span class="help-render-note">A routine: ticked off in today's header</span></div>
+                </section>
+                <section id="help-tasks" class="help-section">
+                    <h2 id="help-h-tasks">Tasks</h2>
+                    <p>The Tasks screen lists every open task (<code>.</code>) from every page, grouped as overdue, today, upcoming and undated. Edit a task in place there.</p>
+                    <p><code>@context</code> and <code>+project</code> in a block are <b>markers</b>. Click one, or open <code>#/tasks/@home</code>, to filter Tasks by it.</p>
+                    <p>Cmd-Enter (Ctrl-Enter) toggles <code>.</code> and <code>x</code>. You can complete a parent that still has open sub-tasks; a toast offers "Complete them too" or Undo.</p>
+                    <div class="help-example"><code>. fix bike @home +garage</code><div class="help-row"><span class="help-glyph" data-glyph="•"></span><div class="help-view">fix bike <a class="help-marker">@home</a> <a class="help-marker">+garage</a></div></div></div>
+                </section>
+                <section id="help-pages" class="help-section">
+                    <h2 id="help-h-pages">Pages and links</h2>
+                    <p>A page is created the first time you link to it or write on it. Pages are journal days, months, Future Logs and <b>named pages</b>, which hold notes and collections.</p>
+                    <p>A <code>/</code> in a title makes a <b>namespace</b>: <code>reading/books</code> lives under <code>reading</code>, and the <code>reading</code> page lists its children.</p>
+                    <p><code>[[page]]</code> links a page; typing <code>[[</code> suggests titles. <code>#tag</code> is the same link written short (<code>#[[two words]]</code> for spaces). A page shows "Linked references", the blocks elsewhere that link to it, and "Scheduled here", the blocks dated for it.</p>
+                    <p>Cmd-K opens the palette to search page titles and block text, or create a page.</p>
+                    <div class="help-example"><code>- finished [[reading/books]] #fiction</code><div class="help-row"><span class="help-glyph" data-glyph="–"></span><div class="help-view">finished <a>reading/books</a> <a>#fiction</a></div></div></div>
+                </section>
+                <section id="help-future-calendar-habits" class="help-section">
+                    <h2 id="help-h-future-calendar-habits">Future Log, Calendar, Habits</h2>
+                    <p><b>Future Log</b>: one year with a section per month and one for "this year, no month". Write on it directly, and blocks scheduled with <code>&lt;</code> from other pages show here.</p>
+                    <p><b>Calendar</b>: day, week and month views of events, dated tasks, recurring blocks and routines. Edit an event from the Calendar.</p>
+                    <p><b>Habits</b>: a habit is a page <code>habits/&lt;name&gt;</code> (no spaces) whose first block holds <code>type:: boolean</code> or <code>quantified</code>, <code>params::</code> and <code>goal::</code>. Log it with a habit entry <code>= &lt;habit&gt; [value]</code>; values for several params are joined with <code>x</code>. The Habits screen charts each habit by day, week or month with streaks, and today's header offers chips for boolean habits not yet done.</p>
+                    <div class="help-example"><code>= water 250</code><div class="help-row"><span class="help-glyph" data-glyph="="></span><div class="help-view">water 250</div></div></div>
+                    <div class="help-example"><code>= workout 60x10</code><div class="help-row"><span class="help-glyph" data-glyph="="></span><div class="help-view">workout 60x10</div></div></div>
+                </section>
+                <section id="help-timers" class="help-section">
+                    <h2 id="help-h-timers">Timers</h2>
+                    <p><code>/pomo [minutes] [intention]</code> starts a pomodoro and <code>/med [minutes]</code> a meditation, inline in the block. The countdown has pause, resume and stop, plus a full screen button that keeps the screen awake. You can keep writing while it runs, and any device can control it.</p>
+                    <p>A pomodoro cycles focus and break, with a long break every 4th cycle. At the end of focus it asks you to confirm the intention, then adds <code>Pomodoro: &lt;intention&gt;</code> and <code>= pomodoro 1</code>. A finished meditation becomes <code>Meditation</code> with <code>= meditate &lt;minutes&gt;</code>. Durations are in Settings. One of each kind runs at a time.</p>
+                    <div class="help-example"><code>/med 10</code><span class="help-render-note">After 10 minutes: Meditation, then = meditate 10</span></div>
+                </section>
+                <section id="help-migration" class="help-section">
+                    <h2 id="help-h-migration">Migration and review</h2>
+                    <p><b>Open from earlier</b>, at the top of today's page, lists open tasks from earlier days. Migrate (<code>&gt;</code>) copies a task with its open sub-tasks to today; you can also schedule or cancel it, or Migrate all. Untyped blocks from the last 7 days are listed too, to make a task or keep as a note.</p>
+                    <p>On the first visit of a new month, the month page offers last month's open goals the same way. Add a goal with <code>/goal text</code> in the palette.</p>
+                    <p><code>/review week</code> or <code>/review month</code> (palette) shows tasks done, journal days, habits and streaks, top tags, contexts and projects, pages created and blocks migrated. <code>/audit</code> lists orphan pages, links to empty pages and pages sharing tags that don't link each other.</p>
+                    <div class="help-example"><code>&gt; call the bank</code><div class="help-row"><span class="help-glyph" data-glyph="›"></span><div class="help-view">call the bank</div></div></div>
+                </section>
+                <section id="help-sync" class="help-section">
+                    <h2 id="help-h-sync">Sync, devices and export</h2>
+                    <p>Nodes sync directly with each other, only while two of them are open at the same time. Everything works offline. The <b>Last synced</b> indicator shows when this device last synced.</p>
+                    <p><b>Devices</b> (Settings) lists every device. <b>Rotate key</b> makes a new account key and gives it to devices online now; others must pair again. <b>Remove device</b> revokes it, rotates the key and asks it to wipe itself. Remote wipe is best effort: it only works if the removed device opens Mindful Log while one of your other devices is online.</p>
+                    <p><b>Export</b> (Settings → Data) downloads a zip of markdown outlines, one file per page. <b>Import</b> loads one: on a new device it creates the account, on an existing one it merges. An import with any error writes nothing.</p>
+                    <p>To keep exports in git, run <code>mindfullog-commit &lt;export.zip&gt; [--repo &lt;path&gt;] [--no-push]</code>. It mirrors the zip into <code>data/</code> of your data repo, commits and pushes.</p>
+                </section>
+                <section id="help-shortcuts" class="help-section" data-testid="help-shortcuts">
+                    <h2 id="help-h-shortcuts">Keyboard shortcuts</h2>
+                    <p>Outside a text field, press <code>g</code> then a key to go to a screen, or <code>n</code> then a key to start a new entry on today's page. A sequence cancels after 4 seconds or on Esc. Press <code>?</code> for the overlay.</p>
+                    <template x-for="group in groups" :key="group.title">
+                        <div class="mb-4">
+                            <h3 class="shortcut-help-title" x-text="group.title"></h3>
+                            <ul class="shortcut-list help-shortcut-list">
+                                <template x-for="row in group.rows" :key="row.keys">
+                                    <li><span class="shortcut-key" x-text="row.keys"></span><span x-text="row.label"></span></li>
+                                </template>
+                            </ul>
+                        </div>
+                    </template>
+                </section>
+            </div>
+        </main>
     </div>
     <div x-data="shortcuts" @keydown.window="onKey($event)" data-shortcut-overlay data-vault-gated>
         <div class="palette-backdrop" :style="open ? '' : 'display: none'" x-cloak @click.self="reset()">
@@ -969,7 +1094,7 @@
                             <h2 class="shortcut-help-title" x-text="group.title"></h2>
                             <ul class="shortcut-list">
                                 <template x-for="row in group.rows" :key="row.keys">
-                                    <li><span class="shortcut-key" x-text="row.keys"></span><span x-text="row.label"></span></li>
+                                    <li><a class="shortcut-link" :href="'#/help/' + row.help" @click="followHelp()"><span class="shortcut-key" x-text="row.keys"></span><span x-text="row.label"></span></a></li>
                                 </template>
                             </ul>
                         </section>

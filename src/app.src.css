@@ -86,7 +86,8 @@
     .phone-toolbar { @apply fixed inset-x-0 bottom-0 z-40 flex gap-1 border-t bg-surface px-2 py-1; }
     .phone-toolbar button { @apply min-h-11 min-w-0 flex-1 rounded-ctl border text-lg; }
     .app-nav-list { @apply flex justify-around desk:flex-col desk:justify-start desk:gap-1; }
-    .nav-item { @apply flex flex-col items-center gap-0.5 rounded-ctl px-2 py-1 text-center text-xs desk:flex-row desk:gap-2 desk:px-3 desk:text-left desk:text-base; }
+    .app-nav-list > li { @apply min-w-0 flex-1 desk:flex-none; }
+    .nav-item { @apply flex flex-col items-center gap-0.5 rounded-ctl px-0.5 py-1 text-center text-[11px] desk:flex-row desk:gap-2 desk:px-3 desk:text-left desk:text-base; }
     .icon { @apply h-5 w-5 shrink-0; }
     button.nav-item { @apply flex-row justify-center gap-2 desk:justify-start; }
     button:has(> .icon), label:has(> .icon) { @apply inline-flex items-center gap-1.5; }
@@ -166,6 +167,32 @@
     .shortcut-help { @apply grid max-h-[80vh] grid-cols-2 gap-4 overflow-y-auto p-3; }
     .shortcut-help .shortcut-list { @apply grid-cols-1 p-0; }
     .shortcut-help-title { @apply mb-1 text-sm font-semibold text-muted; }
+    .shortcut-link { @apply flex w-full gap-2 rounded-ctl hover:bg-surface2 focus-visible:bg-surface2; }
+    .help-screen { @apply desk:grid desk:max-w-4xl desk:grid-cols-[12rem_minmax(0,1fr)] desk:gap-x-8; }
+    .help-screen > h1 { @apply desk:col-span-2; }
+    .help-toc { @apply sticky top-0 z-10 -mx-4 mb-4 overflow-x-auto border-b bg-surface px-4 py-2 desk:top-6 desk:mx-0 desk:self-start desk:border-b-0 desk:p-0; }
+    .help-toc ul { @apply flex gap-3 whitespace-nowrap text-sm desk:flex-col desk:gap-1 desk:whitespace-normal; }
+    .help-toc a { @apply text-muted hover:text-ink; }
+    .help-toc a[aria-current] { @apply font-semibold text-accent; }
+    .help-body { @apply min-w-0; }
+    .help-section { @apply mb-10 scroll-mt-16 desk:scroll-mt-6; }
+    .help-section h2 { @apply mb-3 text-xl font-bold; }
+    .help-section p, .help-section ul { @apply mb-3; }
+    .help-section ul { @apply list-disc pl-6; }
+    .help-section code { @apply rounded bg-surface2 px-1 font-mono text-sm; }
+    .help-table { @apply mb-3 overflow-x-auto; }
+    .help-table table { @apply w-full text-left text-sm; }
+    .help-table th, .help-table td { @apply border-b px-2 py-1 align-top; }
+    .help-example { @apply mb-2 grid grid-cols-1 items-center gap-2 rounded-ctl border p-2 sm:grid-cols-2; }
+    .help-example > code { @apply justify-self-start; }
+    .help-row { @apply flex items-start gap-2; }
+    .help-glyph { @apply block min-w-[1rem] select-none whitespace-nowrap py-1 text-center text-base leading-6; }
+    .help-glyph::before { content: attr(data-glyph); }
+    .help-view { @apply py-1 leading-6; }
+    .help-view a { @apply text-accent underline; }
+    .help-view a.help-marker { @apply rounded bg-accent-soft px-1 text-sm no-underline; }
+    .help-chip { @apply mr-1 rounded bg-surface2 px-1 text-sm tabular-nums text-muted; }
+    .help-render-note { @apply text-sm text-muted; }
     .shortcut-key { @apply mr-2 inline-block min-w-[1.5rem] rounded-ctl border px-1 text-center font-mono text-xs; }
     .palette-detail { @apply shrink-0 text-xs text-muted; }
     .scale-button { @apply rounded-ctl border px-3 py-1 text-sm; }

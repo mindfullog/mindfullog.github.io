@@ -92,3 +92,17 @@ test('"#/future" opens the Future Log page of this year, "#/future/YYYY" of that
 test('"#/devices" is the Devices screen', () => {
     assert.deepEqual(parseRoute('#/devices'), { screen: 'devices', day: null });
 });
+
+test('"#/help" is Help at the top', () => {
+    assert.deepEqual(parseRoute('#/help'), { screen: 'help', day: null, section: null });
+});
+
+test('"#/help/<section>" is Help at that section', () => {
+    assert.deepEqual(parseRoute('#/help/timers'), { screen: 'help', day: null, section: 'timers' });
+    assert.deepEqual(parseRoute('#/help/getting-started'), { screen: 'help', day: null, section: 'getting-started' });
+});
+
+test('an unknown Help section opens Help at the top', () => {
+    assert.deepEqual(parseRoute('#/help/nope'), { screen: 'help', day: null, section: null });
+    assert.deepEqual(parseRoute('#/help/timers/x'), { screen: 'journal', day: null });
+});
