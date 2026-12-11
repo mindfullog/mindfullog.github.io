@@ -9,6 +9,7 @@ test('the desktop sidebar can be hidden and shown again', async ({ page }, info)
     const show = page.getByTestId('sidebar-show');
     await expect(navigation).toBeVisible();
     await expect(hide).toHaveAccessibleName('Hide sidebar');
+    await expect(show).toBeHidden();
     await hide.click();
     await expect(navigation).toBeHidden();
     await expect(show).toHaveAccessibleName('Show sidebar');

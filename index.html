@@ -122,7 +122,7 @@
             </ul>
             <span class="sync-status" data-testid="synced-indicator" x-data="syncedIndicator" x-text="label"></span>
         </nav>
-        <button type="button" class="sidebar-reveal" data-testid="sidebar-show" aria-label="Show sidebar" title="Show sidebar" @click="toggleSidebar()"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+        <button type="button" class="sidebar-reveal" data-testid="sidebar-show" aria-label="Show sidebar" title="Show sidebar" x-show="sidebarHidden" x-cloak @click="toggleSidebar()"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
         <div x-data="journalFeed" x-show="screen === 'journal'">
             <main class="app-main" @page-ready="start()">
                 <div class="day-picker" data-testid="day-picker">
