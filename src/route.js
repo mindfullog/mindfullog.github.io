@@ -3,6 +3,7 @@ import { pageKind, journalTitle } from './records.js';
 // The screen is kept in the URL hash, so Back and Forward work and a reload opens the same screen.
 export function parseRoute(hash) {
     if (hash === '#/tasks') return { screen: 'tasks', day: null };
+    if (hash === '#/pages') return { screen: 'pages', day: null };
     const marker = filterOf(hash);
     if (marker) return { screen: 'tasks', day: null, marker };
     if (hash === '#/calendar') return { screen: 'calendar', day: null };

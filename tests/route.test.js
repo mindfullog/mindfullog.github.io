@@ -12,6 +12,10 @@ test('"#/tasks" is the Tasks screen', () => {
     assert.deepEqual(parseRoute('#/tasks'), { screen: 'tasks', day: null });
 });
 
+test('"#/pages" is the Pages screen', () => {
+    assert.deepEqual(parseRoute('#/pages'), { screen: 'pages', day: null });
+});
+
 test('"#/calendar" is the Calendar screen', () => {
     assert.deepEqual(parseRoute('#/calendar'), { screen: 'calendar', day: null });
 });
