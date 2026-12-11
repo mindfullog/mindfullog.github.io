@@ -1,7 +1,7 @@
 # 06 — E2E demo
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,8 +13,8 @@ A Playwright spec `e2e/slice-21.spec.js` that runs demo steps 1–8. Steps 1–3
 
 ## Acceptance criteria
 
-- [ ] Demo steps 1–8 pass in `npm run e2e`.
-- [ ] The whole e2e suite passes.
+- [x] Demo steps 1–8 pass in `npm run e2e`.
+- [x] The whole e2e suite passes.
 
 ## Blocked by
 

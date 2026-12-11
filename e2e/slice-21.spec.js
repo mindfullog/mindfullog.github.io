@@ -146,7 +146,7 @@ test('sidebar items show their go sequence as the tooltip', async ({ page }) => 
     }
 });
 
-const field = page => page.locator('textarea');
+const field = page => page.locator('textarea.block-text');
 const todayDay = page => page.getByTestId('day').first();
 
 test('n t adds a task block at the end of today from another screen', async ({ page }) => {
