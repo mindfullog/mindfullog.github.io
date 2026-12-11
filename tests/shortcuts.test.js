@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolve, children, isRoot, tooltipFor, modLabel, formatKeys, helpGroups, SEQUENCES, EDITOR } from '../src/shortcuts.js';
+import { resolve, children, isRoot, tooltipFor, modLabel, isApplePlatform, formatKeys, helpGroups, SEQUENCES, EDITOR } from '../src/shortcuts.js';
 
 test('a root key alone is pending and lists its children', () => {
     assert.equal(resolve(['g']).type, 'pending');
@@ -95,4 +95,11 @@ test('every sequence row prints its full key path', () => {
     for (const group of helpGroups('Win32').slice(0, -2)) {
         assert.ok(group.rows.every(row => row.keys.includes(' ')));
     }
+});
+
+test('isApplePlatform tells Apple platforms from the rest', () => {
+    assert.equal(isApplePlatform('MacIntel'), true);
+    assert.equal(isApplePlatform('iPhone'), true);
+    assert.equal(isApplePlatform('Win32'), false);
+    assert.equal(isApplePlatform('Linux x86_64'), false);
 });

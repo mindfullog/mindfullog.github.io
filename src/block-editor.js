@@ -34,7 +34,7 @@ export function blockEditor() {
     let writer;
     let handle;
     let wantedCaret = 'end';
-    let completeOnReady = false;
+    let completeOnReady = null;
     // Where the trigger was when Escape closed the popup: it stays closed until that trigger is gone.
     let dismissed = null;
 
@@ -256,13 +256,13 @@ export function blockEditor() {
         // Runs when an entry's textarea is inserted, in the same render pass, so keystrokes right after Enter are not lost.
         editorReady(textarea) {
             focusEditor(textarea, wantedCaret);
-            if (completeOnReady) {
-                completeOnReady = false;
+            if (completeOnReady !== null && textarea.closest('[data-key]')?.dataset.key === completeOnReady) {
+                completeOnReady = null;
                 this.syncCompletion(textarea);
             }
         },
 
-        // Puts `text` in the block as typed text: saved and undoable like any edit, caret at the end, completion open as if typed.
+        // Saved and undoable like any edit, with the completion open as if the text had been typed.
         prefill(key, text) {
             this.entry(key).text = text;
             this.flush(key, { force: true });
@@ -274,7 +274,7 @@ export function blockEditor() {
                 autosize(textarea);
                 this.syncCompletion(textarea);
             } else {
-                completeOnReady = true;
+                completeOnReady = key;
             }
         },
 

@@ -2,10 +2,9 @@
 // the `?` help overlay and the sidebar tooltips, so a key is written down once.
 
 // Window event that opens today's Journal and appends a block holding `detail.text`, caret at its end.
-// Any sequence leaf with a `text` can use it, so a new key is one registry line.
 export const NEW_ENTRY = 'new-entry';
 
-// Sequences started by a bare root key. A child is a leaf ({ hash } or { action }) or a branch ({ children }).
+// A child is a leaf ({ hash } or { action }) or a branch ({ children }).
 export const SEQUENCES = {
     g: {
         label: 'Go',
@@ -36,7 +35,7 @@ export const SEQUENCES = {
     },
 };
 
-// Keys that act on their own, listed for the help overlay. `mod` is Cmd on macOS, Ctrl elsewhere.
+// `mod` is Cmd on macOS, Ctrl elsewhere.
 export const EDITOR = [
     { keys: 'mod+Z', label: 'Undo' },
     { keys: 'mod+Shift+Z', label: 'Redo' },
@@ -56,7 +55,6 @@ export const isRoot = key => Object.hasOwn(SEQUENCES, key);
 
 const isBranch = node => Array.isArray(node.children);
 
-// The nodes a sequence can continue with, in display order; [] for an unknown or finished sequence.
 export function children(keys) {
     let node = keys.length > 0 && isRoot(keys[0]) ? SEQUENCES[keys[0]] : null;
     for (const key of keys.slice(1)) {
@@ -86,8 +84,9 @@ export function tooltipFor(label, hash) {
     return label;
 }
 
-// Cmd on Apple platforms, Ctrl elsewhere (same test as the palette key).
-export const modLabel = platform => (/Mac|iPhone|iPad/.test(platform) ? 'Cmd' : 'Ctrl');
+export const isApplePlatform = platform => /Mac|iPhone|iPad/.test(platform);
+
+export const modLabel = platform => (isApplePlatform(platform) ? 'Cmd' : 'Ctrl');
 
 export const formatKeys = (keys, platform) => keys
     .replace(/\bmod\b/g, modLabel(platform))
@@ -98,7 +97,6 @@ const leaves = (node, path) => (Array.isArray(node.children)
     ? node.children.flatMap(child => leaves(child, [...path, child.key]))
     : [{ keys: path.join(' '), label: node.label }]);
 
-// The `?` overlay's columns: one per sequence root, then Editor and Global.
 export function helpGroups(platform) {
     const sequences = Object.entries(SEQUENCES).map(([root, tree]) => ({
         title: tree.label,
@@ -123,6 +121,7 @@ export function shortcuts() {
         keys: [],
         timer: null,
         help: false,
+        helpOpener: null,
 
         get open() {
             return this.keys.length > 0;
@@ -141,8 +140,15 @@ export function shortcuts() {
         },
 
         openHelp() {
+            this.helpOpener = document.activeElement;
             this.help = true;
             this.$nextTick(() => this.$refs.help.focus());
+        },
+
+        closeHelp() {
+            this.help = false;
+            this.helpOpener?.focus?.();
+            this.helpOpener = null;
         },
 
         reset() {
@@ -153,9 +159,14 @@ export function shortcuts() {
 
         onKey(event) {
             if (this.help) {
-                if (event.key === '?' || event.key === 'Escape') {
+                if (event.key === 'Tab') {
                     event.preventDefault();
-                    this.help = false;
+                    this.$refs.help.focus();
+                } else if (event.key === '?' || event.key === 'Escape') {
+                    event.preventDefault();
+                    this.closeHelp();
+                } else if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
+                    this.closeHelp();
                 }
                 return;
             }
@@ -166,8 +177,11 @@ export function shortcuts() {
                 }
                 return;
             }
-            if (event.defaultPrevented || event.isComposing || !bareKey(event)) return;
-            if (!this.open && (typing(document.activeElement) || blocking())) return;
+            if (event.defaultPrevented || event.isComposing) return;
+            if (!bareKey(event) || typing(document.activeElement) || blocking()) {
+                if (this.open) this.reset();
+                return;
+            }
             if (event.key === '?' && !this.open) {
                 if (!matchMedia('(pointer: fine)').matches) return;
                 event.preventDefault();

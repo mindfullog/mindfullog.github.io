@@ -365,3 +365,66 @@ test('demo steps 1-8 in one flow', async ({ page }) => {
     await expect(calendar).toHaveAttribute('title', 'Calendar (g c)');
     expect(problems).toEqual([]);
 });
+
+const inHelp = page => page.evaluate(() => Boolean(document.activeElement?.closest('[data-testid=shortcut-help]')));
+
+test('help overlay returns focus, keeps Tab inside, and yields to Cmd+K; clicks inside the panel do not close it', async ({ page }) => {
+    test.skip(test.info().project.use.hasTouch, 'physical keyboard only');
+    await page.goto('/');
+    await expect(field(page)).toBeFocused();
+    const link = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Tasks' });
+    await link.focus();
+    await page.keyboard.press('Shift+?');
+    await expect(help(page)).toBeVisible();
+    for (let presses = 0; presses < 4; presses++) {
+        await page.keyboard.press('Tab');
+        expect(await inHelp(page)).toBe(true);
+    }
+    await page.keyboard.press('Shift+Tab');
+    expect(await inHelp(page)).toBe(true);
+
+    await help(page).getByRole('heading', { name: 'Go' }).click();
+    await expect(help(page)).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(help(page)).toBeHidden();
+    await expect(link).toBeFocused();
+
+    await page.keyboard.press('Shift+?');
+    await expect(help(page)).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+k');
+    await expect(help(page)).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
+});
+
+test('a sequence is cancelled when an overlay opens in the middle of it', async ({ page }) => {
+    test.skip(test.info().project.use.hasTouch, 'physical keyboard only');
+    await page.goto('/');
+    await expect(field(page)).toBeFocused();
+    await blurEditor(page);
+    await page.keyboard.press('g');
+    await expect(overlay(page)).toBeVisible();
+    await overlay(page).getByText('Calendar').click();
+    await expect(overlay(page)).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+k');
+    await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
+    await expect(overlay(page)).toBeHidden();
+    await page.keyboard.type('c');
+    await expect(page.getByRole('combobox')).toHaveValue('c');
+    expect(await hash(page)).not.toBe('#/calendar');
+});
+
+test('n works before today has loaded its blocks', async ({ page }) => {
+    test.skip(test.info().project.use.hasTouch, 'physical keyboard only');
+    await page.goto('/');
+    await expect(field(page)).toBeFocused();
+    const problems = [];
+    page.on('pageerror', err => problems.push(err.stack));
+    await page.addInitScript(() => {
+        document.addEventListener('alpine:initialized', () => window.dispatchEvent(new CustomEvent('new-entry', { detail: { text: '. ' } })));
+    });
+    await page.reload();
+    await expect(field(page)).toHaveValue('. ');
+    await expect(field(page)).toBeFocused();
+    expect(problems).toEqual([]);
+});

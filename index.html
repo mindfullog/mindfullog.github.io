@@ -952,7 +952,7 @@
         </main>
     </div>
     <div x-data="shortcuts" @keydown.window="onKey($event)" data-shortcut-overlay data-vault-gated>
-        <div class="palette-backdrop" :style="open ? '' : 'display: none'" x-cloak @click="reset()">
+        <div class="palette-backdrop" :style="open ? '' : 'display: none'" x-cloak @click.self="reset()">
             <div class="palette" role="group" :aria-label="title" data-testid="shortcut-overlay">
                 <ul class="shortcut-list">
                     <template x-for="choice in choices" :key="choice.key">
@@ -961,7 +961,7 @@
                 </ul>
             </div>
         </div>
-        <div class="palette-backdrop" x-show="help" x-cloak @click="help = false">
+        <div class="palette-backdrop" :style="help ? '' : 'display: none'" x-cloak @click.self="closeHelp()">
             <div class="palette" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" tabindex="-1" x-ref="help" data-testid="shortcut-help">
                 <div class="shortcut-help">
                     <template x-for="group in groups" :key="group.title">

@@ -174,14 +174,14 @@ const MODES = {
     },
 };
 
-// `/pomo ` and `/med ` keep the popup while their minutes and intention are typed; Enter starts the timer either way.
-const TIMER_ARGS = /(^| )\/(pomo|med)(?= )[^\n]*$/;
+// Only a block that starts with the command is a timer, so prose like `see /pomo 20` is left alone.
+const TIMER_ARGS = /^\/(pomo|med)(?= )[^\n]*$/;
 
 export function detectTrigger(before) {
     const lineStart = before.lastIndexOf('\n') + 1;
     const line = before.slice(lineStart);
-    const timer = TIMER_ARGS.exec(line);
-    if (timer) return { mode: 'actions', start: lineStart + timer.index + timer[1].length, query: timer[2] };
+    const timer = lineStart === 0 && TIMER_ARGS.exec(line);
+    if (timer) return { mode: 'actions', start: 0, query: timer[1] };
     for (const [mode, { pattern }] of Object.entries(MODES)) {
         const match = pattern.exec(line);
         if (match && (mode !== 'habits' || lineStart === 0)) return { mode, start: lineStart + match.index + match[1].length, query: match[2] };

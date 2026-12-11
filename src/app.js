@@ -24,6 +24,8 @@ export function journalApp(day, { foldable = false } = {}) {
     let onHabitCreated;
     let onHashChange;
     const creating = new Set();
+    let loaded;
+    const whenLoaded = new Promise(resolve => { loaded = resolve; });
     const folds = foldState();
 
     function addRow({ order, parentId }, record = null) {
@@ -88,6 +90,7 @@ export function journalApp(day, { foldable = false } = {}) {
                 else this.insertAtEnd();
             }
             this.attach();
+            loaded();
             this.startClock();
             this.loadHabits();
             this.$dispatch('page-ready');
@@ -105,8 +108,8 @@ export function journalApp(day, { foldable = false } = {}) {
         },
 
         insertAtEnd() {
-            const last = rows.get(this.blocks.filter(block => block.depth === 0).at(-1).key);
-            const created = addRow({ parentId: null, order: orderBetween(last.order, null) });
+            const last = this.blocks.filter(block => block.depth === 0).at(-1);
+            const created = addRow({ parentId: null, order: orderBetween(last ? rows.get(last.key).order : null, null) });
             this.blocks.push(created);
             this.refresh();
             this.setFocus(created.key);
@@ -114,11 +117,13 @@ export function journalApp(day, { foldable = false } = {}) {
 
         // Appends `text` as a new top-level block, reusing a blank one at the end, and focuses it as if it had been typed.
         async appendEntry(text) {
-            // The Journal may still be on its way onto the screen, and a hidden textarea cannot take focus.
-            for (let frames = 0; frames < 30 && !this.$root.checkVisibility(); frames++) await new Promise(requestAnimationFrame);
+            await whenLoaded;
+            // The Journal may still be on its way onto the screen, and a hidden textarea cannot take focus. Timers, not
+            // animation frames: those stop in a background tab. The block is added either way; only its focus is lost.
+            for (let waited = 0; waited < 1500 && !this.$root.checkVisibility(); waited += 50) await new Promise(resolve => setTimeout(resolve, 50));
             this.expandDay();
             const last = this.blocks.at(-1);
-            if (last.text !== '' || last.depth !== 0) this.insertAtEnd();
+            if (!last || last.text !== '' || last.depth !== 0) this.insertAtEnd();
             this.prefill(this.blocks.at(-1).key, text);
         },
 

@@ -489,3 +489,9 @@ test('accepting /habit makes the block a habit entry and carries on typing', () 
     assert.deepEqual(run('/hab', 'habit'), { text: '= ', caret: 2, continues: true });
     assert.deepEqual(run('* /habit', 'habit'), { text: '* = ', caret: 4, continues: true });
 });
+
+test('detectTrigger does not treat /pomo or /med inside prose as a timer command', () => {
+    assert.equal(detectTrigger('foo /pomo bar'), null);
+    assert.equal(detectTrigger('foo /med 10'), null);
+    assert.equal(detectTrigger('. /pomo 20'), null);
+});
