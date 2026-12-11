@@ -1,7 +1,7 @@
 # 04 — Shortcut overlay (`?`)
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -20,7 +20,7 @@ Keys show as `Cmd` on macOS and `Ctrl` elsewhere. `?` again, `Esc` or a click cl
 
 ## Acceptance criteria
 
-- [ ] `?` opens the overlay with the four groups and every entry of the registry.
+- [x] `?` opens the overlay with the four groups and every entry of the registry.
 - [x] `?`, `Esc` and a click close it.
 - [x] Modifier names follow the platform.
 - [x] Not shown on a touch device or at 390px width with touch emulation.

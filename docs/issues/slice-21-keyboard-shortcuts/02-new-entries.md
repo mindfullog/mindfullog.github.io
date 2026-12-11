@@ -1,7 +1,7 @@
 # 02 — New entries
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -25,11 +25,11 @@ When today's page has no blocks yet, the new block is its first. The block is wr
 
 ## Acceptance criteria
 
-- [ ] Each of `t p e n i h s` appends one block with the text above, at the end of today, top level, caret at the end.
-- [ ] Works from every screen, and from the Journal scrolled to an earlier day.
-- [ ] Works when today's page is empty.
-- [ ] `n h` shows the habit completion popup.
-- [ ] Unit tests for the key → prefill mapping; `npm test` passes.
+- [x] Each of `t p e n i h s` appends one block with the text above, at the end of today, top level, caret at the end.
+- [x] Works from every screen, and from the Journal scrolled to an earlier day.
+- [x] Works when today's page is empty.
+- [x] `n h` shows the habit completion popup.
+- [x] Unit tests for the key → prefill mapping; `npm test` passes.
 
 ## Blocked by
 
