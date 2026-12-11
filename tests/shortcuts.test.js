@@ -48,3 +48,21 @@ test('tooltipFor names the shortcut for a hash', () => {
 test('the registry exposes the groups later tickets read', () => {
     assert.ok(SEQUENCES.g.label);
 });
+
+test('n is a root listing the new-entry keys', () => {
+    assert.equal(isRoot('n'), true);
+    assert.equal(resolve(['n']).type, 'pending');
+    assert.deepEqual(children(['n']).map(child => child.key), ['t', 'p', 'e', 'n', 'i', 'h', 's']);
+});
+
+test('each n key completes with the signifier text to prefill', () => {
+    const expected = { t: '. ', p: '* . ', e: 'o ', n: '- ', i: '! ', h: '= ', s: '< ' };
+    for (const [key, text] of Object.entries(expected)) {
+        assert.deepEqual(resolve(['n', key]), { type: 'complete', hash: undefined, action: 'new-entry', text });
+    }
+});
+
+test('an unknown key under n cancels', () => {
+    assert.deepEqual(resolve(['n', 'z']), { type: 'cancel' });
+    assert.deepEqual(resolve(['n', 't', 'x']), { type: 'cancel' });
+});

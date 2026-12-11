@@ -1,6 +1,10 @@
 // Keyboard shortcuts (SPEC §8.15). One registry feeds the sequence resolver, the next-key overlay,
 // the `?` help overlay and the sidebar tooltips, so a key is written down once.
 
+// Window event that opens today's Journal and appends a block holding `detail.text`, caret at its end.
+// Any sequence leaf with a `text` can use it, so a new key is one registry line.
+export const NEW_ENTRY = 'new-entry';
+
 // Sequences started by a bare root key. A child is a leaf ({ hash } or { action }) or a branch ({ children }).
 export const SEQUENCES = {
     g: {
@@ -14,6 +18,18 @@ export const SEQUENCES = {
             { key: 'f', label: 'Future', hash: '#/future' },
             { key: 'h', label: 'Habits', hash: '#/habits' },
             { key: 's', label: 'Settings', hash: '#/settings' },
+        ],
+    },
+    n: {
+        label: 'New',
+        children: [
+            { key: 't', label: 'Task', action: NEW_ENTRY, text: '. ' },
+            { key: 'p', label: 'Priority task', action: NEW_ENTRY, text: '* . ' },
+            { key: 'e', label: 'Event', action: NEW_ENTRY, text: 'o ' },
+            { key: 'n', label: 'Note', action: NEW_ENTRY, text: '- ' },
+            { key: 'i', label: 'Idea', action: NEW_ENTRY, text: '! ' },
+            { key: 'h', label: 'Habit entry', action: NEW_ENTRY, text: '= ' },
+            { key: 's', label: 'Scheduled', action: NEW_ENTRY, text: '< ' },
         ],
     },
 };
@@ -46,7 +62,7 @@ export function children(keys) {
     return node && isBranch(node) ? node.children : [];
 }
 
-// keys so far -> { type: 'pending' } | { type: 'complete', hash, action } | { type: 'cancel' }
+// keys so far -> { type: 'pending' } | { type: 'complete', hash, action, text? } | { type: 'cancel' }
 export function resolve(keys) {
     if (keys.length === 0 || !isRoot(keys[0])) return { type: 'cancel' };
     let node = SEQUENCES[keys[0]];
@@ -55,7 +71,7 @@ export function resolve(keys) {
         if (!next) return { type: 'cancel' };
         node = next;
     }
-    return isBranch(node) ? { type: 'pending' } : { type: 'complete', hash: node.hash, action: node.action };
+    return isBranch(node) ? { type: 'pending' } : { type: 'complete', hash: node.hash, action: node.action, ...(node.text !== undefined && { text: node.text }) };
 }
 
 // "Calendar (g c)": the sidebar title for the leaf that navigates to `hash`.
@@ -121,7 +137,7 @@ export function shortcuts() {
                 return;
             }
             this.reset();
-            if (result.action) window.dispatchEvent(new Event(result.action));
+            if (result.action) window.dispatchEvent(new CustomEvent(result.action, { detail: { text: result.text } }));
             else if (location.hash !== result.hash) location.hash = result.hash;
         },
     };

@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures.js';
+import { today, seedDay, storedTexts } from './helpers.js';
 
 const overlay = page => page.getByTestId('shortcut-overlay');
 const blurEditor = page => page.evaluate(() => document.activeElement?.blur());
@@ -74,4 +75,84 @@ test('g does nothing while typing, with a modifier or with the palette open', as
     await blurEditor(page);
     await page.keyboard.press('g');
     await expect(overlay(page)).toBeVisible();
+});
+
+const field = page => page.locator('textarea');
+const todayDay = page => page.getByTestId('day').first();
+
+test('n t adds a task block at the end of today from another screen', async ({ page }) => {
+    test.skip(test.info().project.use.hasTouch, 'physical keyboard only');
+    const problems = [];
+    page.on('pageerror', err => problems.push(err.stack));
+    await page.goto('/');
+    await expect(field(page)).toBeFocused();
+    await goTo(page, '#/pages');
+    await page.waitForTimeout(150);
+    await blurEditor(page);
+
+    await page.keyboard.press('n');
+    await expect(overlay(page)).toBeVisible();
+    await expect(overlay(page)).toContainText('Priority task');
+    await page.keyboard.press('t');
+    await expect(overlay(page)).toBeHidden();
+    expect(await hash(page)).toBe('#/');
+    await expect(field(page)).toBeFocused();
+    await expect(field(page)).toHaveValue('. ');
+    await page.keyboard.type('buy milk');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => storedTexts(page, today().title)).toEqual(['. buy milk']);
+
+    for (const [key, text] of [['e', 'o '], ['p', '* . '], ['n', '- '], ['i', '! '], ['s', '< ']]) {
+        await blurEditor(page);
+        await page.keyboard.press('n');
+        await page.keyboard.press(key);
+        await expect(field(page)).toHaveValue(text);
+        expect(await field(page).evaluate(el => el.selectionStart)).toBe(text.length);
+    }
+    await blurEditor(page);
+    await expect(todayDay(page).getByTestId('block')).toHaveCount(6);
+    await expect.poll(() => storedTexts(page, today().title)).toEqual(['* . ', '- ', '. buy milk', '! ', '< ', 'o '].sort());
+    expect(problems).toEqual([]);
+});
+
+test('n works on an empty page and from an earlier day', async ({ page }) => {
+    test.skip(test.info().project.use.hasTouch, 'physical keyboard only');
+    await page.goto('/');
+    await expect(field(page)).toBeFocused();
+    await blurEditor(page);
+    await page.keyboard.press('n');
+    await page.keyboard.press('n');
+    await expect(todayDay(page).getByTestId('block')).toHaveCount(1);
+    await expect(field(page)).toHaveValue('- ');
+
+    await seedDay(page, '2026-01-05', ['. old'], 1700000000000);
+    await goTo(page, '#/journal/2026-01-05');
+    await page.waitForTimeout(300);
+    await blurEditor(page);
+    await page.keyboard.press('n');
+    await page.keyboard.press('t');
+    expect(await hash(page)).toBe('#/');
+    await expect(field(page)).toHaveValue('. ');
+    await expect(todayDay(page).getByTestId('block')).toHaveCount(2);
+    await expect(todayDay(page).locator('textarea')).toBeFocused();
+});
+
+test('n h opens the habit completion', async ({ page }) => {
+    test.skip(test.info().project.use.hasTouch, 'physical keyboard only');
+    await page.goto('/');
+    await expect(field(page)).toBeFocused();
+    await page.evaluate(async () => {
+        const { putRecord } = await import('/src/store.js');
+        const id = 'page:habits/walk';
+        await putRecord({ id, type: 'page', hlc: '0000000001000-0000-seed', base: null, deleted: false, data: { title: 'habits/walk', kind: 'named', createdAt: '2026-12-09T09:00:00.000Z' } });
+        await putRecord({ id: 'B-walk', type: 'block', hlc: '0000000002000-0000-seed', base: null, deleted: false, data: { pageId: id, parentId: null, order: 'n', text: 'type:: boolean', createdAt: '2026-12-09T09:00:00.000Z' } });
+    });
+    await page.reload();
+    await expect(field(page)).toBeFocused();
+    await blurEditor(page);
+    await page.keyboard.press('n');
+    await page.keyboard.press('h');
+    await expect(field(page)).toHaveValue('= ');
+    await expect(page.getByTestId('completion')).toBeVisible();
+    await expect(page.getByTestId('completion')).toContainText('walk');
 });

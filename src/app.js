@@ -112,6 +112,16 @@ export function journalApp(day, { foldable = false } = {}) {
             this.setFocus(created.key);
         },
 
+        // Appends `text` as a new top-level block, reusing a blank one at the end, and focuses it as if it had been typed.
+        async appendEntry(text) {
+            // The Journal may still be on its way onto the screen, and a hidden textarea cannot take focus.
+            for (let frames = 0; frames < 30 && !this.$root.checkVisibility(); frames++) await new Promise(requestAnimationFrame);
+            this.expandDay();
+            const last = this.blocks.at(-1);
+            if (last.text !== '' || last.depth !== 0) this.insertAtEnd();
+            this.prefill(this.blocks.at(-1).key, text);
+        },
+
         // Start day (SPEC §8.10): when the last journal day is in an earlier month and last month's page has open goals.
         async offerMonthMigration() {
             const month = this.heading.title.slice(0, 7);

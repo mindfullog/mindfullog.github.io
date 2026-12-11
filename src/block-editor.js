@@ -34,6 +34,7 @@ export function blockEditor() {
     let writer;
     let handle;
     let wantedCaret = 'end';
+    let completeOnReady = false;
     // Where the trigger was when Escape closed the popup: it stays closed until that trigger is gone.
     let dismissed = null;
 
@@ -255,6 +256,26 @@ export function blockEditor() {
         // Runs when an entry's textarea is inserted, in the same render pass, so keystrokes right after Enter are not lost.
         editorReady(textarea) {
             focusEditor(textarea, wantedCaret);
+            if (completeOnReady) {
+                completeOnReady = false;
+                this.syncCompletion(textarea);
+            }
+        },
+
+        // Puts `text` in the block as typed text: saved and undoable like any edit, caret at the end, completion open as if typed.
+        prefill(key, text) {
+            this.entry(key).text = text;
+            this.flush(key, { force: true });
+            this.setFocus(key);
+            const textarea = this.$root?.querySelector(`[data-key="${key}"] textarea`);
+            if (textarea) {
+                textarea.value = text;
+                focusEditor(textarea, 'end');
+                autosize(textarea);
+                this.syncCompletion(textarea);
+            } else {
+                completeOnReady = true;
+            }
         },
 
         // Every edit to a block record goes through here: it is saved and put on the undo stack as one step.
