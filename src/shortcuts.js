@@ -30,6 +30,8 @@ export const SEQUENCES = {
             { key: 'i', label: 'Idea', action: NEW_ENTRY, text: '! ' },
             { key: 'h', label: 'Habit entry', action: NEW_ENTRY, text: '= ' },
             { key: 's', label: 'Scheduled', action: NEW_ENTRY, text: '< ' },
+            { key: 'f', label: 'Focus timer', action: NEW_ENTRY, text: '/pomo ' },
+            { key: 'm', label: 'Meditation timer', action: NEW_ENTRY, text: '/med ' },
         ],
     },
 };

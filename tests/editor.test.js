@@ -171,6 +171,22 @@ test('detectTrigger closes once the query holds a space or a line break, or no s
     assert.equal(detectTrigger(''), null);
 });
 
+test('detectTrigger keeps the action mode open for /pomo and /med with a trailing space and typed arguments', () => {
+    assert.deepEqual(detectTrigger('/pomo '), { mode: 'actions', start: 0, query: 'pomo' });
+    assert.deepEqual(detectTrigger('/pomo 20 write'), { mode: 'actions', start: 0, query: 'pomo' });
+    assert.deepEqual(detectTrigger('/med '), { mode: 'actions', start: 0, query: 'med' });
+    assert.deepEqual(detectTrigger('/med 10'), { mode: 'actions', start: 0, query: 'med' });
+    assert.equal(detectTrigger('/pomo\n'), null);
+    assert.equal(detectTrigger('/pomodoro '), null);
+    assert.equal(detectTrigger('/pomo 20\nplain'), null);
+});
+
+test('accepting /pomo with arguments typed keeps them', () => {
+    const trigger = detectTrigger('/pomo 20 write');
+    const [item] = suggest('actions', trigger.query);
+    assert.deepEqual(accept('/pomo 20 write', trigger, 14, item), { text: '/pomo 20 write', caret: 14, continues: true });
+});
+
 test('detectTrigger reads the slash nearest the caret', () => {
     assert.deepEqual(detectTrigger('/task and /do'), { mode: 'actions', start: 10, query: 'do' });
 });

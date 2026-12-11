@@ -96,7 +96,7 @@ test('? opens the shortcut overlay with every group and closes on ?, Esc and cli
     for (const group of ['Go', 'New', 'Editor', 'Global']) await expect(help(page).getByLabel(group, { exact: true })).toBeVisible();
     await expect(help(page).getByLabel('Go', { exact: true })).toContainText('Calendar');
     await expect(help(page).getByLabel('Go', { exact: true }).locator('li')).toHaveCount(8);
-    await expect(help(page).getByLabel('New', { exact: true }).locator('li')).toHaveCount(7);
+    await expect(help(page).getByLabel('New', { exact: true }).locator('li')).toHaveCount(9);
 
     const mod = await page.evaluate(() => (/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'));
     await expect(help(page).getByLabel('Global', { exact: true })).toContainText(`${mod}+K`);
@@ -226,4 +226,46 @@ test('n h opens the habit completion', async ({ page }) => {
     await expect(field(page)).toHaveValue('= ');
     await expect(page.getByTestId('completion')).toBeVisible();
     await expect(page.getByTestId('completion')).toContainText('walk');
+});
+
+test('n f and n m prefill the timer commands with the popup open; Enter starts, Esc does not', async ({ page }) => {
+    test.skip(test.info().project.use.hasTouch, 'physical keyboard only');
+    const problems = [];
+    page.on('pageerror', err => problems.push(err.stack));
+    await page.goto('/');
+    await expect(field(page)).toBeFocused();
+    await blurEditor(page);
+    const timer = todayDay(page).getByTestId('timer');
+    const popup = page.getByTestId('completion');
+
+    await page.keyboard.press('n');
+    await page.keyboard.press('f');
+    await expect(field(page)).toHaveValue('/pomo ');
+    await expect(popup).toBeVisible();
+    await page.keyboard.type('20 write');
+    await expect(popup).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(timer).toHaveCount(1);
+    await expect(timer).toHaveAttribute('data-kind', 'pomodoro');
+    await expect(timer.getByTestId('timer-label')).toHaveText('write');
+    await expect(timer.getByTestId('timer-remaining')).toHaveText(/^(20:00|19:5\d)$/);
+
+    await blurEditor(page);
+    await page.keyboard.press('n');
+    await page.keyboard.press('m');
+    await expect(field(page).last()).toHaveValue('/med ');
+    await expect(popup).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(timer).toHaveCount(2);
+    await expect(timer.nth(1)).toHaveAttribute('data-kind', 'meditation');
+    await expect(timer.nth(1).getByTestId('timer-remaining')).toHaveText(/^(10:00|9:5\d)$/);
+
+    await blurEditor(page);
+    await page.keyboard.press('n');
+    await page.keyboard.press('f');
+    await expect(popup).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(popup).toBeHidden();
+    await expect(timer).toHaveCount(2);
+    expect(problems).toEqual([]);
 });
