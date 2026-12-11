@@ -62,3 +62,19 @@ test('a new VERSION shows the update banner, and Reload switches to it', async (
         proxy.server.close();
     }
 });
+
+test('code older than the database shows an update screen instead of a broken page', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.evaluate(() => new Promise((resolve, reject) => {
+        const request = indexedDB.open('mindfullog', 99);
+        request.onsuccess = () => { request.result.close(); resolve(); };
+        request.onerror = () => reject(request.error);
+    }));
+    await page.evaluate(() => location.reload());
+    await page.waitForLoadState();
+    const screen = page.getByTestId('startup-error');
+    await expect(screen).toBeVisible();
+    await expect(screen.getByRole('heading', { name: 'Update needed' })).toBeVisible();
+    await expect(page.getByTestId('startup-error-action')).toHaveText('Update');
+});

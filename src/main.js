@@ -1,5 +1,5 @@
 import Alpine from '../vendor/alpine.esm.js';
-import { registerServiceWorker } from './pwa.js';
+import { registerServiceWorker, showStartupError } from './pwa.js';
 import { installToolbar, phoneSettings, requestPersist } from './phone.js';
 import { journalApp } from './app.js';
 import { journalFeed } from './feed.js';
@@ -28,6 +28,8 @@ import { buildSearch } from './search.js';
 import { displayDate } from './dates.js';
 import { status, vaultScreen, logOut, watchIdle } from './vault.js';
 
+// First, so that a failed startup below still gets the next version.
+registerServiceWorker();
 listenForWipe();
 
 Alpine.data('journalApp', journalApp);
@@ -58,7 +60,13 @@ Alpine.magic('logOut', () => logOut);
 
 // A node without an open session shows only the vault screen: nothing else may try to read records (SPEC §5.2).
 // An open node with no account shows only the account screen (SPEC §9.2).
-const state = await status();
+let state;
+try {
+    state = await status();
+} catch (error) {
+    showStartupError(error);
+    throw error;
+}
 const hasAccount = state === 'open' && Boolean(await getFixed('account'));
 const shown = state !== 'open' ? 'vault' : hasAccount ? 'app' : 'account';
 document.querySelectorAll('[data-vault-screen], [data-account-screen], [data-vault-gated]').forEach(element => {
@@ -78,4 +86,3 @@ if (shown === 'app') {
     requestPersist();
     if (!await getMeta('rotated')) startTabs({ deviceId: await getDeviceId(), relays: (await getMeta('relays')) ?? [] });
 }
-registerServiceWorker();
