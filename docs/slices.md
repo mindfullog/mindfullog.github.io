@@ -39,6 +39,9 @@ Spec: [SPEC.md](SPEC.md) · Vocabulary: [GLOSSARY.md](GLOSSARY.md) · Decisions:
 | 18 | Date picker: log on any date | 06, 07 | done |
 | 19 | Calendar editing | 06 | done |
 | 20 | Timed events with start and end | 06 | done |
+| 21 | Keyboard shortcuts | 11 | ready |
+| 22 | In-editor shortcut leader | 21 | ready |
+| 23 | Help page | 21 | ready |
 
 ---
 
@@ -428,3 +431,61 @@ Slices that are not yet in the build order. A backlog slice moves to `planned` w
   3. `o 2027 Mar 14 - 2027 Mar 16 conference` shows across 3 days in the week and month views.
   4. Change the end time in the chip. The calendar updates.
   5. An end time before the start time is rejected with a message.
+
+## 21 — Keyboard shortcuts
+
+- **Status**: ready ([issues](issues/slice-21-keyboard-shortcuts/))
+- **Goal**: Go to any screen and start any kind of entry from the keyboard, and see every shortcut with `?` (SPEC §8.15).
+- **Scope**:
+  - `src/shortcuts.js`: one registry of the `g·` and `n·` trees plus the editor and global keys, and a pure sequence resolver (key sequence → action, pending or cancel).
+  - Bare `g` and `n` roots outside text fields. The overlay of next keys shows on the root, with the 4-second timeout, `Esc`/click cancel and silent cancel on an unknown key, as `~/diary`.
+  - `g·` navigates by hash route. `g d` opens today on the Journal.
+  - `n·` appends an empty block at the end of today's Journal page with the signifier typed (`. `, `* . `, `o `, `- `, `! `, `= `, `< `) and the caret after it. `n f` and `n m` prefill `/pomo ` and `/med ` with completion open.
+  - `?` opens the full overlay: Go, New, Editor and Global groups.
+  - Disabled while the vault is locked or another overlay is open. No `?` overlay on touch devices.
+  - Sidebar tooltips show each screen's sequence.
+- **Out of scope**: shortcuts while the caret is in a block (22), the Help page and the overlay's links to it (23), rebinding, palette commands.
+- **Demo**:
+  1. On the Pages screen press `g c`. The Calendar opens. Press `g f`, `g h`, `g s`, `g t`, `g p`, `g j`. Each opens its screen.
+  2. Press `n t`. Today's Journal shows a new last block `. ` with the caret after it. Type `buy milk`, press `Esc`. The task is on today's page.
+  3. Repeat with `n e`, `n p`, `n n`, `n i`, `n h`, `n s`. Each block starts with its signifier.
+  4. Press `n f`. A new block holds `/pomo ` and the completion popup is open. Type `20 write` and Enter. A 20-minute pomodoro runs.
+  5. Press `g`, wait 5 seconds. The overlay closes and `c` does nothing.
+  6. Press `?`. The overlay lists every group. `Esc` closes it.
+  7. With the caret in a block, type `gn?`. The text is typed and no overlay opens.
+  8. Hover the Calendar sidebar item. The tooltip reads `Calendar (g c)`.
+
+## 22 — In-editor shortcut leader
+
+- **Status**: ready ([issues](issues/slice-22-editor-leader/))
+- **Goal**: Start a shortcut sequence while the caret is in a block, with a leader chosen per device (SPEC §8.15).
+- **Scope**:
+  - Settings → Keyboard: radio group `Alt+g/n`, `Ctrl+;`, `Ctrl+d`, Off, stored in `localStorage`, plus a "Show all shortcuts (?)" link.
+  - The leader starts the same `g·`/`n·` sequences from inside a block. `Alt` is matched on `event.code`.
+  - e2e check that Option+N on macOS leaves no `˜` in the textarea. The result sets the default: `Alt+g/n` if it passes, `Ctrl+;` if not.
+  - The `?` overlay and sidebar tooltips show the chosen leader.
+- **Out of scope**: rebinding any other key.
+- **Demo**:
+  1. With the default leader, caret in a block, press `Alt+n` then `t`. A new task block opens at the end of today and the first block's text is unchanged.
+  2. In Settings → Keyboard choose `Ctrl+;`. In a block press `Ctrl+;` `g` `c`. The Calendar opens.
+  3. Choose `Ctrl+d`. In a block press `Ctrl+d` `n` `e`. A new event block opens.
+  4. Choose Off. `Alt+n` in a block does nothing. `Esc` then `n t` works.
+  5. Reload. The choice is kept. The `?` overlay shows the chosen leader.
+
+## 23 — Help page
+
+- **Status**: ready ([issues](issues/slice-23-help-page/))
+- **Goal**: An in-app guide to every feature, with examples (SPEC §8.16).
+- **Scope**:
+  - `#/help` screen with a sidebar item and a sticky table of contents. `#/help/<section>` scrolls to the section, and Back and Forward work.
+  - The 11 sections of SPEC §8.16, each with 1–3 examples of typed text and how it renders.
+  - The `shortcuts` section renders from the registry of 21 and shows the leader of 22.
+  - `g ?` opens Help. Rows in the `?` overlay link to their Help section.
+  - Phone: Help is listed in the phone navigation.
+- **Out of scope**: a live sandbox, search inside Help, translations.
+- **Demo**:
+  1. Press `g ?`. Help opens with the table of contents.
+  2. Click Timers in the table of contents. The URL is `#/help/timers` and the section is in view. Reload. It is still in view.
+  3. In the `?` overlay click `n e`. Help opens at Signifiers, where events are described.
+  4. Set the network to Offline in DevTools and reload. Help still opens.
+  5. Repeat 1–2 at 390px width, through the phone navigation.

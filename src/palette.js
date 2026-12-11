@@ -1,6 +1,7 @@
 import { getRecord, blocksOfPage } from './store.js';
 import { getClock, ensurePage, writer, commit, sync } from './session.js';
 import { normaliseTitle, newBlock, orderBetween, pageId } from './records.js';
+import { isApplePlatform } from './shortcuts.js';
 import { pad } from './dates.js';
 import { parse } from './signifiers.js';
 import { titleHref, parseRoute } from './route.js';
@@ -38,7 +39,7 @@ export function paletteItems({ query, pages, blocks, titles, today = new Date() 
 // Cmd-K on macOS, Ctrl-K elsewhere: Ctrl-K on a Mac is the editor's "kill line".
 export function isPaletteKey(event, platform) {
     if (event.key.toLowerCase() !== 'k') return false;
-    return /Mac|iPhone|iPad/.test(platform) ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+    return isApplePlatform(platform) ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
 }
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));

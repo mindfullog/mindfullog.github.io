@@ -87,6 +87,7 @@ test('slice 12 demo: encrypt existing data, session, log out, idle lock, change 
     await unlock(page, 'not the passphrase at all');
     await expect(page.getByTestId('vault-error')).toHaveText('Wrong passphrase');
     await unlockAndLoad(page, PASSPHRASE);
+    await page.goto('/#/');
     await expect(page.getByTestId('block').first()).toBeVisible();
     expect(await texts(page)).toEqual(['written before the vault']);
 

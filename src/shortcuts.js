@@ -1,0 +1,205 @@
+// Keyboard shortcuts (SPEC §8.15). One registry feeds the sequence resolver, the next-key overlay,
+// the `?` help overlay and the sidebar tooltips, so a key is written down once.
+
+// Window event that opens today's Journal and appends a block holding `detail.text`, caret at its end.
+export const NEW_ENTRY = 'new-entry';
+
+// A child is a leaf ({ hash } or { action }) or a branch ({ children }).
+export const SEQUENCES = {
+    g: {
+        label: 'Go',
+        children: [
+            { key: 'j', label: 'Journal', hash: '#/' },
+            { key: 'd', label: 'Today', action: 'go-today' },
+            { key: 't', label: 'Tasks', hash: '#/tasks' },
+            { key: 'p', label: 'Pages', hash: '#/pages' },
+            { key: 'c', label: 'Calendar', hash: '#/calendar' },
+            { key: 'f', label: 'Future', hash: '#/future' },
+            { key: 'h', label: 'Habits', hash: '#/habits' },
+            { key: 's', label: 'Settings', hash: '#/settings' },
+        ],
+    },
+    n: {
+        label: 'New',
+        children: [
+            { key: 't', label: 'Task', action: NEW_ENTRY, text: '. ' },
+            { key: 'p', label: 'Priority task', action: NEW_ENTRY, text: '* . ' },
+            { key: 'e', label: 'Event', action: NEW_ENTRY, text: 'o ' },
+            { key: 'n', label: 'Note', action: NEW_ENTRY, text: '- ' },
+            { key: 'i', label: 'Idea', action: NEW_ENTRY, text: '! ' },
+            { key: 'h', label: 'Habit entry', action: NEW_ENTRY, text: '= ' },
+            { key: 's', label: 'Scheduled', action: NEW_ENTRY, text: '< ' },
+            { key: 'f', label: 'Focus timer', action: NEW_ENTRY, text: '/pomo ' },
+            { key: 'm', label: 'Meditation timer', action: NEW_ENTRY, text: '/med ' },
+        ],
+    },
+};
+
+// `mod` is Cmd on macOS, Ctrl elsewhere.
+export const EDITOR = [
+    { keys: 'mod+Z', label: 'Undo' },
+    { keys: 'mod+Shift+Z', label: 'Redo' },
+    { keys: 'mod+Enter', label: 'Toggle task done' },
+    { keys: 'Alt+Up / Alt+Down', label: 'Move block up / down' },
+    { keys: 'Tab / Shift+Tab', label: 'Indent / outdent' },
+];
+
+export const GLOBAL = [
+    { keys: '?', label: 'This overlay' },
+    { keys: 'mod+K', label: 'Search' },
+];
+
+export const SEQUENCE_TIMEOUT = 4000;
+
+export const isRoot = key => Object.hasOwn(SEQUENCES, key);
+
+const isBranch = node => Array.isArray(node.children);
+
+export function children(keys) {
+    let node = keys.length > 0 && isRoot(keys[0]) ? SEQUENCES[keys[0]] : null;
+    for (const key of keys.slice(1)) {
+        node = node && isBranch(node) ? node.children.find(child => child.key === key) : null;
+    }
+    return node && isBranch(node) ? node.children : [];
+}
+
+// keys so far -> { type: 'pending' } | { type: 'complete', hash, action, text? } | { type: 'cancel' }
+export function resolve(keys) {
+    if (keys.length === 0 || !isRoot(keys[0])) return { type: 'cancel' };
+    let node = SEQUENCES[keys[0]];
+    for (const key of keys.slice(1)) {
+        const next = isBranch(node) ? node.children.find(child => child.key === key) : null;
+        if (!next) return { type: 'cancel' };
+        node = next;
+    }
+    return isBranch(node) ? { type: 'pending' } : { type: 'complete', hash: node.hash, action: node.action, ...(node.text !== undefined && { text: node.text }) };
+}
+
+// "Calendar (g c)": the sidebar title for the leaf that navigates to `hash`.
+export function tooltipFor(label, hash) {
+    for (const [root, tree] of Object.entries(SEQUENCES)) {
+        const leaf = tree.children.find(child => child.hash === hash);
+        if (leaf) return `${label} (${root} ${leaf.key})`;
+    }
+    return label;
+}
+
+export const isApplePlatform = platform => /Mac|iPhone|iPad/.test(platform);
+
+export const modLabel = platform => (isApplePlatform(platform) ? 'Cmd' : 'Ctrl');
+
+export const formatKeys = (keys, platform) => keys
+    .replace(/\bmod\b/g, modLabel(platform))
+    .replace(/\bUp\b/g, '↑')
+    .replace(/\bDown\b/g, '↓');
+
+const leaves = (node, path) => (Array.isArray(node.children)
+    ? node.children.flatMap(child => leaves(child, [...path, child.key]))
+    : [{ keys: path.join(' '), label: node.label }]);
+
+export function helpGroups(platform) {
+    const sequences = Object.entries(SEQUENCES).map(([root, tree]) => ({
+        title: tree.label,
+        rows: tree.children.flatMap(child => leaves(child, [root, child.key])),
+    }));
+    const plain = rows => rows.map(row => ({ keys: formatKeys(row.keys, platform), label: row.label }));
+    return [...sequences, { title: 'Editor', rows: plain(EDITOR) }, { title: 'Global', rows: plain(GLOBAL) }];
+}
+
+const TEXT_FIELD = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
+const typing = element => Boolean(element?.matches?.(TEXT_FIELD));
+
+// Palette, review, audit, timer full screen, calendar event editor and date editor.
+const blocking = () => [...document.querySelectorAll('[role="dialog"][aria-modal="true"], [data-testid="date-editor"]')]
+    .some(element => !element.closest('[data-shortcut-overlay]') && element.checkVisibility());
+
+const bareKey = event => !event.metaKey && !event.ctrlKey && !event.altKey;
+
+export function shortcuts() {
+    return {
+        keys: [],
+        timer: null,
+        help: false,
+        helpOpener: null,
+
+        get open() {
+            return this.keys.length > 0;
+        },
+
+        get choices() {
+            return children(this.keys);
+        },
+
+        get title() {
+            return SEQUENCES[this.keys[0]]?.label ?? '';
+        },
+
+        get groups() {
+            return helpGroups(navigator.platform);
+        },
+
+        openHelp() {
+            this.helpOpener = document.activeElement;
+            this.help = true;
+            this.$nextTick(() => this.$refs.help.focus());
+        },
+
+        closeHelp() {
+            this.help = false;
+            this.helpOpener?.focus?.();
+            this.helpOpener = null;
+        },
+
+        reset() {
+            clearTimeout(this.timer);
+            this.timer = null;
+            this.keys = [];
+        },
+
+        onKey(event) {
+            if (this.help) {
+                if (event.key === 'Tab') {
+                    event.preventDefault();
+                    this.$refs.help.focus();
+                } else if (event.key === '?' || event.key === 'Escape') {
+                    event.preventDefault();
+                    this.closeHelp();
+                } else if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
+                    this.closeHelp();
+                }
+                return;
+            }
+            if (event.key === 'Escape') {
+                if (this.open) {
+                    event.preventDefault();
+                    this.reset();
+                }
+                return;
+            }
+            if (event.defaultPrevented || event.isComposing) return;
+            if (!bareKey(event) || typing(document.activeElement) || blocking()) {
+                if (this.open) this.reset();
+                return;
+            }
+            if (event.key === '?' && !this.open) {
+                if (!matchMedia('(pointer: fine)').matches) return;
+                event.preventDefault();
+                return this.openHelp();
+            }
+            if (!this.open && !isRoot(event.key)) return;
+            event.preventDefault();
+            const result = resolve([...this.keys, event.key]);
+            if (result.type === 'cancel') return this.reset();
+            if (result.type === 'pending') {
+                this.keys = [...this.keys, event.key];
+                clearTimeout(this.timer);
+                this.timer = setTimeout(() => this.reset(), SEQUENCE_TIMEOUT);
+                return;
+            }
+            this.reset();
+            if (result.action) window.dispatchEvent(new CustomEvent(result.action, { detail: { text: result.text } }));
+            else if (location.hash !== result.hash) location.hash = result.hash;
+        },
+    };
+}

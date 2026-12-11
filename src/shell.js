@@ -39,6 +39,12 @@ export function shell() {
             window.scrollTo(0, 0);
         },
 
+        // Opens today's Journal and asks today's page to append a block holding `text` (see NEW_ENTRY in shortcuts.js).
+        newEntry({ text }) {
+            this.goToday();
+            window.dispatchEvent(new CustomEvent('append-entry', { detail: { text } }));
+        },
+
         applySidebar() {
             document.documentElement.classList.toggle('sidebar-hidden', this.sidebarHidden);
         },

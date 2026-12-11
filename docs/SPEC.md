@@ -320,9 +320,11 @@ The UI is built around **one screen**: today's journal page, which is always ope
 | **Calendar** | Day, week and month views of event blocks, recurring blocks and routines. |
 | **Future Log** | One year: 12 month sections plus "this year, no month". Shows blocks typed on `future/YYYY` and references to blocks scheduled with `<` from other pages. Editable. |
 | **Habits** | The dashboard (§8.8), plus links to the habit definition pages. |
-| **Settings** | Node settings, Devices (§6), Data (export and import, vCard import and export), Notifications. |
+| **Settings** | Node settings, Devices (§6), Data (export and import, vCard import and export), Notifications, Keyboard (§8.15). |
+| **Help** | How to use every feature, with examples (§8.16). |
 
 - **Cmd-K palette**: searches page titles, block text and `/` actions. Typing a title that does not exist offers "Create page". It replaces a separate Search screen.
+- **Keyboard shortcuts**: `g·` goes to a screen, `n·` starts a new entry, `?` shows every shortcut (§8.15).
 - **Desktop**: a slim sidebar with the screens.
 - **Phone**:
   - a bottom bar: Journal, Tasks, Calendar, Future, More (Habits, Settings);
@@ -559,6 +561,62 @@ Blocks show their `createdAt` time (`HH:MM`) in the gutter. The time is not part
 - The Cmd-K palette uses it.
 - Clicking a page link or a marker opens the page or a filtered Tasks view.
 
+### 8.15 Keyboard shortcuts
+
+Key sequences with a leader, as in `~/diary` (`ui/static/shortcuts.js`): pressing a root shows an overlay of the next keys, and the next key runs the action. There are two roots.
+
+| Go `g·` | Screen | New `n·` | Entry |
+|---|---|---|---|
+| `g j` | Journal | `n t` | task `. ` |
+| `g d` | Today (Journal, scrolled to today) | `n p` | priority task `* . ` |
+| `g t` | Tasks | `n e` | event `o ` |
+| `g p` | Pages | `n n` | note `- ` |
+| `g c` | Calendar | `n i` | idea `! ` |
+| `g f` | Future | `n h` | habit entry `= ` |
+| `g h` | Habits | `n s` | scheduled `< ` (the date is typed as a phrase, §8.4) |
+| `g s` | Settings | `n f` | pomodoro: `/pomo ` with completion open (§8.9) |
+| `g ?` | Help (§8.16) | `n m` | meditation: `/med ` with completion open |
+
+- **New entry**: opens today's Journal, appends an empty block at the end of today's page with the signifier typed, and puts the caret after it.
+- **`?`**: an overlay with every shortcut, grouped as Go, New, Editor and Global. Editor lists the existing editor keys (`Cmd/Ctrl+Enter`, `Tab`/`Shift+Tab`, `Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`, `Alt+↑/↓`); Global lists `?` and `Cmd/Ctrl+K`. Each row links to its Help section.
+- **Bare keys** (`g`, `n`, `?`) are always on and are ignored while focus is in an input, textarea, select or contenteditable.
+- **In-editor leader**: a modifier that starts a sequence while the caret is in a block. Chosen in Settings → Keyboard and kept per device in `localStorage` (cleared by key rotation, §6.5, which falls back to the default):
+
+  | Option | Sequence |
+  |---|---|
+  | `Alt+g` / `Alt+n` (default) | `Alt+n` `t`; matched on `event.code`, so Option on macOS works |
+  | `Ctrl+;` | `Ctrl+;` `n` `t` |
+  | `Ctrl+d` (as `~/diary`) | `Ctrl+d` `n` `t`; replaces forward delete (macOS) and bookmark (Windows, Linux) inside blocks |
+  | Off | `Esc` leaves the block, then the bare keys |
+
+  The default is `Alt+g/n` only if Option+N on macOS leaves no dead-key `˜` in the textarea (checked by an e2e test); otherwise the default is `Ctrl+;`.
+- **Behaviour kept from `~/diary`**: the overlay shows as soon as a root is pressed; a sequence times out after 4 seconds; `Esc` or a click cancels; an unknown key cancels silently.
+- **Disabled** while the vault is locked or another overlay is open (palette, review, audit, timer full screen, date editor).
+- **One registry** (`src/shortcuts.js`) feeds the `?` overlay, the Help shortcut table, and the sidebar tooltips (`title="Calendar (g c)"`). All of them show the chosen in-editor leader.
+- **Touch devices**: no `?` overlay. The Help page's shortcut table is the reference.
+- **Not in scope**: other user-defined bindings, shortcut commands in the Cmd-K palette.
+
+### 8.16 Help
+
+- An in-app screen at `#/help`, with a sidebar item. It is static content in the app, so it works offline.
+- A sticky table of contents. Each section has a deep link `#/help/<section>`, which the `?` overlay and other screens link to.
+- Each section has 1–3 examples, shown as the typed text next to how it renders (glyph, chip). There is no live sandbox.
+- The content follows this spec and [GLOSSARY.md](GLOSSARY.md). A feature change that alters behaviour described in Help updates Help in the same change.
+
+| Section | Covers |
+|---|---|
+| `getting-started` | Vault and passphrase, pairing a device |
+| `signifiers` | `- . x > < ~ o ! = *` and their `/` aliases |
+| `slash-commands` | `/task` … `/idea`, `/pomo`, `/med`, `/date`, `/future`, `/move`, `/habit`, `/contact`, `/review`, `/audit` |
+| `dates` | Dates, scheduling, recurrence (`every …`), routines |
+| `tasks` | Tasks screen, `@context` and `+project` filters, completing parents |
+| `pages` | Pages, namespaces, `[[links]]`, `#tags`, linked references |
+| `future-calendar-habits` | Future Log, Calendar, Habits and stats |
+| `timers` | Pomodoro and meditation |
+| `migration` | Open from earlier, migration, review and audit |
+| `sync` | Sync, devices, export and import |
+| `shortcuts` | The full shortcut table (§8.15) |
+
 ## 9. Export and import
 
 ### 9.1 Export tree
@@ -718,3 +776,16 @@ mindfullog-commit <export.zip> [--repo <path>] [--no-push]
 | U19 | Concurrent text edits produce a sibling conflict block. Everything else is LWW. |
 | U20 | Editor stays a textarea (not `contenteditable`). Logseq-style trigger autocomplete for `[[`, `#`, `/` and `=`, with popups placed by the vendored `textarea-caret` (MIT). |
 | U21 | Standard Alpine build, no CSP meta tag for v1 (2026-12-09). Chosen for template freedom and porting from tacit; accepted that a DOMPurify gap becomes script execution. Mitigation: DOMPurify strips Alpine attributes. |
+
+### Shortcuts and help session (2026-12-11)
+
+| # | Decision |
+|---|---|
+| K1 | Reuse the `~/diary` leader-key mechanism, with two roots: `g·` go and `n·` new (§8.15). |
+| K2 | A new entry is appended to the end of today's Journal with its signifier typed and the caret placed. |
+| K3 | Shortcut entries for task, priority task, event, note, idea, habit entry, scheduled, pomodoro and meditation. Timers prefill `/pomo ` or `/med `; scheduled prefills `< ` and the date is typed. |
+| K4 | `?` opens the full overlay, which also lists the editor keys. Hidden on touch devices. |
+| K5 | The in-editor leader is a per-device setting: `Alt+g/n` (default, after the macOS dead-key check), `Ctrl+;`, `Ctrl+d` (as `~/diary`), or Off. No other rebinding. |
+| K6 | Keep the `~/diary` overlay, 4-second timeout and cancel behaviour. Disabled while locked or under another overlay. |
+| K7 | One shortcut registry feeds the overlay, the Help table and the sidebar tooltips. No palette commands. |
+| K8 | Help is an in-app `#/help` screen with a table of contents, deep links and static examples. |

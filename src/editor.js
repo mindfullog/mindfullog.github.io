@@ -139,6 +139,7 @@ const MODES = {
         accept(text, start, caret, alias) {
             if (alias.move || alias.command) {
                 const typed = `/${alias.name} `;
+                if (text.startsWith(typed, start)) return { text, caret, continues: true };
                 return { text: `${text.slice(0, start)}${typed}${text.slice(caret)}`, caret: start + typed.length, continues: true };
             }
             // A note has no date, so /date makes it a task, and /future always makes a `<` block for the Future Log.
@@ -173,9 +174,14 @@ const MODES = {
     },
 };
 
+// Only a block that starts with the command is a timer, so prose like `see /pomo 20` is left alone.
+const TIMER_ARGS = /^\/(pomo|med)(?= )[^\n]*$/;
+
 export function detectTrigger(before) {
     const lineStart = before.lastIndexOf('\n') + 1;
     const line = before.slice(lineStart);
+    const timer = lineStart === 0 && TIMER_ARGS.exec(line);
+    if (timer) return { mode: 'actions', start: 0, query: timer[1] };
     for (const [mode, { pattern }] of Object.entries(MODES)) {
         const match = pattern.exec(line);
         if (match && (mode !== 'habits' || lineStart === 0)) return { mode, start: lineStart + match.index + match[1].length, query: match[2] };
