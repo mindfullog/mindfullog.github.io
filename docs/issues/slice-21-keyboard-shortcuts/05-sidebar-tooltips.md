@@ -1,7 +1,7 @@
 # 05 — Sidebar tooltips
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,8 +13,8 @@ Each sidebar screen item shows its sequence in its tooltip, read from the regist
 
 ## Acceptance criteria
 
-- [ ] Every sidebar item with a `g·` shortcut has `title="<Screen> (g <key>)"`.
-- [ ] The tooltips change when the registry changes, with no second copy of the keys in the HTML.
+- [x] Every sidebar item with a `g·` shortcut has `title="<Screen> (g <key>)"`.
+- [x] The tooltips change when the registry changes, with no second copy of the keys in the HTML.
 
 ## Blocked by
 

@@ -137,3 +137,11 @@ test('? does nothing with the palette open or on a touch device', async ({ page 
     await expect(page.getByRole('combobox')).toHaveValue('?');
     await expect(help(page)).toBeHidden();
 });
+
+test('sidebar items show their go sequence as the tooltip', async ({ page }) => {
+    await page.goto('/');
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    for (const [label, key] of [['Journal', 'j'], ['Tasks', 't'], ['Pages', 'p'], ['Calendar', 'c'], ['Future', 'f'], ['Habits', 'h'], ['Settings', 's']]) {
+        await expect(nav.getByRole('link', { name: label })).toHaveAttribute('title', `${label} (g ${key})`);
+    }
+});
