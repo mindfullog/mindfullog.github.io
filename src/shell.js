@@ -24,6 +24,7 @@ export function shell() {
     return {
         screen: parseRoute(location.hash).screen,
         future: isFuture(parseRoute(location.hash)),
+        sidebarHidden: localStorage.getItem('sidebar-hidden') === 'true',
         // The day the date picker shows: the day open in the Journal or as a page, else today.
         pickedDay: dayOf(parseRoute(location.hash)) ?? journalTitle(new Date()),
 
@@ -38,7 +39,18 @@ export function shell() {
             window.scrollTo(0, 0);
         },
 
+        applySidebar() {
+            document.documentElement.classList.toggle('sidebar-hidden', this.sidebarHidden);
+        },
+
+        toggleSidebar() {
+            this.sidebarHidden = !this.sidebarHidden;
+            localStorage.setItem('sidebar-hidden', String(this.sidebarHidden));
+            this.applySidebar();
+        },
+
         init() {
+            this.applySidebar();
             onRoute(route => {
                 const { screen } = route;
                 // A focused block flushes on blur; a hidden textarea may not report one.

@@ -81,7 +81,7 @@
             </template>
         </div>
     </main>
-    <div class="desk:pl-56 border-b p-4" x-data="rotatedNotice" x-show="rotated" data-testid="rotated-notice" data-vault-gated>
+    <div class="sidebar-offset desk:pl-56 border-b p-4" x-data="rotatedNotice" x-show="rotated" data-testid="rotated-notice" data-vault-gated>
         <p class="font-bold">This account's key was rotated. Pair again to continue.</p>
         <p class="text-muted">Your data on this device is kept. Syncing is stopped until you pair again. On another device open Settings and choose Add device, then enter the code here.</p>
         <form class="mt-2 flex flex-wrap gap-2" @submit.prevent="pair()">
@@ -90,7 +90,7 @@
         </form>
         <p class="mt-2 text-danger" role="alert" data-testid="repair-error" x-show="error" x-text="error"></p>
     </div>
-    <div class="desk:pl-56" x-data="shell" data-vault-gated>
+    <div class="app-shell desk:pl-56" x-data="shell" data-vault-gated>
         <div class="phone-toolbar" role="toolbar" aria-label="Symbols" data-phone-toolbar data-testid="phone-toolbar" hidden>
             <button type="button" data-symbol="." aria-label="Task">&bull;</button>
             <button type="button" data-symbol="o" aria-label="Event">&#9675;</button>
@@ -118,11 +118,13 @@
             <span class="sync-status" data-testid="synced-indicator" x-data="syncedIndicator" x-text="label"></span>
             <button type="button" class="nav-item" data-testid="log-out" @click="$logOut()"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg><span>Log out</span></button>
         </nav>
+        <button type="button" class="sidebar-toggle" data-testid="sidebar-toggle" :aria-label="sidebarHidden ? 'Show sidebar' : 'Hide sidebar'" :title="sidebarHidden ? 'Show sidebar' : 'Hide sidebar'" @click="toggleSidebar()" x-text="sidebarHidden ? 'Show sidebar' : 'Hide sidebar'"></button>
         <div x-data="journalFeed" x-show="screen === 'journal'">
             <main class="app-main" @page-ready="start()">
                 <div class="day-picker" data-testid="day-picker">
                     <input type="date" aria-label="Open day" :value="pickedDay" @change="goToDay($event.target.value)">
                     <button type="button" class="btn-icon" @click="goToday()"><svg class="icon" aria-hidden="true"><use href="#i-today"/></svg><span>Today</span></button>
+                    <button type="button" class="day-picker-search" aria-label="Search" @click="window.dispatchEvent(new Event('open-palette'))"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="M13 13l4 4"></path></svg></button>
                 </div>
                 <template x-for="day in days" :key="day.title">
                     <section data-testid="day" :data-title="day.title" class="mb-8" x-data="journalApp(day, { foldable: true })" @expand-day.window="if ($event.detail === heading.title) expandDay()">
@@ -449,6 +451,7 @@
             <div class="day-picker" data-testid="day-picker">
                 <input type="date" aria-label="Open day" :value="pickedDay" @change="goToDay($event.target.value)">
                 <button type="button" class="btn-icon" @click="goToday()"><svg class="icon" aria-hidden="true"><use href="#i-today"/></svg><span>Today</span></button>
+                <button type="button" class="day-picker-search" aria-label="Search" @click="window.dispatchEvent(new Event('open-palette'))"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="M13 13l4 4"></path></svg></button>
             </div>
             <template x-for="shown in (current?.year ? [current] : [])" :key="shown.n">
                 <section data-testid="future-log" x-data="scheduledHere(shown.title, { year: shown.year })" @focusout.window.debounce.100ms="if (focusedKey === null) load()">
@@ -943,8 +946,8 @@
             </section>
         </main>
     </div>
-    <div x-data="palette" @keydown.window="onKey($event)" data-vault-gated>
-        <button type="button" class="palette-button" aria-label="Search" @click="show()">
+    <div x-data="palette" @keydown.window="onKey($event)" @open-palette.window="show()" data-vault-gated>
+        <button type="button" class="palette-button" aria-label="Search" x-show="showButton" @click="show()">
             <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="M13 13l4 4"></path></svg>
         </button>
         <div class="palette-backdrop" x-show="open" x-cloak @click.self="hide()">
