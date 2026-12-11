@@ -1,7 +1,7 @@
 # 03 — New timers
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,9 +13,9 @@ Slice 21 README.
 
 ## Acceptance criteria
 
-- [ ] `n f` gives a block `/pomo ` with the completion popup open; `20 write` then Enter starts a 20-minute pomodoro with intention `write`.
-- [ ] `n m` gives a block `/med `; Enter starts a meditation of the default length from Settings.
-- [ ] `Esc` without Enter leaves no running timer.
+- [x] `n f` gives a block `/pomo ` with the completion popup open; `20 write` then Enter starts a 20-minute pomodoro with intention `write`.
+- [x] `n m` gives a block `/med `; Enter starts a meditation of the default length from Settings.
+- [x] `Esc` without Enter leaves no running timer.
 
 ## Blocked by
 
