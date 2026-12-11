@@ -112,13 +112,13 @@
                 <button type="button" class="sidebar-nav-toggle" data-testid="sidebar-hide" aria-label="Hide sidebar" title="Hide sidebar" @click="toggleSidebar()"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
             </div>
             <ul class="app-nav-list">
-                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'journal' }" href="#/" :aria-current="screen === 'journal' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-journal"/></svg><span>Journal</span></a></li>
-                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'tasks' }" href="#/tasks" :aria-current="screen === 'tasks' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-tasks"/></svg><span>Tasks</span></a></li>
-                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'pages' }" href="#/pages" :aria-current="screen === 'pages' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg><span>Pages</span></a></li>
-                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'calendar' }" href="#/calendar" :aria-current="screen === 'calendar' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>Calendar</span></a></li>
-                <li><a class="nav-item" :class="{ 'nav-item-current': future }" href="#/future" :aria-current="future ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-future"/></svg><span>Future</span></a></li>
-                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'habits' }" href="#/habits" :aria-current="screen === 'habits' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-habits"/></svg><span>Habits</span></a></li>
-                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'settings' || screen === 'devices' }" href="#/settings" :aria-current="screen === 'settings' || screen === 'devices' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></a></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'journal' }" href="#/" :title="$shortcutTitle('Journal', '#/')" :aria-current="screen === 'journal' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-journal"/></svg><span>Journal</span></a></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'tasks' }" href="#/tasks" :title="$shortcutTitle('Tasks', '#/tasks')" :aria-current="screen === 'tasks' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-tasks"/></svg><span>Tasks</span></a></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'pages' }" href="#/pages" :title="$shortcutTitle('Pages', '#/pages')" :aria-current="screen === 'pages' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg><span>Pages</span></a></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'calendar' }" href="#/calendar" :title="$shortcutTitle('Calendar', '#/calendar')" :aria-current="screen === 'calendar' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>Calendar</span></a></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': future }" href="#/future" :title="$shortcutTitle('Future', '#/future')" :aria-current="future ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-future"/></svg><span>Future</span></a></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'habits' }" href="#/habits" :title="$shortcutTitle('Habits', '#/habits')" :aria-current="screen === 'habits' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-habits"/></svg><span>Habits</span></a></li>
+                <li><a class="nav-item" :class="{ 'nav-item-current': screen === 'settings' || screen === 'devices' }" href="#/settings" :title="$shortcutTitle('Settings', '#/settings')" :aria-current="screen === 'settings' || screen === 'devices' ? 'page' : null"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></a></li>
             </ul>
             <span class="sync-status" data-testid="synced-indicator" x-data="syncedIndicator" x-text="label"></span>
         </nav>
@@ -959,6 +959,22 @@
                         <li><span class="shortcut-key" x-text="choice.key"></span><span x-text="choice.label"></span></li>
                     </template>
                 </ul>
+            </div>
+        </div>
+        <div class="palette-backdrop" x-show="help" x-cloak @click="help = false">
+            <div class="palette" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" tabindex="-1" x-ref="help" data-testid="shortcut-help">
+                <div class="shortcut-help">
+                    <template x-for="group in groups" :key="group.title">
+                        <section :aria-label="group.title">
+                            <h2 class="shortcut-help-title" x-text="group.title"></h2>
+                            <ul class="shortcut-list">
+                                <template x-for="row in group.rows" :key="row.keys">
+                                    <li><span class="shortcut-key" x-text="row.keys"></span><span x-text="row.label"></span></li>
+                                </template>
+                            </ul>
+                        </section>
+                    </template>
+                </div>
             </div>
         </div>
     </div>

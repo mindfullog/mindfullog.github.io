@@ -17,7 +17,7 @@ import { pagesScreen } from './pages.js';
 import { devicesScreen, rotatedNotice } from './devices.js';
 import { listenForWipe } from './rotation.js';
 import { palette } from './palette.js';
-import { shortcuts } from './shortcuts.js';
+import { shortcuts, tooltipFor } from './shortcuts.js';
 import { reviewOverlay } from './review-overlay.js';
 import { auditOverlay } from './audit-overlay.js';
 import { allRecords, getFixed, getMeta, getDeviceId } from './store.js';
@@ -54,6 +54,7 @@ Alpine.data('palette', palette);
 Alpine.data('shortcuts', shortcuts);
 Alpine.data('reviewOverlay', reviewOverlay);
 Alpine.data('auditOverlay', auditOverlay);
+Alpine.magic('shortcutTitle', () => tooltipFor);
 Alpine.magic('displayDate', () => displayDate);
 
 Alpine.data('vaultScreen', vaultScreen);
