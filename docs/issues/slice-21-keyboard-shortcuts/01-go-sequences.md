@@ -1,7 +1,7 @@
 # 01 — Go sequences
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -17,12 +17,12 @@ Shortcuts are ignored while focus is in an input, textarea, select or contentedi
 
 ## Acceptance criteria
 
-- [ ] `g` then each of `j d t p c f h s` opens its screen.
-- [ ] The next-key overlay lists the `g·` children with their labels.
-- [ ] Timeout after 4 s, `Esc`, click and an unknown key each close the overlay and reset the sequence.
-- [ ] Typing `g` in a block, the palette field or any input types the letter and starts nothing.
-- [ ] Nothing fires on the lock screen or while the palette, review or audit overlay is open.
-- [ ] Unit tests for the resolver (complete, pending, unknown key, leaf at depth 1); `npm test` passes.
+- [x] `g` then each of `j d t p c f h s` opens its screen.
+- [x] The next-key overlay lists the `g·` children with their labels.
+- [x] Timeout after 4 s, `Esc`, click and an unknown key each close the overlay and reset the sequence.
+- [x] Typing `g` in a block, the palette field or any input types the letter and starts nothing.
+- [x] Nothing fires on the lock screen or while the palette, review or audit overlay is open.
+- [x] Unit tests for the resolver (complete, pending, unknown key, leaf at depth 1); `npm test` passes.
 
 ## Blocked by
 
