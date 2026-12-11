@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { roomConfig, parseRelays, digest, wantIds, batches, isDigest, isIdList, isRecordList } from '../src/sync.js';
+import { roomConfig, pickRelays, DEFAULT_RELAYS, parseRelays, digest, wantIds, batches, isDigest, isIdList, isRecordList } from '../src/sync.js';
 
 test('digest maps each record id to its hlc', () => {
     assert.deepEqual(digest([{ id: 'a', hlc: '1' }, { id: 'b', hlc: '2' }]), { a: '1', b: '2' });
@@ -41,4 +41,17 @@ test('payload validators accept the shapes peers send and reject the rest', () =
     assert.ok(!isIdList('a') && !isIdList([1]) && !isIdList({}));
     assert.ok(isRecordList([{ id: 'a' }]) && isRecordList([]));
     assert.ok(!isRecordList({}) && !isRecordList([null]) && !isRecordList(['a']));
+});
+
+test('pickRelays keeps list order, skips unreachable relays and probes only as many as needed', async () => {
+    const probed = [];
+    const probe = async url => { probed.push(url); return !url.includes('dead'); };
+    const list = ['wss://a', 'wss://dead1', 'wss://b', 'wss://dead2', 'wss://c', 'wss://d', 'wss://e'];
+    assert.deepEqual(await pickRelays(list, { count: 3, probe }), ['wss://a', 'wss://b', 'wss://c']);
+    assert.deepEqual(probed, ['wss://a', 'wss://dead1', 'wss://b', 'wss://dead2', 'wss://c']);
+});
+
+test('pickRelays uses the defaults for an empty setting and falls back to the list when none answer', async () => {
+    assert.deepEqual(await pickRelays([], { count: 2, probe: async () => true }), DEFAULT_RELAYS.slice(0, 2));
+    assert.deepEqual(await pickRelays(['wss://x', 'wss://y'], { probe: async () => false }), ['wss://x', 'wss://y']);
 });

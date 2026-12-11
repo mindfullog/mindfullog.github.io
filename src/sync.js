@@ -15,6 +15,53 @@ export function parseRelays(text) {
     return text.split('\n').map(line => line.trim()).filter(Boolean);
 }
 
+// Trystero's own pool minus relays found dead or rate-limiting, steadiest first. Order matters: every device takes the
+// first healthy ones, so devices on the same list meet on the same relays.
+export const DEFAULT_RELAYS = [
+    'nos.lol', 'cdn.satellite.earth', 'nostr.rblb.it', 'nostr.stakey.net', 'relay.agentry.com', 'relay.bitmacro.cloud',
+    'relay.degmods.com', 'relay.flashapp.me', 'relay.kaleidoswap.com', 'relay.hackshed.dev', 'relay.nostr.blockhenge.com',
+    'relay.nostrmap.net', 'relay-dev.gulugulu.moe', 'nostr.christiansass.de', 'nostr.red5d.dev', 'relay.grigic.org',
+    'relay.nostr.dev.br', 'nostrcity-club.fly.dev', 'bendernostur.duckdns.org:8443',
+].map(host => `wss://${host}`);
+const RELAY_COUNT = 5;
+const PROBE_MS = 4000;
+
+export function probeRelay(url, timeoutMs = PROBE_MS) {
+    return new Promise(resolve => {
+        let socket;
+        try {
+            socket = new WebSocket(url);
+        } catch {
+            return resolve(false);
+        }
+        const done = ok => {
+            clearTimeout(timer);
+            socket.onopen = socket.onerror = null;
+            try { socket.close(); } catch {}
+            resolve(ok);
+        };
+        const timer = setTimeout(() => done(false), timeoutMs);
+        socket.onopen = () => done(true);
+        socket.onerror = () => done(false);
+    });
+}
+
+// The first `count` relays of `candidates` (the Relays setting, else DEFAULT_RELAYS) that accept a connection, in list
+// order. Probes only as many as still needed at a time. None reachable leaves the list as is for Trystero to retry.
+export async function pickRelays(candidates, { count = RELAY_COUNT, probe = probeRelay } = {}) {
+    const list = candidates.length ? candidates : DEFAULT_RELAYS;
+    const healthy = [];
+    for (let i = 0; i < list.length && healthy.length < count;) {
+        const next = list.slice(i, i + count - healthy.length);
+        i += next.length;
+        const results = await Promise.all(next.map(url => probe(url)));
+        healthy.push(...next.filter((_, k) => results[k]));
+        const down = next.filter((_, k) => !results[k]);
+        if (down.length) console.warn('sync: relay unreachable, trying another:', down.join(', '));
+    }
+    return healthy.length ? healthy : list.slice(0, count);
+}
+
 export function roomConfig(relays, password) {
     const config = { appId: APP_ID };
     if (password) config.password = password;
@@ -140,9 +187,9 @@ export async function startSync({ account, deviceId, relays = [] }) {
     if (session) return;
     const mine = session = { oldRooms: [] };
     syncOptions = { deviceId, relays };
-    const [{ joinRoom }, password, id] = await Promise.all([import('../vendor/trystero-nostr.js'), roomPassword(account.accountKey, account.epoch), roomId(account.accountKey, account.epoch)]);
+    const [{ joinRoom }, password, id, picked] = await Promise.all([import('../vendor/trystero-nostr.js'), roomPassword(account.accountKey, account.epoch), roomId(account.accountKey, account.epoch), pickRelays(relays)]);
     if (session !== mine) return;
-    const joined = joinRoom(roomConfig(relays, password), id);
+    const joined = joinRoom(roomConfig(picked, password), id);
     room = joined;
     for (const name of ['hello', 'want', 'recs', 'cmd']) actions[name] = joined.makeAction(name);
     document.documentElement.dataset.syncRoom = 'joined';
@@ -194,7 +241,7 @@ export async function startSync({ account, deviceId, relays = [] }) {
         peers.delete(peerId);
         unverified.delete(peerId);
     };
-    for (const old of account.oldKeys) listenInOldRoom(old, relays, joinRoom, mine).catch(error => console.warn('sync: old room failed', error?.message));
+    for (const old of account.oldKeys) listenInOldRoom(old, picked, joinRoom, mine).catch(error => console.warn('sync: old room failed', error?.message));
 }
 
 // SPEC §6.5 step 4: a node left behind at `epoch` still says hello in that room; the answer tells it what happened.

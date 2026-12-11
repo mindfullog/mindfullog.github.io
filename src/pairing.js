@@ -1,7 +1,7 @@
 import { generateSecretKey, getPublicKey } from '../vendor/nostr-tools.js';
 import { pairingKeys, pairingMac, verifyPairingMac, encryptBundle, decryptBundle } from './crypto.js';
 import { generateCode, parseCode } from './pairing-code.js';
-import { roomConfig, requireLeader, isLeader, otherTabError } from './sync.js';
+import { roomConfig, pickRelays, requireLeader, isLeader, otherTabError } from './sync.js';
 import { connectionTranscript } from './dtls.js';
 import { getDeviceId, getMeta, getRecord, putRecord } from './store.js';
 import { getClock } from './session.js';
@@ -50,7 +50,7 @@ const testing = () => ['localhost', '127.0.0.1'].includes(globalThis.location?.h
 const hook = name => (testing() ? globalThis[name] : undefined);
 const ttl = () => hook('__pairingTtlMs') ?? TTL_MS;
 const peerWait = () => hook('__pairingPeerMs') ?? PEER_MS;
-const relaysSetting = async () => (await getMeta('relays')) ?? [];
+const relaysSetting = async () => pickRelays((await getMeta('relays')) ?? []);
 
 // Joins the pairing room for `code` and runs the MAC exchange with the first peer. `onSecure(send)` runs once both MACs
 // checked out, and `handlers` receive the later messages. A failure, a second peer or expiry leaves the room and calls
