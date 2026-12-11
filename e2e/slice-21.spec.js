@@ -26,13 +26,11 @@ test('go sequences open each screen and Back returns', async ({ page }) => {
         await page.keyboard.press('g');
         await page.keyboard.press(key);
         expect(await hash(page)).toBe(expected);
-        await page.waitForTimeout(150);
     }
 
     await goTo(page, '#/pages');
-    await page.waitForTimeout(150);
+    await expect(page.getByTestId('pages-list')).toBeVisible();
     await page.goBack();
-    await page.waitForTimeout(150);
     expect(await hash(page)).toBe('#/');
 
     // Timeout, Esc, click and unknown key all cancel.
@@ -158,7 +156,7 @@ test('n t adds a task block at the end of today from another screen', async ({ p
     await page.goto('/');
     await expect(field(page)).toBeFocused();
     await goTo(page, '#/pages');
-    await page.waitForTimeout(150);
+    await expect(page.getByTestId('pages-list')).toBeVisible();
     await blurEditor(page);
 
     await page.keyboard.press('n');
@@ -267,5 +265,103 @@ test('n f and n m prefill the timer commands with the popup open; Enter starts, 
     await page.keyboard.press('Escape');
     await expect(popup).toBeHidden();
     await expect(timer).toHaveCount(2);
+    expect(problems).toEqual([]);
+});
+
+async function goAndNew(page) {
+    await page.goto('/');
+    await expect(field(page)).toBeFocused();
+    await goTo(page, '#/pages');
+    await expect(page.getByTestId('pages-list')).toBeVisible();
+    await blurEditor(page);
+
+    // Step 1: g c opens the Calendar, then every other go sequence opens its screen.
+    await page.keyboard.press('g');
+    await page.keyboard.press('c');
+    await expect(page.getByTestId('calendar-screen')).toBeVisible();
+    for (const [key, expected] of [['f', '#/future'], ['h', '#/habits'], ['s', '#/settings'], ['t', '#/tasks'], ['p', '#/pages'], ['j', '#/']]) {
+        await page.keyboard.press('g');
+        await page.keyboard.press(key);
+        await expect.poll(() => hash(page)).toBe(expected);
+    }
+    await blurEditor(page);
+
+    // Step 2: n t adds a task as the last block of today's page with the caret after it.
+    await page.keyboard.press('n');
+    await page.keyboard.press('t');
+    await expect(field(page)).toHaveValue('. ');
+    expect(await field(page).evaluate(el => el.selectionStart)).toBe(2);
+    await page.keyboard.type('buy milk');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => storedTexts(page, today().title)).toEqual(['. buy milk']);
+
+    // Step 3: each other kind starts with its signifier.
+    for (const [key, text] of [['e', 'o '], ['p', '* . '], ['n', '- '], ['i', '! '], ['h', '= '], ['s', '< ']]) {
+        await blurEditor(page);
+        await page.keyboard.press('n');
+        await page.keyboard.press(key);
+        await expect(field(page)).toHaveValue(text);
+    }
+    await blurEditor(page);
+    await expect.poll(() => storedTexts(page, today().title)).toEqual(['. buy milk', 'o ', '* . ', '- ', '! ', '= ', '< '].sort());
+}
+
+for (const width of [390, 1280]) {
+    test(`demo steps 1-3 at ${width}px`, async ({ page }) => {
+        test.skip(test.info().project.use.hasTouch, 'physical keyboard only');
+        const problems = [];
+        page.on('pageerror', err => problems.push(err.stack));
+        await page.setViewportSize({ width, height: 800 });
+        await goAndNew(page);
+        expect(problems).toEqual([]);
+    });
+}
+
+test('demo steps 1-8 in one flow', async ({ page }) => {
+    test.skip(test.info().project.use.hasTouch, 'physical keyboard only');
+    const problems = [];
+    page.on('pageerror', err => problems.push(err.stack));
+    await goAndNew(page);
+
+    // Step 4: n f prefills /pomo with the popup open; "20 write" and Enter run a 20-minute pomodoro.
+    await page.keyboard.press('n');
+    await page.keyboard.press('f');
+    await expect(field(page).last()).toHaveValue('/pomo ');
+    await expect(page.getByTestId('completion')).toBeVisible();
+    await page.keyboard.type('20 write');
+    await page.keyboard.press('Enter');
+    const timer = todayDay(page).getByTestId('timer');
+    await expect(timer).toHaveCount(1);
+    await expect(timer).toHaveAttribute('data-kind', 'pomodoro');
+    await expect(timer.getByTestId('timer-remaining')).toHaveText(/^(20:00|19:5\d)$/);
+
+    // Step 5: g alone times out after 5 seconds and c then does nothing.
+    await blurEditor(page);
+    const before = await hash(page);
+    await page.keyboard.press('g');
+    await expect(overlay(page)).toBeVisible();
+    await page.waitForTimeout(5000);
+    await expect(overlay(page)).toBeHidden();
+    await page.keyboard.press('c');
+    expect(await hash(page)).toBe(before);
+
+    // Step 6: ? lists every group and Esc closes it.
+    await page.keyboard.press('Shift+?');
+    await expect(help(page)).toBeVisible();
+    for (const group of ['Go', 'New', 'Editor', 'Global']) await expect(help(page).getByLabel(group, { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(help(page)).toBeHidden();
+
+    // Step 7: in a block, gn? is typed as text and opens nothing.
+    await field(page).last().click();
+    await page.keyboard.type('gn?');
+    await expect(field(page).last()).toHaveValue(/gn\?$/);
+    await expect(overlay(page)).toBeHidden();
+    await expect(help(page)).toBeHidden();
+
+    // Step 8: the Calendar sidebar item's tooltip.
+    const calendar = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Calendar' });
+    await calendar.hover();
+    await expect(calendar).toHaveAttribute('title', 'Calendar (g c)');
     expect(problems).toEqual([]);
 });
