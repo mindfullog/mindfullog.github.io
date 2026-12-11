@@ -92,7 +92,7 @@
         </form>
         <p class="mt-2 text-danger" role="alert" data-testid="repair-error" x-show="error" x-text="error"></p>
     </div>
-    <div class="app-shell desk:pl-56" x-data="shell" data-vault-gated>
+    <div class="app-shell desk:pl-56" x-data="shell" @go-today.window="goToday()" data-vault-gated>
         <div class="phone-toolbar" role="toolbar" aria-label="Symbols" data-phone-toolbar data-testid="phone-toolbar" hidden>
             <button type="button" data-symbol="." aria-label="Task">&bull;</button>
             <button type="button" data-symbol="o" aria-label="Event">&#9675;</button>
@@ -950,6 +950,17 @@
                 </template>
             </section>
         </main>
+    </div>
+    <div x-data="shortcuts" @keydown.window="onKey($event)" data-shortcut-overlay data-vault-gated>
+        <div class="palette-backdrop" x-show="open" x-cloak @click="reset()">
+            <div class="palette" role="group" :aria-label="title" data-testid="shortcut-overlay">
+                <ul class="shortcut-list">
+                    <template x-for="choice in choices" :key="choice.key">
+                        <li><span class="shortcut-key" x-text="choice.key"></span><span x-text="choice.label"></span></li>
+                    </template>
+                </ul>
+            </div>
+        </div>
     </div>
     <div x-data="palette" @keydown.window="onKey($event)" @open-palette.window="show()" data-vault-gated>
         <button type="button" class="palette-button" aria-label="Search" x-show="showButton" @click="show()">

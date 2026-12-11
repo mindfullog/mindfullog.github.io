@@ -162,6 +162,8 @@
     .palette-item { @apply flex min-h-[2.5rem] cursor-pointer items-center justify-between gap-3 rounded-ctl px-3 py-1 text-sm; }
     .palette-item-active { @apply bg-accent-soft text-accent; }
     .palette-label { @apply min-w-0 truncate; }
+    .shortcut-list { @apply grid grid-cols-2 gap-x-6 gap-y-1 p-3 text-sm; }
+    .shortcut-key { @apply mr-2 inline-block min-w-[1.5rem] rounded-ctl border px-1 text-center font-mono text-xs; }
     .palette-detail { @apply shrink-0 text-xs text-muted; }
     .scale-button { @apply rounded-ctl border px-3 py-1 text-sm; }
     .scale-button[aria-pressed=true] { @apply border-accent bg-accent-soft font-semibold text-accent; }
