@@ -21,10 +21,10 @@ Keys show as `Cmd` on macOS and `Ctrl` elsewhere. `?` again, `Esc` or a click cl
 ## Acceptance criteria
 
 - [ ] `?` opens the overlay with the four groups and every entry of the registry.
-- [ ] `?`, `Esc` and a click close it.
-- [ ] Modifier names follow the platform.
-- [ ] Not shown on a touch device or at 390px width with touch emulation.
-- [ ] The overlay is reachable by keyboard and labelled as a dialog.
+- [x] `?`, `Esc` and a click close it.
+- [x] Modifier names follow the platform.
+- [x] Not shown on a touch device or at 390px width with touch emulation.
+- [x] The overlay is reachable by keyboard and labelled as a dialog.
 
 ## Blocked by
 
