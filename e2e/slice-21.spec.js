@@ -75,3 +75,11 @@ test('g does nothing while typing, with a modifier or with the palette open', as
     await page.keyboard.press('g');
     await expect(overlay(page)).toBeVisible();
 });
+
+test('sidebar items show their go sequence as the tooltip', async ({ page }) => {
+    await page.goto('/');
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    for (const [label, key] of [['Journal', 'j'], ['Tasks', 't'], ['Pages', 'p'], ['Calendar', 'c'], ['Future', 'f'], ['Habits', 'h'], ['Settings', 's']]) {
+        await expect(nav.getByRole('link', { name: label })).toHaveAttribute('title', `${label} (g ${key})`);
+    }
+});
