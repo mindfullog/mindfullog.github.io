@@ -1,7 +1,7 @@
 # 04 — Export and import favourites
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ Export writes live favourites to `meta/favourites.json`, in the same shape as th
 
 ## Acceptance criteria
 
-- [ ] Export then import of a node with favourites restores them unchanged.
-- [ ] No file and no count when there are no favourites.
-- [ ] A malformed favourites file reports an error with path, like other meta files.
-- [ ] Round-trip unit test; `npm test` passes.
+- [x] Export then import of a node with favourites restores them unchanged.
+- [x] No file and no count when there are no favourites.
+- [x] A malformed favourites file reports an error with path, like other meta files.
+- [x] Round-trip unit test; `npm test` passes.
 
 ## Blocked by
 

@@ -1,7 +1,7 @@
 # 02 — Favourites section on the Pages tab
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,11 +13,11 @@ With an empty query, the Pages tab shows a Favourites section above the recent l
 
 ## Acceptance criteria
 
-- [ ] Favourites render at the top, alphabetically by raw title; dates sort chronologically.
-- [ ] No page appears in both the section and the recent list.
-- [ ] Section hidden when empty and while searching; search results star favourites.
-- [ ] An orphan favourite is not shown and no write happens.
-- [ ] Unit tests for the split, sort and orphan filter; `npm test` passes.
+- [x] Favourites render at the top, alphabetically by raw title; dates sort chronologically.
+- [x] No page appears in both the section and the recent list.
+- [x] Section hidden when empty and while searching; search results star favourites.
+- [x] An orphan favourite is not shown and no write happens.
+- [x] Unit tests for the split, sort and orphan filter; `npm test` passes.
 
 ## Blocked by
 

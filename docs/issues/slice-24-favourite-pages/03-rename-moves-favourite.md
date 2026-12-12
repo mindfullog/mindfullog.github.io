@@ -1,7 +1,7 @@
 # 03 — Rename moves the favourite
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ Renaming a starred named page tombstones `favourite:<oldPageId>` and creates `fa
 
 ## Acceptance criteria
 
-- [ ] After rename the page is still starred under its new title; the old favourite is a tombstone.
-- [ ] Both writes are in the rename batch.
-- [ ] Renaming an unstarred page writes no favourite records.
-- [ ] Unit test; `npm test` passes.
+- [x] After rename the page is still starred under its new title; the old favourite is a tombstone.
+- [x] Both writes are in the rename batch.
+- [x] Renaming an unstarred page writes no favourite records.
+- [x] Unit test; `npm test` passes.
 
 ## Blocked by
 
