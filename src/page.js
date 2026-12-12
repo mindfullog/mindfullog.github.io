@@ -1,4 +1,4 @@
-import { allRecords, getRecord } from './store.js';
+import { allRecords, getRecord, putRecords } from './store.js';
 import { pageId, pageKind, normaliseTitle } from './records.js';
 import { glyphOf } from './signifiers.js';
 import { linkedReferences, namespaceChildren } from './views.js';
@@ -6,6 +6,7 @@ import { renderBlock } from './markdown.js';
 import { parseRoute, pageHref, titleHref, futureHref } from './route.js';
 import { onRoute } from './shell.js';
 import { planRename } from './rename.js';
+import { favouriteId, planFavouriteToggle } from './favourites.js';
 import * as session from './session.js';
 
 // Any named page: its blocks, edited with the Journal's outliner, then the blocks on other pages that link to it.
@@ -20,6 +21,7 @@ export function pageScreen() {
         current: null,
         references: [],
         children: [],
+        starred: false,
         renaming: false,
         renameDraft: '',
         renameError: '',
@@ -48,8 +50,9 @@ export function pageScreen() {
             this.children = [];
             this.renaming = false;
             const id = pageId(title);
-            const [record, blocks, pages] = await Promise.all([getRecord(id), allRecords('block'), allRecords('page')]);
+            const [record, blocks, pages, star] = await Promise.all([getRecord(id), allRecords('block'), allRecords('page'), getRecord(favouriteId(id))]);
             if (mine !== loads) return;
+            this.starred = Boolean(star) && !star.deleted;
             this.references = linkedReferences(blocks, pages, id).map(({ page, blocks: linking }) => ({
                 key: page.id,
                 title: page.data.title,
@@ -64,6 +67,16 @@ export function pageScreen() {
             const live = record && !record.deleted;
             const year = pageKind(title) === 'future' ? Number(normaliseTitle(title).slice('future/'.length)) : null;
             this.current = { title: live ? record.data.title : title, weekday: '', renamable: live && record.data.kind === 'named', year, n: ++opens };
+        },
+
+        async toggleFavourite() {
+            const title = this.current.title;
+            const id = pageId(title);
+            const [page, favourite] = await Promise.all([getRecord(id), getRecord(favouriteId(id))]);
+            const clock = await session.getClock([page, favourite].filter(Boolean));
+            const records = planFavouriteToggle({ title, page, favourite, at: new Date().toISOString() }, () => clock.tick());
+            this.starred = !records.at(-1).deleted;
+            await putRecords(records);
         },
 
         startRename() {

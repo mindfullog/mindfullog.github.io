@@ -220,7 +220,7 @@ See [ADR 0004](adr/0004-block-model-and-signifiers.md). Every line the user writ
 ```js
 {
   id,       // ULID, or a deterministic ID (§7.2)
-  type,     // 'block' | 'page' | 'routine-check' | 'device'
+  type,     // 'block' | 'page' | 'routine-check' | 'device' | 'favourite'
   hlc,      // '<wallMs 13 digits>-<counter 4 digits>-<deviceId>'
   base,     // hlc of the version this edit started from; null when created
   deleted,  // true for a tombstone; data is then {}
@@ -236,6 +236,7 @@ See [ADR 0004](adr/0004-block-model-and-signifiers.md). Every line the user writ
 | `block` | `{ pageId, parentId, order, text, createdAt, stateAt?, dateOverride?, conflictOf?, timer? }` | ULID |
 | `routine-check` | `{ blockId, date }` | `routine-check:<blockId>:<date>` |
 | `device` | `{ deviceId, name, pubkey, addedAt, revokedAt? }` | `device:<deviceId>` |
+| `favourite` | `{ pageId, at }` | `favourite:<pageId>` |
 
 - **Kinds of page**:
 
@@ -248,6 +249,7 @@ See [ADR 0004](adr/0004-block-model-and-signifiers.md). Every line the user writ
 
   A page record is created implicitly, the first time a block is written to the page or the page is linked to.
 - Two devices that create the same page title get the same ID, so they converge without duplicates.
+- **Favourites**: starring a page writes a `favourite` record; unstarring writes a tombstone, and starring again revives the same ID. It is not a page field, so starring does not change the page's HLC or its place in the recent list. Starring a page with no page record creates both in one write.
 - **Renaming** a named page: a new page record is created, every block is moved to it, every `[[old]]` and `#old` in all block text is rewritten, and the old page becomes a tombstone.
 - **`order`** is a fractional index string among siblings. `parentId` is `null` for top-level blocks.
 - **`text`** is the only source of truth for the block's kind, state, date, recurrence, links and markers (§8.2). It can contain newlines (Shift-Enter).
