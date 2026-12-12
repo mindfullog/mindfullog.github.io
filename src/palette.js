@@ -1,4 +1,4 @@
-import { getRecord, blocksOfPage } from './store.js';
+import { getRecord, blocksOfPage, allRecords } from './store.js';
 import { getClock, ensurePage, writer, commit, sync } from './session.js';
 import { normaliseTitle, newBlock, orderBetween, pageId } from './records.js';
 import { isApplePlatform, TOGGLE_FAVOURITE } from './shortcuts.js';
@@ -7,7 +7,8 @@ import { parse } from './signifiers.js';
 import { titleHref, parseRoute } from './route.js';
 import { favouriteId, isStarred } from './favourites.js';
 import { moveSelection } from './editor.js';
-import { searchIndex } from './search.js';
+import { searchIndex, searchReady } from './search.js';
+import { recentPages } from './pages.js';
 
 // What the Android share sheet sends (Web Share Target, GET) as the text of one block: the shared text, then the URL
 // unless the text has it already. A bare URL with a title becomes a link. Empty when nothing was shared.
@@ -21,10 +22,11 @@ export function sharedText(params) {
 // The rows of the palette for a query: matching pages, then matching blocks, then "Create page" unless a page already has
 // that title or the title cannot be linked. `titles` maps the page id of every block found to that page's title; a block
 // whose page is unknown is left out. `starred` is whether the open page is a favourite, and is undefined off the page screen.
-// While `sharing`, the palette picks the page that shared text goes to: only pages and "Create page".
-export function paletteItems({ query, pages, blocks, titles, starred, sharing = false, today = new Date() }) {
+// While `sharing`, the palette picks the page that shared text goes to: only pages and "Create page". With no query yet
+// it lists the `recent` pages, so an existing page can be picked without typing.
+export function paletteItems({ query, pages, blocks, titles, starred, sharing = false, recent = [], today = new Date() }) {
     const title = query.replace(/\s+/g, ' ').trim();
-    if (title === '') return [];
+    if (title === '') return sharing ? recent.map(page => ({ type: 'page', label: page.title, href: titleHref(page.title) })) : [];
     if (sharing) return [...pages.map(page => ({ type: 'page', label: page.title, href: titleHref(page.title) })), ...createItem(title, pages)];
     // `/goal text` adds a monthly goal to the current month page (SPEC §8.6).
     const goal = /^\/goal\s+(.+)$/.exec(title)?.[1];
@@ -89,8 +91,17 @@ async function appendToPage({ title, text }) {
 let sharedOnStart = '';
 export const shareOnStart = text => { sharedOnStart = text; };
 
+const RECENT = 30;
+
+// The pages offered for shared text before anything is typed: favourites, then the most recently changed.
+export const sharePages = records => {
+    const pages = recentPages(records);
+    return [...pages.filter(page => page.favourite), ...pages.filter(page => !page.favourite)].slice(0, RECENT);
+};
+
 export function palette() {
     let searching = 0;
+    let recent = [];
 
     return {
         open: false,
@@ -110,6 +121,8 @@ export function palette() {
             this.query = '';
             this.items = [];
             this.index = 0;
+            recent = [];
+            if (shared) allRecords().then(records => { recent = sharePages(records); }, () => {}).then(() => this.search());
             // x-show can still hide the field on the next tick, when the palette opens again soon after closing.
             const focus = () => this.$refs.field.focus();
             this.$nextTick(() => {
@@ -148,6 +161,7 @@ export function palette() {
 
         async search() {
             const mine = ++searching;
+            await searchReady;
             const sharing = Boolean(this.shared);
             const pages = searchIndex.pages(this.query);
             const blocks = sharing ? [] : searchIndex.blocks(this.query);
@@ -160,7 +174,7 @@ export function palette() {
             const onPage = route.screen === 'page';
             const starred = onPage ? isStarred(await getRecord(favouriteId(pageId(route.title)))) : undefined;
             if (mine !== searching) return;
-            this.items = paletteItems({ query: this.query, pages, blocks, titles, starred, sharing });
+            this.items = paletteItems({ query: this.query, pages, blocks, titles, starred, sharing, recent });
             this.index = 0;
         },
 

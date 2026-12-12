@@ -45,6 +45,11 @@ export function createSearch() {
 // The index the app uses: filled by `buildSearch` when the app loads, and by `session.writer` on every write.
 export const searchIndex = createSearch();
 
+let markReady;
+// Settles once the load of the whole store is in the index: on a phone, decrypting every record takes a while.
+export const searchReady = new Promise(resolve => { markReady = resolve; });
+
 export function buildSearch(records) {
     records.forEach(record => searchIndex.upsert(record));
+    markReady();
 }
