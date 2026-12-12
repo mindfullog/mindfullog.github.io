@@ -133,7 +133,7 @@
                     <button type="button" class="btn-icon" @click="goToday()"><svg class="icon" aria-hidden="true"><use href="#i-today"/></svg><span>Today</span></button>
                 </div>
                 <template x-for="day in days" :key="day.title">
-                    <section data-testid="day" :data-title="day.title" class="mb-8" x-data="journalApp(day, { foldable: true })" @expand-day.window="if ($event.detail === heading.title) expandDay()" @append-entry.window="if (isToday) appendEntry($event.detail.text)">
+                    <section data-testid="day" :data-title="day.title" class="mb-8" x-data="journalApp(day, { foldable: true })" @expand-day.window="if ($event.detail === heading.title) expandDay()" @focus-block.window="if ($event.detail.day === heading.title) focusBlock($event.detail.block)" @append-entry.window="if (isToday) appendEntry($event.detail.text)">
                         <header class="mb-4">
                             <template x-if="isToday">
                                 <h1 class="text-2xl font-bold"><button type="button" class="fold-toggle" data-testid="day-fold" :aria-expanded="!dayFolded" @click="toggleDay()"><span class="fold-chevron" :data-folded="dayFolded" aria-hidden="true"></span><span x-text="$displayDate(heading.title)"></span></button></h1>
@@ -437,6 +437,7 @@
                                                 <li class="task-row" data-testid="task-child" :style="`padding-left: ${child.depth * 1.5}rem`">
                                                     <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(child.text)"></span></span>
                                                     <div class="block-text block-view min-w-0 flex-1" x-html="render(child)"></div>
+                                                    <a :href="child.href" class="text-sm text-muted" data-testid="task-child-open" aria-label="Open on its page">↗</a>
                                                 </li>
                                             </template>
                                         </ul>

@@ -2,7 +2,16 @@ import { pageKind, journalTitle } from './records.js';
 import { isSection } from './help.js';
 
 // The screen is kept in the URL hash, so Back and Forward work and a reload opens the same screen.
+// A route may end in `?block=<id>`, the block to open and focus on its page.
 export function parseRoute(hash) {
+    const at = hash.indexOf('?');
+    if (at === -1) return parsePath(hash);
+    const block = new URLSearchParams(hash.slice(at + 1)).get('block');
+    const route = parsePath(hash.slice(0, at));
+    return block && (route.screen === 'journal' || route.screen === 'page') ? { ...route, block } : route;
+}
+
+function parsePath(hash) {
     if (hash === '#/tasks') return { screen: 'tasks', day: null };
     if (hash === '#/pages') return { screen: 'pages', day: null };
     const marker = filterOf(hash);
@@ -45,6 +54,9 @@ export function titleHref(title) {
     if (kind === 'journal') return journalHref(title);
     return kind === 'future' ? futureHref(title.trim().slice('future/'.length)) : pageHref(title);
 }
+
+// Opens the block `id` on the page called `title`: the page opens, unfolds the block's ancestors and focuses it.
+export const blockHref = (title, id) => `${titleHref(title)}?block=${encodeURIComponent(id)}`;
 
 // The Tasks screen filtered by a marker such as `@home`, which is part of the hash so a reload keeps it.
 export const tasksHref = marker => `#/tasks/${encodeURIComponent(marker)}`;
