@@ -384,7 +384,10 @@
                     <h2 class="mb-2 text-lg font-bold" x-text="group.label"></h2>
                     <ul>
                         <template x-for="item in group.items" :key="item.key">
-                            <li class="task-row" data-testid="task" :data-key="item.key">
+                            <li class="task-row relative flex-wrap" data-testid="task" :data-key="item.key">
+                                <template x-if="item.childCount > 0">
+                                    <button type="button" class="block-fold" data-testid="task-children-toggle" :data-count="item.childCount" :aria-label="(expanded[item.key] ? 'Hide ' : 'Show ') + item.childCount + ' nested'" :aria-expanded="Boolean(expanded[item.key])" @click="toggleChildren(item)"><span class="fold-chevron" :data-folded="!expanded[item.key]" aria-hidden="true"></span></button>
+                                </template>
                                 <span class="outline-lead" aria-hidden="true">
                                     <template x-if="focusedKey === item.key">
                                         <span class="outline-bullet"></span>
@@ -428,21 +431,23 @@
                                     <template x-if="!item.href">
                                         <span class="task-page" data-testid="task-page" x-text="$displayDate(item.title)"></span>
                                     </template>
-                                    <template x-if="item.childCount > 0">
-                                        <button type="button" class="ml-2 text-sm text-muted" data-testid="task-children-toggle" :aria-label="expanded[item.key] ? 'Hide children' : 'Show children'" :aria-expanded="Boolean(expanded[item.key])" @click="toggleChildren(item)" x-text="(expanded[item.key] ? '▾ ' : '▸ ') + item.childCount"></button>
-                                    </template>
-                                    <template x-if="item.childCount > 0 && expanded[item.key]">
-                                        <ul data-testid="task-children">
-                                            <template x-for="child in item.children" :key="child.key">
-                                                <li class="task-row relative" data-testid="task-child" :style="`margin-left: ${child.depth * 1.5}rem`">
-                                                    <button type="button" class="block-fold" :class="{ 'block-fold-hidden': !child.hasChildren }" data-testid="task-child-fold" :aria-label="child.folded ? 'Expand' : 'Collapse'" :aria-expanded="!child.folded" :tabindex="child.hasChildren ? 0 : -1" @click="toggleChildFold(child)"><span class="fold-chevron" :data-folded="child.folded" aria-hidden="true"></span></button>
-                                                    <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(child.text)"></span></span>
-                                                    <div class="block-text block-view min-w-0 flex-1 cursor-pointer" data-testid="task-child-open" title="Open on its page" @click="openChild(child, $event)" x-html="render(child)"></div>
-                                                </li>
-                                            </template>
-                                        </ul>
-                                    </template>
                                 </div>
+                                <template x-if="item.childCount > 0 && expanded[item.key]">
+                                    <ul class="basis-full" data-testid="task-children">
+                                        <template x-for="child in item.children" :key="child.key">
+                                            <li class="task-row relative" data-testid="task-child">
+                                                <button type="button" class="block-fold" :class="{ 'block-fold-hidden': !child.hasChildren }" data-testid="task-child-fold" :aria-label="child.folded ? 'Expand' : 'Collapse'" :aria-expanded="!child.folded" :tabindex="child.hasChildren ? 0 : -1" @click="toggleChildFold(child)"><span class="fold-chevron" :data-folded="child.folded" aria-hidden="true"></span></button>
+                                                <span class="outline-lead" aria-hidden="true">
+                                                    <template x-for="level in child.depth + 1" :key="level">
+                                                        <span class="outline-guide"></span>
+                                                    </template>
+                                                    <span class="glyph" data-testid="glyph" :data-glyph="glyph(child.text)"></span>
+                                                </span>
+                                                <div class="block-text block-view min-w-0 flex-1 cursor-pointer" data-testid="task-child-open" title="Open on its page" @click="openChild(child, $event)" x-html="render(child)"></div>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </template>
                             </li>
                         </template>
                     </ul>
@@ -1074,8 +1079,8 @@
                     <p>The Tasks screen lists every open task (<code>.</code>) from every page, grouped as overdue, today, upcoming and undated. Edit a task in place there.</p>
                     <p><code>@context</code> and <code>+project</code> in a block are <b>markers</b>. Click one, or open <code>#/tasks/@home</code>, to filter Tasks by it.</p>
                     <p>Cmd-Enter (Ctrl-Enter) toggles <code>.</code> and <code>x</code>. You can complete a parent that still has open sub-tasks; a toast offers "Complete them too" or Undo.</p>
-                    <p>A task with nested blocks shows <code>▸ 2</code>, the number of its descendants. Click it to expand them, read-only and with their glyphs; the toggle lasts for the session. A sub-task is listed on its own and also under its parent. <code>↗</code> opens a child on its own page.</p>
-                    <div class="help-example"><code>. pack</code> with <code>- check weather</code> and <code>o 18:00 taxi</code> nested under it<div class="help-row"><span class="help-glyph" data-glyph="•"></span><div class="help-view">pack <span class="help-render-note">▸ 2</span></div></div><div class="help-row"><span class="help-glyph" data-glyph="–"></span><div class="help-view">check weather</div></div><div class="help-row"><span class="help-glyph" data-glyph="○"></span><div class="help-view">taxi</div></div></div>
+                    <p>A task with nested blocks has a fold arrow, collapsed at first; hover it to see how many blocks are nested. Click it to expand them, read-only and with their glyphs; the toggle lasts for the session. A sub-task is listed on its own and also under its parent. Click a child to open it on its own page.</p>
+                    <div class="help-example"><code>. pack</code> with <code>- check weather</code> and <code>o 18:00 taxi</code> nested under it<div class="help-row"><span class="help-glyph" data-glyph="•"></span><div class="help-view">pack</div></div><div class="help-row"><span class="help-glyph" data-glyph="–"></span><div class="help-view">check weather</div></div><div class="help-row"><span class="help-glyph" data-glyph="○"></span><div class="help-view">taxi</div></div></div>
                     <div class="help-example"><code>. fix bike @home +garage</code><div class="help-row"><span class="help-glyph" data-glyph="•"></span><div class="help-view">fix bike <a class="help-marker">@home</a> <a class="help-marker">+garage</a></div></div></div>
                 </section>
                 <section id="help-pages" class="help-section">

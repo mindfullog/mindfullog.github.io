@@ -46,11 +46,11 @@ test('slice 25 demo 1-2: a task shows its collapsed subtree, which stays open ac
     await navLink(page, 'Tasks').click();
     await expect(page.getByTestId('task')).toHaveCount(1);
     const pack = task(page, 'pack');
-    await expect(pack.getByTestId('task-children-toggle')).toHaveText('▸ 2');
+    await expect(pack.getByTestId('task-children-toggle')).toHaveAttribute('data-count', '2');
     await expect(pack.getByTestId('task-child')).toHaveCount(0);
 
     await pack.getByTestId('task-children-toggle').click();
-    await expect(pack.getByTestId('task-children-toggle')).toHaveText('▾ 2');
+    await expect(pack.getByTestId('task-children-toggle')).toHaveAttribute('aria-expanded', 'true');
     await expect(pack.getByTestId('task-child')).toHaveCount(2);
     await expect(pack.getByTestId('task-child').locator('.block-view')).toHaveText(['check weather', /taxi$/]);
     expect(await glyphs(pack.getByTestId('task-children'))).toEqual(['–', '○']);
@@ -72,7 +72,7 @@ test('slice 25 demo 1-2: a task shows its collapsed subtree, which stays open ac
     await navLink(page, 'Tasks').click();
     await expect(page.getByTestId('task')).toHaveCount(2);
     await expect(task(page, 'passport')).toHaveCount(1);
-    await expect(task(page, 'pack').getByTestId('task-children-toggle')).toHaveText('▾ 3');
+    await expect(task(page, 'pack').getByTestId('task-children-toggle')).toHaveAttribute('data-count', '3');
     await expect(task(page, 'pack').getByTestId('task-child').locator('.block-view')).toHaveText(['check weather', /taxi$/, 'passport']);
     await expect(task(page, 'passport').getByTestId('task-children-toggle')).toHaveCount(0);
 
@@ -181,7 +181,7 @@ test('slice 25: a Tasks child folds with the source page and opens on its page b
     await expect(task(page, 'pack').getByTestId('task-child')).toHaveCount(2);
     await task(page, 'pack').getByTestId('task-child-fold').first().click();
     await expect(task(page, 'pack').getByTestId('task-child')).toHaveCount(1);
-    await expect(task(page, 'pack').getByTestId('task-children-toggle')).toHaveText('▾ 2');
+    await expect(task(page, 'pack').getByTestId('task-children-toggle')).toHaveAttribute('data-count', '2');
 
     await goTo(page, '#/page/plan');
     await expect(page.getByTestId('page-block').filter({ hasText: 'deep' })).toBeHidden();
