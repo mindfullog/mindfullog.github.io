@@ -106,3 +106,32 @@ test('a malformed routine-check file fails the whole import', () => {
     assert.match(importTree({ ...files, 'meta/routine-checks/2026-12.json': JSON.stringify([moved]) }).errors[0], /id does not match/);
     assert.match(importTree({ ...files, 'meta/routine-checks/2026-11.json': files['meta/routine-checks/2026-12.json'] }).errors[0], /not in the month/);
 });
+
+const favourite = (pageId, deleted = false) => ({ id: `favourite:${pageId}`, type: 'favourite', hlc: '1765260000400-0000-dev1', base: null, deleted, data: deleted ? {} : { pageId, at: '2026-12-09T10:00:00.000Z' } });
+
+test('live favourites are exported to meta/favourites.json and come back unchanged', () => {
+    const favourites = [favourite('page:b'), favourite('page:a'), favourite('page:gone', true)];
+    const files = exportTree([...records, ...favourites], meta);
+    assert.deepEqual(JSON.parse(files['meta/favourites.json']).map(item => item.id), ['favourite:page:a', 'favourite:page:b']);
+    assert.equal(JSON.parse(files['manifest.json']).counts.favourite, 2);
+    const { records: back, errors } = importTree(files);
+    assert.deepEqual(errors, []);
+    const byId = new Map(back.map(record => [record.id, record]));
+    for (const item of favourites.slice(0, 2)) assert.deepEqual(byId.get(item.id), item);
+});
+
+test('no favourites means no file and no count', () => {
+    const files = exportTree(records, meta);
+    assert.equal('meta/favourites.json' in files, false);
+    assert.equal('favourite' in JSON.parse(files['manifest.json']).counts, false);
+});
+
+test('a malformed favourites file fails the whole import with its path', () => {
+    const files = exportTree([...records, favourite('page:a')], meta);
+    const bad = { ...files, 'meta/favourites.json': '[{"id":"favourite:page:a","type":"favourite","hlc":"1765260000400-0000-dev1","base":null,"deleted":false,"data":{"at":"x"}}]' };
+    const result = importTree(bad);
+    assert.deepEqual(result.records, []);
+    assert.match(result.errors[0], /^meta\/favourites\.json\[0\]: invalid record: favourite\.pageId/);
+    assert.match(importTree({ ...files, 'meta/favourites.json': 'nope' }).errors[0], /^meta\/favourites\.json: not JSON/);
+    assert.match(importTree({ ...files, 'meta/favourites.json': JSON.stringify([favourite('page:b')].map(item => ({ ...item, id: 'favourite:page:a' }))) }).errors[0], /id does not match/);
+});
