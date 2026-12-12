@@ -58,6 +58,8 @@ export function settingsScreen() {
         passphraseMessage: '',
         resetWord: '',
         theme: 'system',
+        accent: 'blue',
+        hue: 210,
 
         async init() {
             try {
@@ -69,18 +71,23 @@ export function settingsScreen() {
             this.notifications = await loadNotifySettings();
             this.idleTimeout = await idleTimeout();
             this.relays = ((await getMeta('relays')) ?? []).join('\n');
-            try { this.theme = localStorage.getItem('theme') ?? 'system'; } catch {}
+            this.theme = appearance.read('theme') ?? 'system';
+            this.accent = appearance.read('accent') ?? 'blue';
+            this.hue = Number(appearance.read('accent-hue')) || 210;
         },
 
-        // Per-device view preference, kept in localStorage so index.html can apply it before first paint.
+        // Per-device look, kept in localStorage by src/appearance.js so index.html applies it before first paint.
         saveTheme() {
-            const root = document.documentElement;
-            if (this.theme === 'system') delete root.dataset.theme;
-            else root.dataset.theme = this.theme;
-            try {
-                if (this.theme === 'system') localStorage.removeItem('theme');
-                else localStorage.setItem('theme', this.theme);
-            } catch {}
+            appearance.set('theme', this.theme === 'system' ? null : this.theme);
+        },
+
+        saveAccent() {
+            if (this.accent === 'custom') appearance.set('accent-hue', String(this.hue));
+            appearance.set('accent', this.accent === 'blue' ? null : this.accent);
+        },
+
+        saveHue() {
+            appearance.set('accent-hue', String(this.hue));
         },
 
         saveIdleTimeout() {

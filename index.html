@@ -8,7 +8,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#0a62d6">
     <link rel="stylesheet" href="vendor/tailwind.css">
-    <script>try { const theme = localStorage.getItem('theme'); if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme; } catch {}</script>
+    <script src="src/appearance.js"></script>
     <script defer src="vendor/fullcalendar.global.min.js"></script>
     <script defer src="vendor/chart.umd.min.js"></script>
     <script type="module" src="src/main.js"></script>
@@ -893,7 +893,7 @@
             <h1 class="mb-4 text-2xl font-bold">Settings</h1>
             <section class="mb-6" aria-labelledby="appearance-heading" data-testid="appearance-settings">
                 <h2 id="appearance-heading" class="mb-2 text-lg font-bold">Appearance</h2>
-                <p class="mb-3 text-muted">This setting stays on this device.</p>
+                <p class="mb-3 text-muted">These settings stay on this device.</p>
                 <div class="grid max-w-sm grid-cols-[1fr_6rem] items-center gap-2">
                     <label for="theme-setting">Theme</label>
                     <select id="theme-setting" class="rounded-ctl border bg-surface px-2 py-1" data-testid="theme-setting" x-model="theme" @change="saveTheme()">
@@ -901,6 +901,22 @@
                         <option value="dark">Dark</option>
                         <option value="light">Light</option>
                     </select>
+                    <label for="accent-setting">Accent colour</label>
+                    <select id="accent-setting" class="rounded-ctl border bg-surface px-2 py-1" data-testid="accent-setting" x-model="accent" @change="saveAccent()">
+                        <option value="blue">Blue</option>
+                        <option value="violet">Violet</option>
+                        <option value="green">Green</option>
+                        <option value="orange">Orange</option>
+                        <option value="rose">Rose</option>
+                        <option value="teal">Teal</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                    <template x-if="accent === 'custom'">
+                        <label for="accent-hue">Hue</label>
+                    </template>
+                    <template x-if="accent === 'custom'">
+                        <input id="accent-hue" type="range" min="0" max="359" step="1" class="accent-accent" data-testid="accent-hue" x-model.number="hue" @input="saveHue()">
+                    </template>
                 </div>
             </section>
             <section class="mb-6" aria-labelledby="timers-heading" data-testid="timer-settings">
