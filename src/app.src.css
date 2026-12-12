@@ -66,6 +66,25 @@
         --c-warn-soft: 53 41 15;
     }
 
+    /* Accent presets (src/appearance.js). Selectors outrank the base theme blocks above. */
+    :root[data-accent='violet'] { --c-accent: 109 40 217; --c-accent-ink: 255 255 255; --c-accent-soft: 237 233 254; }
+    :root[data-accent='green'] { --c-accent: 21 128 61; --c-accent-ink: 255 255 255; --c-accent-soft: 220 252 231; }
+    :root[data-accent='orange'] { --c-accent: 194 65 12; --c-accent-ink: 255 255 255; --c-accent-soft: 255 237 213; }
+    :root[data-accent='rose'] { --c-accent: 190 18 60; --c-accent-ink: 255 255 255; --c-accent-soft: 255 228 230; }
+    :root[data-accent='teal'] { --c-accent: 15 118 110; --c-accent-ink: 255 255 255; --c-accent-soft: 204 251 241; }
+    @media (prefers-color-scheme: dark) {
+        :root[data-accent='violet']:not([data-theme='light']) { --c-accent: 167 139 250; --c-accent-ink: 22 10 48; --c-accent-soft: 46 32 82; }
+        :root[data-accent='green']:not([data-theme='light']) { --c-accent: 74 222 128; --c-accent-ink: 5 36 17; --c-accent-soft: 20 52 33; }
+        :root[data-accent='orange']:not([data-theme='light']) { --c-accent: 251 146 60; --c-accent-ink: 51 20 2; --c-accent-soft: 62 36 16; }
+        :root[data-accent='rose']:not([data-theme='light']) { --c-accent: 251 113 133; --c-accent-ink: 56 8 20; --c-accent-soft: 66 24 34; }
+        :root[data-accent='teal']:not([data-theme='light']) { --c-accent: 45 212 191; --c-accent-ink: 4 40 36; --c-accent-soft: 16 52 48; }
+    }
+    :root[data-theme='dark'][data-accent='violet'] { --c-accent: 167 139 250; --c-accent-ink: 22 10 48; --c-accent-soft: 46 32 82; }
+    :root[data-theme='dark'][data-accent='green'] { --c-accent: 74 222 128; --c-accent-ink: 5 36 17; --c-accent-soft: 20 52 33; }
+    :root[data-theme='dark'][data-accent='orange'] { --c-accent: 251 146 60; --c-accent-ink: 51 20 2; --c-accent-soft: 62 36 16; }
+    :root[data-theme='dark'][data-accent='rose'] { --c-accent: 251 113 133; --c-accent-ink: 56 8 20; --c-accent-soft: 66 24 34; }
+    :root[data-theme='dark'][data-accent='teal'] { --c-accent: 45 212 191; --c-accent-ink: 4 40 36; --c-accent-soft: 16 52 48; }
+
     body { @apply bg-page text-ink font-sans antialiased; }
     :focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 2px; }
     [hidden], [x-cloak] { display: none !important; }
