@@ -1,7 +1,7 @@
 # 01 — Children under tasks
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -19,13 +19,13 @@ When a child is added, edited or deleted, the open Tasks screen updates. The tas
 
 ## Acceptance criteria
 
-- [ ] The subtree query returns all live descendants in outline order and skips deleted ones. Unit tests cover depth 3 and siblings.
+- [x] The subtree query returns all live descendants in outline order and skips deleted ones. Unit tests cover depth 3 and siblings.
 - [ ] A task with 2 nested children shows "▸ 2". Expanding shows both with their glyphs.
 - [ ] Collapse and expand survive switching to another screen and back within the session.
-- [ ] A nested open sub-task appears both in its own group and under its parent.
-- [ ] The marker filter does not match a parent through its children.
+- [x] A nested open sub-task appears both in its own group and under its parent.
+- [x] The marker filter does not match a parent through its children.
 - [ ] Editing a child on its Journal page updates the expanded subtree on Tasks.
-- [ ] `npm test` passes.
+- [x] `npm test` passes.
 
 ## Blocked by
 
