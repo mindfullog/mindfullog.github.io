@@ -74,7 +74,10 @@ export function journalApp(day, { foldable = false } = {}) {
             window.addEventListener('pagehide', onPageHide);
             document.addEventListener('visibilitychange', onVisibility);
             onHabitCreated = ({ detail }) => { this.habits = new Map([...(this.habits ?? []), [detail.id, detail.definition]]); };
-            onHashChange = () => this.loadHabits();
+            onHashChange = () => {
+                this.loadHabits();
+                this.syncFolds();
+            };
             window.addEventListener('habit-created', onHabitCreated);
             window.addEventListener('hashchange', onHashChange);
             attachDrag(this.$root, (from, to, position) => this.dropPlan(from, to, position) !== null, (from, to, position) => this.drop(from, to, position));
@@ -106,6 +109,8 @@ export function journalApp(day, { foldable = false } = {}) {
             this.expandDay();
             this.reveal(id);
             await this.$nextTick();
+            // The row shows once Alpine has rendered the unfolded ancestors and the screen is on display; a hidden textarea takes no focus.
+            for (let waited = 0; waited < 1000 && this.$root.querySelector(`[data-key="${id}"]`)?.offsetParent == null; waited += 20) await new Promise(resolve => setTimeout(resolve, 20));
             this.focusOn(id);
             await this.$nextTick();
             this.$root.querySelector(`[data-key="${id}"]`)?.scrollIntoView({ block: 'center' });
@@ -249,6 +254,16 @@ export function journalApp(day, { foldable = false } = {}) {
                     cut = block.hasChildren && block.folded ? block.depth : null;
                 }
             });
+        },
+
+        // The Page screen's fold arrows write the same state while this day stays loaded.
+        syncFolds() {
+            const latest = foldState();
+            if (this.blocks.every(block => Boolean(latest[block.key]) === block.folded)) return;
+            Object.keys(folds).forEach(key => delete folds[key]);
+            Object.assign(folds, latest);
+            this.blocks.forEach(block => { block.folded = Boolean(folds[block.key]); });
+            this.refresh();
         },
 
         toggleBlock(block) {

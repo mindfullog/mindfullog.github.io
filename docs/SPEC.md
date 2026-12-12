@@ -317,9 +317,9 @@ The UI is built around **one screen**: today's journal page, which is always ope
 | Screen | Contents |
 |---|---|
 | **Journal** (home) | Today's page with its header (§8.10). Earlier days load as you scroll down. |
-| **Page** | Any page: named, month, future or a past journal day. Shows the page's blocks, then "Linked references" (blocks on other pages that link here), then "Scheduled here" (§8.4). A namespace page lists its child pages. The header has a star button that adds or removes the page from favourites (§8.7). |
+| **Page** | Any page: named, month, future or a past journal day. Shows the page's blocks, then "Linked references" (blocks on other pages that link here, each with its nested children, §8.7), then "Scheduled here" (§8.4). A namespace page lists its child pages. The header has a star button that adds or removes the page from favourites (§8.7). |
 | **Pages** | Every page, most recently changed first, with a search field. A **Favourites** section sits at the top: starred pages sorted by title (`localeCompare`, numeric, case-insensitive), so dates sort chronologically and namespaces group. A favourite is not repeated in the list below. The section is hidden when it is empty and while a search query is typed; search shows one flat list with a star marker on favourites. |
-| **Tasks** | Every open task block (`.`), from any page, grouped as overdue, today, upcoming and undated. Filters by `@context` and `+project`. Each task can be edited in place. |
+| **Tasks** | Every open task block (`.`), from any page, grouped as overdue, today, upcoming and undated. Filters by `@context` and `+project`. Each task can be edited in place, and shows its nested children (§8.5). |
 | **Calendar** | Day, week and month views of event blocks, recurring blocks and routines. |
 | **Future Log** | One year: 12 month sections plus "this year, no month". Shows blocks typed on `future/YYYY` and references to blocks scheduled with `<` from other pages. Editable. |
 | **Habits** | The dashboard (§8.8), plus links to the habit definition pages. |
@@ -450,6 +450,10 @@ sig     := '-' | '.' | 'x' | '>' | '<' | '~' | 'o' | '!' | '='
 - **Migration** (`>`): copies the block, with its open descendants, as a new `.` block on today's page, and sets the original to `>`.
 - **Scheduling** (`<`): sets the signifier, and the date chip opens straight away so a date can be picked.
 
+- **Nested children on the Tasks screen**: a task with nested blocks shows a toggle `▸ N`, `N` being the number of its descendants. The subtree is collapsed by default. Expanding it shows the children read-only, in outline order, each with its glyph, of every kind (notes, events, sub-tasks, done items). Inside an expanded subtree the source page's fold state applies. The toggle belongs to the view and lasts for the session only. Grouping (overdue, today, upcoming, undated) and the marker filter use only the top-level task.
+- **Duplicate sub-task**: an open sub-task keeps its own top-level item and is also shown under its parent. The two are listed on purpose.
+- **Open on its page**: each child has a link (`↗`) that opens it on its own page (§8.1 block anchor). Editing happens there, not in the view.
+
 ### 8.6 Daily and monthly migration
 
 - **Open from earlier**:
@@ -471,6 +475,9 @@ sig     := '-' | '.' | 'x' | '>' | '<' | '~' | 'o' | '!' | '='
   - links to pages that have no blocks;
   - pairs of pages that share 2 or more `#tags` but do not link each other.
 - **Favourites**: any page, of any kind, can be starred with the header star, the palette command `/favourite` (page screen only; the label reads "Add to favourites" or "Remove from favourites") or `p s` (§8.15). Favourites show in the Pages screen (§8.1). Renaming a page moves its favourite to the new title. Export and import carry favourites (§9). A favourite whose page is missing is hidden, and shows again if the page arrives.
+- **Children under linked references**: a linking block is listed with its nested children, in outline order with their glyphs, read-only. The subtree follows the source page's fold state, and its fold arrows write that same state (kept per device, not synced). A child does not inherit its parent's link: it is a reference only through the parent's subtree.
+- **Reference dedupe**: a linking block whose ancestor links the same page is not listed separately, as it is already inside the ancestor's subtree. Only the topmost linking block of a chain is listed. (The Tasks screen differs: a sub-task is listed twice, §8.5.)
+- **Block anchor**: the route `<page or journal href>?block=<id>` opens the page that holds the block (a past journal day opens in the Journal feed), unfolds the block's folded ancestors, scrolls to it and puts the caret in it. An unknown or deleted id opens the page without focusing anything. Back returns to where the click came from.
 - `/move <page>` moves the block and its children to the end of that page. Otherwise a block that links a page stays where it is, and appears under that page's linked references.
 
 ### 8.8 Habits
