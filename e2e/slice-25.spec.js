@@ -166,6 +166,44 @@ test('slice 25 demo 3-4: references show the subtree with fold sync and dedupe, 
     expect(problems).toEqual([]);
 });
 
+test('slice 25: a Tasks child folds with the source page and opens on its page by a click, but not at the end of a selection', async ({ page }) => {
+    test.skip(test.info().project.use.hasTouch, 'physical keyboard only');
+    const problems = [];
+    page.on('pageerror', err => problems.push(err.message));
+    await page.clock.install({ time: TODAY });
+    await page.goto('/');
+    await expect(page.locator('textarea')).toBeFocused();
+    await seedPage(page, 'plan', [['T1', null, '. pack'], ['T2', 'T1', 'note'], ['T3', 'T2', 'deep']]);
+    await page.reload();
+
+    await goTo(page, '#/tasks');
+    await task(page, 'pack').getByTestId('task-children-toggle').click();
+    await expect(task(page, 'pack').getByTestId('task-child')).toHaveCount(2);
+    await task(page, 'pack').getByTestId('task-child-fold').first().click();
+    await expect(task(page, 'pack').getByTestId('task-child')).toHaveCount(1);
+    await expect(task(page, 'pack').getByTestId('task-children-toggle')).toHaveText('▾ 2');
+
+    await goTo(page, '#/page/plan');
+    await expect(page.getByTestId('page-block').filter({ hasText: 'deep' })).toBeHidden();
+    await page.getByTestId('page-block').filter({ hasText: 'note' }).getByTestId('block-fold').click();
+    await goTo(page, '#/tasks');
+    await expect(task(page, 'pack').getByTestId('task-child')).toHaveCount(2);
+
+    const note = task(page, 'pack').getByTestId('task-child-open').first();
+    await note.evaluate(element => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+    });
+    await note.click();
+    await expect(page).toHaveURL(/#\/tasks$/);
+    await page.evaluate(() => getSelection().removeAllRanges());
+    await note.click();
+    await expect(page).toHaveURL(/#\/page\/plan\?block=T2$/);
+    expect(problems).toEqual([]);
+});
+
 function blockLocator(page, text) {
     return page.getByTestId('block').filter({ hasText: new RegExp(`^\\s*${text}\\s*$`) });
 }

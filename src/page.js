@@ -1,5 +1,5 @@
 import { allRecords, getRecord, putRecords } from './store.js';
-import { foldState, saveFold } from './folds.js';
+import { foldState, saveFold, FOLDS_CHANGED } from './folds.js';
 import { pageId, pageKind, normaliseTitle } from './records.js';
 import { glyphOf } from './signifiers.js';
 import { linkedReferences, namespaceChildren } from './views.js';
@@ -15,6 +15,7 @@ import * as session from './session.js';
 export function pageScreen() {
     let opens = 0;
     let loads = 0;
+    let refreshes = 0;
     let writer;
 
     return {
@@ -30,6 +31,7 @@ export function pageScreen() {
         init() {
             onRoute(route => this.open(route));
             this.open(parseRoute(location.hash));
+            window.addEventListener(FOLDS_CHANGED, () => this.current && this.refresh());
             session.register({ release() {}, focusOn() {}, show: records => this.follow(records) });
         },
 
@@ -50,9 +52,10 @@ export function pageScreen() {
         // Derives the references again from what is stored with `records` laid over it, as a save may not have landed yet.
         async refresh(records = []) {
             const mine = loads;
+            const latestRefresh = ++refreshes;
             const id = pageId(this.current.title);
             const [blocks, pages] = await Promise.all([allRecords('block'), allRecords('page')]);
-            if (mine !== loads) return;
+            if (mine !== loads || latestRefresh !== refreshes) return;
             const latest = new Map([...blocks, ...pages].map(record => [record.id, record]));
             records.forEach(record => latest.set(record.id, record));
             this.derive([...latest.values()].filter(record => record.type === 'block'), [...latest.values()].filter(record => record.type === 'page'), id);
@@ -87,7 +90,6 @@ export function pageScreen() {
 
         toggleReferenceFold(entry) {
             saveFold(entry.key, !entry.folded);
-            this.refresh();
         },
 
         // Read from IndexedDB each time the screen opens: writes made on the Journal are queued ahead of this read.

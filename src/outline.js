@@ -1,7 +1,7 @@
 import { orderBetween } from './records.js';
 import { compare } from './hlc.js';
 
-function effectiveParents(live) {
+export function effectiveParents(live) {
     const parentOf = new Map();
     for (const block of live.values()) {
         parentOf.set(block.id, live.has(block.data.parentId) ? block.data.parentId : null);
@@ -155,7 +155,12 @@ export function descendantIds(blocks, id) {
 
 // Every live descendant of a block in outline order, as { block, depth }, depth 0 being its direct children.
 export function subtree(blocks, id) {
-    const found = locate(buildTree(blocks), id);
+    return subtreeIn(buildTree(blocks), id);
+}
+
+// subtree in a tree buildTree has made, for many lookups in one page.
+export function subtreeIn(roots, id) {
+    const found = locate(roots, id);
     if (!found) return [];
     const out = [];
     const walk = (nodes, depth) => {

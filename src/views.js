@@ -1,4 +1,4 @@
-import { visibleOrder, subtree } from './outline.js';
+import { visibleOrder, buildTree, subtreeIn, effectiveParents } from './outline.js';
 import { parse, linkedTitles } from './signifiers.js';
 import { pageId, pageKind, normaliseTitle } from './records.js';
 import { compare } from './hlc.js';
@@ -13,10 +13,11 @@ function comparePages(a, b) {
     return aJournal ? compare(b.data.title, a.data.title) : compare(a.id, b.id);
 }
 
-// Blocks that link the page `targetId`, grouped by the page they are on, as { page, blocks, subtrees }. Journal days come first,
-// newest first; blocks keep their outline order, and one inside another linking block is left to that block's subtree. The page's own blocks are not references to it. `subtrees` maps each linking
-// block to { count, shown }: its live descendants, and the entries { block, depth, hasChildren } not hidden by `folds`, the
-// folded blocks of foldState; a descendant is shown whether it links the page or not.
+// Blocks that link the page `targetId`, grouped by the page they are on, as { page, blocks, subtrees }. Journal days come
+// first, newest first; blocks keep their outline order, and one inside another linking block is left to that block's subtree.
+// The page's own blocks are not references to it. `subtrees` maps each linking block to { count, shown }: its live
+// descendants, and the entries { block, depth, hasChildren } not hidden by `folds`, the folded blocks of foldState; a
+// descendant is shown whether it links the page or not.
 export function linkedReferences(blocks, pages, targetId, folds = {}) {
     const byPage = new Map();
     const onPage = new Map();
@@ -35,28 +36,34 @@ export function linkedReferences(blocks, pages, targetId, folds = {}) {
         .map(page => {
             const own = byPage.get(page.id);
             const byId = new Map(own.map(block => [block.id, block]));
-            const live = new Map(onPage.get(page.id).map(block => [block.id, block]));
+            const parentOf = effectiveParents(new Map(onPage.get(page.id).map(block => [block.id, block])));
             const inside = block => {
-                for (let parent = live.get(block.data.parentId); parent; parent = live.get(parent.data.parentId)) {
-                    if (byId.has(parent.id)) return true;
+                for (let parent = parentOf.get(block.id); parent; parent = parentOf.get(parent)) {
+                    if (byId.has(parent)) return true;
                 }
                 return false;
             };
+            const tree = buildTree(onPage.get(page.id));
             const linking = visibleOrder(own).map(({ id }) => byId.get(id)).filter(block => !inside(block));
-            return { page, blocks: linking, subtrees: new Map(linking.map(block => [block.id, referenceSubtree(onPage.get(page.id), block.id, folds)])) };
+            return { page, blocks: linking, subtrees: new Map(linking.map(block => [block.id, referenceSubtree(tree, block.id, folds)])) };
         });
 }
 
-function referenceSubtree(blocks, id, folds) {
-    const all = subtree(blocks, id);
+// The entries of `all`, as subtree gives them, not under a block that `folds` has folded, each with `hasChildren`. `cut` is
+// the depth below which entries are hidden to start with: -1 hides everything.
+function unfolded(all, folds, cut = null) {
     const shown = [];
-    let cut = folds[id] ? -1 : null;
     all.forEach((entry, i) => {
         if (cut !== null && entry.depth > cut) return;
         cut = folds[entry.block.id] ? entry.depth : null;
         shown.push({ ...entry, hasChildren: all[i + 1]?.depth > entry.depth });
     });
-    return { count: all.length, shown };
+    return shown;
+}
+
+function referenceSubtree(tree, id, folds) {
+    const all = subtreeIn(tree, id);
+    return { count: all.length, shown: unfolded(all, folds, folds[id] ? -1 : null) };
 }
 
 // The blocks of other live pages whose effective date is exactly `title` (a day, a month for a month page, or a year for
@@ -124,18 +131,11 @@ export function openTasks(blocks, pages, keep = null) {
         });
 }
 
-// The subtree of the block `id` among the blocks of its page, as { count, shown }: `count` is every live descendant and `shown`
-// the ones not under a block that `folds` (as foldState gives it) has folded, as subtree gives them.
-export function taskChildren(blocks, id, folds) {
-    const all = subtree(blocks, id);
-    const shown = [];
-    let cut = null;
-    for (const entry of all) {
-        if (cut !== null && entry.depth > cut) continue;
-        cut = folds[entry.block.id] ? entry.depth : null;
-        shown.push(entry);
-    }
-    return { count: all.length, shown };
+// The subtree of the block `id` in `tree`, the buildTree of its page, as { count, shown }: `count` is every live descendant and `shown`
+// the ones not under a block that `folds` (as foldState gives it) has folded, as subtree gives them with `hasChildren`.
+export function taskChildren(tree, id, folds) {
+    const all = subtreeIn(tree, id);
+    return { count: all.length, shown: unfolded(all, folds) };
 }
 
 // The first line of `rest` without its `every …` rule: what a recurring block is called.

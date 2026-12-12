@@ -11,7 +11,7 @@ import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, dropAt } f
 import { attachDrag } from './drag.js';
 import { blockEditor } from './block-editor.js';
 import { timerBlocks } from './timer-blocks.js';
-import { foldState, saveFold } from './folds.js';
+import { foldState, saveFold, FOLDS_CHANGED } from './folds.js';
 import * as session from './session.js';
 
 export function journalApp(day, { foldable = false } = {}) {
@@ -23,6 +23,7 @@ export function journalApp(day, { foldable = false } = {}) {
     let onVisibility;
     let onHabitCreated;
     let onHashChange;
+    let onFoldsChanged;
     const creating = new Set();
     let loaded;
     const whenLoaded = new Promise(resolve => { loaded = resolve; });
@@ -78,8 +79,10 @@ export function journalApp(day, { foldable = false } = {}) {
                 this.loadHabits();
                 this.syncFolds();
             };
+            onFoldsChanged = () => this.syncFolds();
             window.addEventListener('habit-created', onHabitCreated);
             window.addEventListener('hashchange', onHashChange);
+            window.addEventListener(FOLDS_CHANGED, onFoldsChanged);
             attachDrag(this.$root, (from, to, position) => this.dropPlan(from, to, position) !== null, (from, to, position) => this.drop(from, to, position));
             this.blocks = records.map(record => addRow(record.data, record));
             this.refresh();
@@ -166,6 +169,7 @@ export function journalApp(day, { foldable = false } = {}) {
             document.removeEventListener('visibilitychange', onVisibility);
             window.removeEventListener('habit-created', onHabitCreated);
             window.removeEventListener('hashchange', onHashChange);
+            window.removeEventListener(FOLDS_CHANGED, onFoldsChanged);
             this.flushFocused();
             this.stopClock();
             session.unregister(this.focusHandle());
@@ -256,7 +260,7 @@ export function journalApp(day, { foldable = false } = {}) {
             });
         },
 
-        // The Page screen's fold arrows write the same state while this day stays loaded.
+        // Another screen's fold arrows write the same state while this day stays loaded.
         syncFolds() {
             const latest = foldState();
             if (this.blocks.every(block => Boolean(latest[block.key]) === block.folded)) return;

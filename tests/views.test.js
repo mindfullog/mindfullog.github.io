@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { filterTasks } from '../src/markers.js';
+import { buildTree } from '../src/outline.js';
 import { openTasks, taskChildren, groupTasks, linkedReferences, namespaceChildren, scheduledOn, calendarEvents, futureLog, eventText, rescheduleText } from '../src/views.js';
 
 const CREATED = new Date(2026, 11, 9, 10, 0).toISOString();
@@ -550,20 +551,20 @@ test('taskChildren counts every descendant and shows them in outline order with 
         block('d', '2026-06-15', 'x deep', 'b', 'n'),
         block('gone', '2026-06-15', '', 'd', 't', true),
     ];
-    const { count, shown } = taskChildren(blocks, 't', {});
+    const { count, shown } = taskChildren(buildTree(blocks), 't', {});
     assert.equal(count, 3);
     assert.deepEqual(shown.map(({ block: child, depth }) => [child.id, depth]), [['n', 0], ['d', 1], ['e', 0]]);
 });
 
 test('taskChildren keeps children folded on their source page folded, but still counts them', () => {
     const blocks = [block('t', '2026-06-15', '. pack', 'b'), block('n', '2026-06-15', '- note', 'b', 't'), block('d', '2026-06-15', '- deep', 'b', 'n'), block('e', '2026-06-15', '- next', 'c', 't')];
-    const { count, shown } = taskChildren(blocks, 't', { n: true });
+    const { count, shown } = taskChildren(buildTree(blocks), 't', { n: true });
     assert.equal(count, 3);
     assert.deepEqual(shown.map(({ block: child }) => child.id), ['n', 'e']);
 });
 
 test('taskChildren is empty for a task with no children', () => {
-    assert.deepEqual(taskChildren([block('t', '2026-06-15', '. pack', 'b')], 't', {}), { count: 0, shown: [] });
+    assert.deepEqual(taskChildren(buildTree([block('t', '2026-06-15', '. pack', 'b')]), 't', {}), { count: 0, shown: [] });
 });
 
 test('openTasks lists a nested open sub-task on its own, and marker filtering looks only at the top-level task', () => {
@@ -571,4 +572,11 @@ test('openTasks lists a nested open sub-task on its own, and marker filtering lo
     const open = openTasks(blocks, [page('2026-06-15')]);
     assert.deepEqual(ids(open), ['parent', 'child']);
     assert.deepEqual(ids(filterTasks(open, '@home')), ['child']);
+});
+
+test('linkedReferences terminates on a parent cycle and lists the block the cycle is broken at once', () => {
+    const pages = [page('2026-06-15'), page('idea', 'named')];
+    const blocks = [block('a', '2026-06-15', 'x [[idea]]', 'b', 'b'), block('b', '2026-06-15', 'y [[idea]]', 'c', 'a')];
+    const [group] = linkedReferences(blocks, pages, 'page:idea');
+    assert.deepEqual(group.blocks.map(item => item.id), ['a']);
 });
