@@ -327,6 +327,7 @@ The UI is built around **one screen**: today's journal page, which is always ope
 | **Help** | How to use every feature, with examples (§8.16). |
 
 - **Cmd-K palette**: searches page titles, block text and `/` actions. Typing a title that does not exist offers "Create page". It replaces a separate Search screen.
+- **Share target**: the manifest declares a GET `share_target` (`title`, `text`, `url`) at the start URL, so the installed PWA shows in Android's share sheet. The shared text (text, then the URL unless the text has it; a bare URL with a title becomes `[title](url)`) opens the palette over Pages with only pages and "Create page" offered. Choosing one appends the text as the page's last top-level block, as one undo step, and opens the page on it. The query is dropped from the URL once read; a locked vault keeps it until unlock. Escape discards it.
 - **Keyboard shortcuts**: `g·` goes to a screen, `n·` starts a new entry, `p·` acts on the open page, `?` shows every shortcut (§8.15).
 - **Desktop**: a slim sidebar with the screens.
 - **Phone**:

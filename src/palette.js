@@ -9,12 +9,23 @@ import { favouriteId, isStarred } from './favourites.js';
 import { moveSelection } from './editor.js';
 import { searchIndex } from './search.js';
 
+// What the Android share sheet sends (Web Share Target, GET) as the text of one block: the shared text, then the URL
+// unless the text has it already. A bare URL with a title becomes a link. Empty when nothing was shared.
+export function sharedText(params) {
+    const [title, text, url] = ['title', 'text', 'url'].map(name => (params.get(name) ?? '').trim());
+    const body = [text, url && !text.includes(url) ? url : ''].filter(Boolean).join('\n');
+    if (title && /^https?:\/\/\S+$/.test(body)) return `[${title.replace(/[[\]]/g, '\\$&')}](${body})`;
+    return body || title;
+}
+
 // The rows of the palette for a query: matching pages, then matching blocks, then "Create page" unless a page already has
 // that title or the title cannot be linked. `titles` maps the page id of every block found to that page's title; a block
 // whose page is unknown is left out. `starred` is whether the open page is a favourite, and is undefined off the page screen.
-export function paletteItems({ query, pages, blocks, titles, starred, today = new Date() }) {
+// While `sharing`, the palette picks the page that shared text goes to: only pages and "Create page".
+export function paletteItems({ query, pages, blocks, titles, starred, sharing = false, today = new Date() }) {
     const title = query.replace(/\s+/g, ' ').trim();
     if (title === '') return [];
+    if (sharing) return [...pages.map(page => ({ type: 'page', label: page.title, href: titleHref(page.title) })), ...createItem(title, pages)];
     // `/goal text` adds a monthly goal to the current month page (SPEC §8.6).
     const goal = /^\/goal\s+(.+)$/.exec(title)?.[1];
     if (goal) {
@@ -32,10 +43,13 @@ export function paletteItems({ query, pages, blocks, titles, starred, today = ne
         if (where === undefined) continue;
         items.push({ type: 'block', label: parse(block.text).rest, detail: where, blockId: block.id, href: titleHref(where) });
     }
-    if (!/[[\]]/.test(title) && !pages.some(page => normaliseTitle(page.title) === normaliseTitle(title))) {
-        items.push({ type: 'create', label: `Create page '${title}'`, title, href: titleHref(title) });
-    }
+    items.push(...createItem(title, pages));
     return items;
+}
+
+function createItem(title, pages) {
+    if (/[[\]]/.test(title) || pages.some(page => normaliseTitle(page.title) === normaliseTitle(title))) return [];
+    return [{ type: 'create', label: `Create page '${title}'`, title, href: titleHref(title) }];
 }
 
 // Cmd-K on macOS, Ctrl-K elsewhere: Ctrl-K on a Mac is the editor's "kill line".
@@ -59,8 +73,8 @@ async function revealBlock(id) {
     }
 }
 
-// The goal goes last among the top-level blocks of its month page, as one undo step.
-async function addGoal({ title, text }) {
+// A goal or shared text goes last among the top-level blocks of its page, as one undo step.
+async function appendToPage({ title, text }) {
     const clock = await getClock();
     const save = writer(() => {});
     await ensurePage(title, clock, save);
@@ -68,7 +82,12 @@ async function addGoal({ title, text }) {
     const record = newBlock({ pageId: pageId(title), parentId: null, order: orderBetween(last, null), text, createdAt: new Date().toISOString() }, clock.tick());
     commit(save, [[undefined, record]]);
     sync([record], null);
+    return record;
 }
+
+// Text shared into the app at startup: the palette opens with it as soon as it is set up.
+let sharedOnStart = '';
+export const shareOnStart = text => { sharedOnStart = text; };
 
 export function palette() {
     let searching = 0;
@@ -78,17 +97,30 @@ export function palette() {
         query: '',
         items: [],
         index: 0,
+        shared: '',
 
-        show() {
+        init() {
+            if (sharedOnStart) this.show(sharedOnStart);
+            sharedOnStart = '';
+        },
+
+        show(shared = '') {
+            this.shared = shared;
             this.open = true;
             this.query = '';
             this.items = [];
             this.index = 0;
-            this.$nextTick(() => this.$refs.field.focus());
+            // x-show can still hide the field on the next tick, when the palette opens again soon after closing.
+            const focus = () => this.$refs.field.focus();
+            this.$nextTick(() => {
+                focus();
+                if (document.activeElement !== this.$refs.field) requestAnimationFrame(focus);
+            });
         },
 
         hide() {
             this.open = false;
+            this.shared = '';
         },
 
         onKey(event) {
@@ -116,8 +148,9 @@ export function palette() {
 
         async search() {
             const mine = ++searching;
+            const sharing = Boolean(this.shared);
             const pages = searchIndex.pages(this.query);
-            const blocks = searchIndex.blocks(this.query);
+            const blocks = sharing ? [] : searchIndex.blocks(this.query);
             const titles = new Map();
             await Promise.all([...new Set(blocks.map(block => block.pageId))].map(async id => {
                 const record = await getRecord(id);
@@ -127,7 +160,7 @@ export function palette() {
             const onPage = route.screen === 'page';
             const starred = onPage ? isStarred(await getRecord(favouriteId(pageId(route.title)))) : undefined;
             if (mine !== searching) return;
-            this.items = paletteItems({ query: this.query, pages, blocks, titles, starred });
+            this.items = paletteItems({ query: this.query, pages, blocks, titles, starred, sharing });
             this.index = 0;
         },
 
@@ -135,7 +168,8 @@ export function palette() {
             const item = this.items[index];
             if (!item) return;
             if (item.type === 'create') await ensurePage(item.title, await getClock(), writer(() => {}));
-            if (item.type === 'goal') await addGoal(item);
+            if (item.type === 'goal') await appendToPage(item);
+            const added = this.shared ? await appendToPage({ title: item.title ?? item.label, text: this.shared }) : null;
             this.hide();
             if (item.type === 'favourite') {
                 window.dispatchEvent(new CustomEvent(TOGGLE_FAVOURITE));
@@ -147,6 +181,7 @@ export function palette() {
             }
             if (location.hash !== item.href) location.hash = item.href;
             if (item.type === 'block') revealBlock(item.blockId);
+            if (added) revealBlock(added.id);
         },
     };
 }
