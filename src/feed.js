@@ -53,7 +53,7 @@ export function journalFeed() {
 
         // A link to a day (#/journal/YYYY-MM-DD) loads the days down to it and scrolls there.
         async follow() {
-            const { day } = parseRoute(location.hash);
+            const { day, block } = parseRoute(location.hash);
             if (!observer || !day) return;
             const visible = () => document.querySelector(`[data-testid=day][data-title="${day}"]`)?.offsetParent != null;
             while (loading) await pause(20);
@@ -65,6 +65,7 @@ export function journalFeed() {
             // the person has already scrolled.
             if (await scrolledWhileWaiting(() => settled() && visible(), 2000)) return;
             document.querySelector(`[data-testid=day][data-title="${day}"]`)?.scrollIntoView();
+            if (block) window.dispatchEvent(new CustomEvent('focus-block', { detail: { day, block } }));
         },
 
         async loadMore(through = null) {

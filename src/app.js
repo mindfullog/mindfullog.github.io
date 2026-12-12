@@ -1,7 +1,7 @@
 import { newPage, newBlock, editRecord, deleteRecord, pageId, pageKind, ulid, orderBetween } from './records.js';
 import { getRecord, blocksOfPage, journalTitlesBefore, allRecords, getMeta, setMeta } from './store.js';
 import { previousMonth, openFromEarlier } from './migrate.js';
-import { pageHref } from './route.js';
+import { pageHref, parseRoute } from './route.js';
 import { withSignifier } from './signifiers.js';
 import { parseProperties } from './properties.js';
 import { parseEntry, parseHabit, habitDefinitions, habitChips, HABIT_TEMPLATE } from './habits.js';
@@ -94,7 +94,21 @@ export function journalApp(day, { foldable = false } = {}) {
             this.startClock();
             this.loadHabits();
             this.$dispatch('page-ready');
+            const target = parseRoute(location.hash).block;
+            if (target && !foldable) this.focusBlock(target);
             if (startDay) this.offerMonthMigration();
+        },
+
+        // Opens the day and the block's folded ancestors, then scrolls to the block and puts the caret in it. An id not on this page does nothing.
+        async focusBlock(id) {
+            await whenLoaded;
+            if (!this.blocks.some(block => block.key === id)) return;
+            this.expandDay();
+            this.reveal(id);
+            await this.$nextTick();
+            this.focusOn(id);
+            await this.$nextTick();
+            this.$root.querySelector(`[data-key="${id}"]`)?.scrollIntoView({ block: 'center' });
         },
 
         async firstOpen() {
