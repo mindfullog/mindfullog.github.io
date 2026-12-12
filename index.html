@@ -458,7 +458,7 @@
                 <template x-for="page in items" :key="page.key">
                     <li class="border-b py-3" data-testid="page-list-item">
                         <a class="underline" :href="page.href" x-text="$displayDate(page.title)"></a>
-                        <span x-show="page.favourite" aria-label="Favourite" title="Favourite">&#9733;</span>
+                        <template x-if="page.favourite"><span aria-label="Favourite" title="Favourite">&#9733;</span></template>
                     </li>
                 </template>
             </ul>
