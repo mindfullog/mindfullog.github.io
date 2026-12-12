@@ -1,7 +1,7 @@
 import { orderBetween } from './records.js';
 import { compare } from './hlc.js';
 
-function effectiveParents(live) {
+export function effectiveParents(live) {
     const parentOf = new Map();
     for (const block of live.values()) {
         parentOf.set(block.id, live.has(block.data.parentId) ? block.data.parentId : null);

@@ -572,3 +572,10 @@ test('openTasks lists a nested open sub-task on its own, and marker filtering lo
     assert.deepEqual(ids(open), ['parent', 'child']);
     assert.deepEqual(ids(filterTasks(open, '@home')), ['child']);
 });
+
+test('linkedReferences terminates on a parent cycle and lists the block the cycle is broken at once', () => {
+    const pages = [page('2026-06-15'), page('idea', 'named')];
+    const blocks = [block('a', '2026-06-15', 'x [[idea]]', 'b', 'b'), block('b', '2026-06-15', 'y [[idea]]', 'c', 'a')];
+    const [group] = linkedReferences(blocks, pages, 'page:idea');
+    assert.deepEqual(group.blocks.map(item => item.id), ['a']);
+});
