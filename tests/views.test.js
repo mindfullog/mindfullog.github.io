@@ -153,6 +153,72 @@ test('linkedReferences ignores deleted blocks and blocks on deleted pages, and f
     assert.deepEqual(sources(linkedReferences(blocks, pages, 'page:idea')), [['2026-06-15', ['live']]]);
 });
 
+const subtreeOf = (groups, id) => groups[0].subtrees.get(id).shown.map(entry => [entry.block.id, entry.depth, entry.hasChildren]);
+
+test('linkedReferences gives each linking block its subtree, in outline order, links or not', () => {
+    const pages = [page('2026-06-15'), page('reading', 'named')];
+    const blocks = [
+        block('p', '2026-06-15', 'read #reading', 'b'),
+        block('c', '2026-06-15', 'chapter 3', 'b', 'p'),
+        block('g', '2026-06-15', 'notes', 'b', 'c'),
+        block('d', '2026-06-15', 'chapter 4', 'c', 'p'),
+        block('other', '2026-06-15', 'elsewhere', 'c'),
+    ];
+    const groups = linkedReferences(blocks, pages, 'page:reading');
+    assert.deepEqual(groups[0].blocks.map(item => item.id), ['p']);
+    assert.deepEqual(subtreeOf(groups, 'p'), [['c', 0, true], ['g', 1, false], ['d', 0, false]]);
+    assert.equal(groups[0].subtrees.get('p').count, 3);
+});
+
+test('linkedReferences hides the descendants of a block the folds have folded, and all of them for a folded linking block', () => {
+    const pages = [page('2026-06-15'), page('reading', 'named')];
+    const blocks = [
+        block('p', '2026-06-15', 'read #reading', 'b'),
+        block('c', '2026-06-15', 'chapter 3', 'b', 'p'),
+        block('g', '2026-06-15', 'notes', 'b', 'c'),
+        block('d', '2026-06-15', 'chapter 4', 'c', 'p'),
+    ];
+    assert.deepEqual(subtreeOf(linkedReferences(blocks, pages, 'page:reading', { c: true }), 'p'), [['c', 0, true], ['d', 0, false]]);
+    const folded = linkedReferences(blocks, pages, 'page:reading', { p: true });
+    assert.deepEqual(subtreeOf(folded, 'p'), []);
+    assert.equal(folded[0].subtrees.get('p').count, 3);
+});
+
+test('linkedReferences does not list a child as a reference only because its parent links the page, and ignores deleted children', () => {
+    const pages = [page('2026-06-15'), page('reading', 'named')];
+    const blocks = [
+        block('p', '2026-06-15', 'read #reading', 'b'),
+        block('c', '2026-06-15', 'chapter 3', 'b', 'p'),
+        block('gone', '2026-06-15', '', 'c', 'p', true),
+    ];
+    const groups = linkedReferences(blocks, pages, 'page:reading');
+    assert.deepEqual(groups[0].blocks.map(item => item.id), ['p']);
+    assert.deepEqual(subtreeOf(groups, 'p'), [['c', 0, false]]);
+});
+
+test('linkedReferences lists only the topmost linking block of a chain, whatever lies between', () => {
+    const pages = [page('2026-06-15'), page('reading', 'named'), page('books', 'named')];
+    const blocks = [
+        block('p', '2026-06-15', 'read #reading', 'b'),
+        block('m', '2026-06-15', 'middle', 'b', 'p'),
+        block('c', '2026-06-15', 'again #reading and #books', 'b', 'm'),
+        block('s', '2026-06-15', 'sibling #reading', 'c'),
+    ];
+    const groups = linkedReferences(blocks, pages, 'page:reading');
+    assert.deepEqual(groups[0].blocks.map(item => item.id), ['p', 's']);
+    assert.deepEqual(subtreeOf(groups, 'p').map(([id]) => id), ['m', 'c']);
+    assert.deepEqual(linkedReferences(blocks, pages, 'page:books')[0].blocks.map(item => item.id), ['c']);
+});
+
+test('linkedReferences does not suppress a block because its ancestor was deleted', () => {
+    const pages = [page('2026-06-15'), page('reading', 'named')];
+    const blocks = [
+        block('p', '2026-06-15', 'read #reading', 'b', null, true),
+        block('c', '2026-06-15', 'again #reading', 'b', 'p'),
+    ];
+    assert.deepEqual(linkedReferences(blocks, pages, 'page:reading')[0].blocks.map(item => item.id), ['c']);
+});
+
 const REF = new Date(2026, 11, 9, 10, 0);
 const scheduled = (blocks, pages, title, keep) => scheduledOn(blocks, pages, title, REF, keep).map(item => item.block.id);
 
