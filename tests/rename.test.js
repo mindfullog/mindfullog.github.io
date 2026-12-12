@@ -123,3 +123,30 @@ test('planRename may change only the case of a title: the page keeps its id, and
     assert.equal(after(result, 'A').data.text, 'chapter [[Reading/Books]]');
     assert.equal(after(result, 'B').data.text, 'Dune #Reading/Books');
 });
+
+const star = (title, deleted = false, at = 'A1') => ({ id: `favourite:page:${title}`, type: 'favourite', hlc: 'h2', base: null, deleted, data: deleted ? {} : { pageId: `page:${title}`, at } });
+
+function planStarred(favourites, to = 'novels') {
+    let n = 0;
+    return planRename({ pages: [page('reading/books')], blocks: [], favourites, from: 'reading/books', to, tick: () => `z${String(++n).padStart(4, '0')}` });
+}
+
+test('planRename moves a live favourite to the new page in the same changes, keeping its time', () => {
+    const result = planStarred([star('reading/books')]);
+    assert.equal(after(result, 'favourite:page:reading/books').deleted, true);
+    assert.deepEqual(after(result, 'favourite:page:novels').data, { pageId: 'page:novels', at: 'A1' });
+    assert.equal(after(result, 'favourite:page:novels').deleted, false);
+    assert.equal(result.changes.length, 4);
+});
+
+test('planRename revives a tombstoned favourite at the new title', () => {
+    const result = planStarred([star('reading/books'), { ...star('novels', true), hlc: 'h0' }]);
+    assert.equal(after(result, 'favourite:page:novels').deleted, false);
+    assert.equal(after(result, 'favourite:page:novels').base, 'h0');
+});
+
+test('planRename writes no favourite records for an unstarred page, a tombstoned star, or a case-only rename', () => {
+    assert.equal(planStarred([]).changes.length, 2);
+    assert.equal(planStarred([star('reading/books', true)]).changes.length, 2);
+    assert.equal(planStarred([star('reading/books')], 'Reading/Books').changes.length, 1);
+});

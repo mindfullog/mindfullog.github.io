@@ -87,9 +87,9 @@ export function pageScreen() {
 
         // One undo step; the route then follows the page to its new title, which opens it afresh.
         async submitRename() {
-            const [pages, blocks] = await Promise.all([allRecords('page'), allRecords('block')]);
-            const clock = await session.getClock([...pages, ...blocks]);
-            const plan = planRename({ pages, blocks, from: this.current.title, to: this.renameDraft, tick: () => clock.tick() });
+            const [pages, blocks, favourites] = await Promise.all([allRecords('page'), allRecords('block'), allRecords('favourite')]);
+            const clock = await session.getClock([...pages, ...blocks, ...favourites]);
+            const plan = planRename({ pages, blocks, favourites, from: this.current.title, to: this.renameDraft, tick: () => clock.tick() });
             if (plan.error) {
                 this.renameError = plan.error;
                 return;
