@@ -1,17 +1,18 @@
 import { getRecord, blocksOfPage } from './store.js';
 import { getClock, ensurePage, writer, commit, sync } from './session.js';
 import { normaliseTitle, newBlock, orderBetween, pageId } from './records.js';
-import { isApplePlatform } from './shortcuts.js';
+import { isApplePlatform, TOGGLE_FAVOURITE } from './shortcuts.js';
 import { pad } from './dates.js';
 import { parse } from './signifiers.js';
-import { titleHref } from './route.js';
+import { titleHref, parseRoute } from './route.js';
+import { favouriteId } from './favourites.js';
 import { moveSelection } from './editor.js';
 import { searchIndex } from './search.js';
 
 // The rows of the palette for a query: matching pages, then matching blocks, then "Create page" unless a page already has
 // that title or the title cannot be linked. `titles` maps the page id of every block found to that page's title; a block
-// whose page is unknown is left out.
-export function paletteItems({ query, pages, blocks, titles, today = new Date() }) {
+// whose page is unknown is left out. `starred` is whether the open page is a favourite, and is undefined off the page screen.
+export function paletteItems({ query, pages, blocks, titles, starred, today = new Date() }) {
     const title = query.replace(/\s+/g, ' ').trim();
     if (title === '') return [];
     // `/goal text` adds a monthly goal to the current month page (SPEC §8.6).
@@ -23,6 +24,7 @@ export function paletteItems({ query, pages, blocks, titles, today = new Date() 
     const review = /^\/review\s+(week|month)$/i.exec(title)?.[1].toLowerCase();
     if (review) return [{ type: 'review', label: `Review ${review}`, kind: review }];
     if (/^\/audit$/i.test(title)) return [{ type: 'audit', label: 'Link audit' }];
+    if (starred !== undefined && /^\/favourite$/i.test(title)) return [{ type: 'favourite', label: starred ? 'Remove from favourites' : 'Add to favourites' }];
     const items = title.length >= 2 && 'devices'.startsWith(title.toLowerCase()) ? [{ type: 'screen', label: 'Devices', href: '#/devices' }] : [];
     items.push(...pages.map(page => ({ type: 'page', label: page.title, href: titleHref(page.title) })));
     for (const block of blocks) {
@@ -121,8 +123,11 @@ export function palette() {
                 const record = await getRecord(id);
                 if (record && !record.deleted) titles.set(id, record.data.title);
             }));
+            const route = parseRoute(location.hash);
+            const star = route.screen === 'page' ? await getRecord(favouriteId(pageId(route.title))) : undefined;
+            const starred = route.screen === 'page' ? Boolean(star) && !star.deleted : undefined;
             if (mine !== searching) return;
-            this.items = paletteItems({ query: this.query, pages, blocks, titles });
+            this.items = paletteItems({ query: this.query, pages, blocks, titles, starred });
             this.index = 0;
         },
 
@@ -132,6 +137,10 @@ export function palette() {
             if (item.type === 'create') await ensurePage(item.title, await getClock(), writer(() => {}));
             if (item.type === 'goal') await addGoal(item);
             this.hide();
+            if (item.type === 'favourite') {
+                window.dispatchEvent(new CustomEvent(TOGGLE_FAVOURITE));
+                return;
+            }
             if (item.type === 'review' || item.type === 'audit') {
                 window.dispatchEvent(new CustomEvent(`open-${item.type}`, item.kind ? { detail: { kind: item.kind } } : undefined));
                 return;

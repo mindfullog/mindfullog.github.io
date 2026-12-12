@@ -453,7 +453,7 @@
             </ul>
             <div x-show="hasMore()" x-init="watch($el)" data-testid="pages-sentinel" aria-hidden="true"></div>
         </main>
-        <main class="app-main" x-data="pageScreen" x-show="screen === 'page'" data-testid="page-screen">
+        <main class="app-main" x-data="pageScreen" @toggle-favourite.window="toggleFavourite()" x-show="screen === 'page'" data-testid="page-screen">
             <div class="day-picker" data-testid="day-picker">
                 <input type="date" aria-label="Open day" :value="pickedDay" @change="goToDay($event.target.value)">
                 <button type="button" class="btn-icon" @click="goToday()"><svg class="icon" aria-hidden="true"><use href="#i-today"/></svg><span>Today</span></button>

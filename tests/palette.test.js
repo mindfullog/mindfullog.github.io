@@ -32,6 +32,12 @@ test('no "Create page" when a page already has that title, in any case', () => {
     assert.deepEqual(items.map(item => item.type), ['page']);
 });
 
+test('/favourite offers to add or remove the open page, only on a page', () => {
+    assert.deepEqual(paletteItems({ query: '/favourite', pages: [], blocks: [], titles, starred: false }), [{ type: 'favourite', label: 'Add to favourites' }]);
+    assert.deepEqual(paletteItems({ query: '/Favourite ', pages: [], blocks: [], titles, starred: true }), [{ type: 'favourite', label: 'Remove from favourites' }]);
+    assert.equal(paletteItems({ query: '/favourite', pages: [], blocks: [], titles }).some(item => item.type === 'favourite'), false);
+});
+
 test('a blank query offers nothing', () => {
     assert.deepEqual(paletteItems({ query: '  ', pages: [], blocks: [], titles }), []);
 });
