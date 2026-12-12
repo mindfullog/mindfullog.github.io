@@ -489,3 +489,15 @@ Slices that are not yet in the build order. A backlog slice moves to `planned` w
   3. In the `?` overlay click `n e`. Help opens at Signifiers, where events are described.
   4. Set the network to Offline in DevTools and reload. Help still opens.
   5. Repeat 1–2 at 390px width, through the phone navigation.
+
+## 24 — Favourite pages
+
+- **Status**: ready ([issues](issues/slice-24-favourite-pages/))
+- **Goal**: Mark any page as a favourite; favourites show in a section at the top of the Pages tab.
+- **Scope**:
+  - `favourite` record type (`favourite:<pageId>`, `{ pageId, at }`), tombstone to unstar; synced, exported to `meta/favourites.json`.
+  - Header star button, `/favourite` palette command, `p s` shortcut (page screen only, in-editor leader too).
+  - Pages tab: Favourites section sorted by raw title, no duplicates in the recent list, hidden when empty or searching; star marker in search results.
+  - Rename moves the favourite in the same batch. Orphan favourites are filtered out on read.
+- **Out of scope**: favourites in the sidebar or phone navigation, ranking in palette or link autocomplete, manual ordering.
+- **Demo**: see the [issues README](issues/slice-24-favourite-pages/README.md#demo-acceptance-test).
