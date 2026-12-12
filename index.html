@@ -133,7 +133,7 @@
                     <button type="button" class="btn-icon" @click="goToday()"><svg class="icon" aria-hidden="true"><use href="#i-today"/></svg><span>Today</span></button>
                 </div>
                 <template x-for="day in days" :key="day.title">
-                    <section data-testid="day" :data-title="day.title" class="mb-8" x-data="journalApp(day, { foldable: true })" @expand-day.window="if ($event.detail === heading.title) expandDay()" @append-entry.window="if (isToday) appendEntry($event.detail.text)">
+                    <section data-testid="day" :data-title="day.title" class="mb-8" x-data="journalApp(day, { foldable: true })" @expand-day.window="if ($event.detail === heading.title) expandDay()" @focus-block.window="if ($event.detail.day === heading.title) focusBlock($event.detail.block)" @append-entry.window="if (isToday) appendEntry($event.detail.text)">
                         <header class="mb-4">
                             <template x-if="isToday">
                                 <h1 class="text-2xl font-bold"><button type="button" class="fold-toggle" data-testid="day-fold" :aria-expanded="!dayFolded" @click="toggleDay()"><span class="fold-chevron" :data-folded="dayFolded" aria-hidden="true"></span><span x-text="$displayDate(heading.title)"></span></button></h1>
@@ -427,6 +427,20 @@
                                     </template>
                                     <template x-if="!item.href">
                                         <span class="task-page" data-testid="task-page" x-text="$displayDate(item.title)"></span>
+                                    </template>
+                                    <template x-if="item.childCount > 0">
+                                        <button type="button" class="ml-2 text-sm text-muted" data-testid="task-children-toggle" :aria-label="expanded[item.key] ? 'Hide children' : 'Show children'" :aria-expanded="Boolean(expanded[item.key])" @click="toggleChildren(item)" x-text="(expanded[item.key] ? '▾ ' : '▸ ') + item.childCount"></button>
+                                    </template>
+                                    <template x-if="item.childCount > 0 && expanded[item.key]">
+                                        <ul data-testid="task-children">
+                                            <template x-for="child in item.children" :key="child.key">
+                                                <li class="task-row relative" data-testid="task-child" :style="`margin-left: ${child.depth * 1.5}rem`">
+                                                    <button type="button" class="block-fold" :class="{ 'block-fold-hidden': !child.hasChildren }" data-testid="task-child-fold" :aria-label="child.folded ? 'Expand' : 'Collapse'" :aria-expanded="!child.folded" :tabindex="child.hasChildren ? 0 : -1" @click="toggleChildFold(child)"><span class="fold-chevron" :data-folded="child.folded" aria-hidden="true"></span></button>
+                                                    <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(child.text)"></span></span>
+                                                    <div class="block-text block-view min-w-0 flex-1 cursor-pointer" data-testid="task-child-open" title="Open on its page" @click="openChild(child, $event)" x-html="render(child)"></div>
+                                                </li>
+                                            </template>
+                                        </ul>
                                     </template>
                                 </div>
                             </li>
@@ -761,11 +775,26 @@
                         <a class="task-page underline" data-testid="reference-source" :href="group.href" x-text="$displayDate(group.title)"></a>
                         <ul>
                             <template x-for="item in group.blocks" :key="item.key">
-                                <li class="task-row" data-testid="reference">
-                                    <span class="outline-lead" aria-hidden="true">
-                                        <span class="glyph" :data-glyph="glyph(item.text)"></span>
-                                    </span>
-                                    <div class="block-text block-view" x-html="render(item)"></div>
+                                <li data-testid="reference">
+                                    <div class="task-row relative">
+                                        <button type="button" class="block-fold" :class="{ 'block-fold-hidden': !item.hasChildren }" data-testid="reference-fold" :aria-label="item.folded ? 'Expand' : 'Collapse'" :aria-expanded="!item.folded" :tabindex="item.hasChildren ? 0 : -1" @click="toggleReferenceFold(item)"><span class="fold-chevron" :data-folded="item.folded" aria-hidden="true"></span></button>
+                                        <span class="outline-lead" aria-hidden="true">
+                                            <span class="glyph" :data-glyph="glyph(item.text)"></span>
+                                        </span>
+                                        <div class="block-text block-view" x-html="render(item)"></div>
+                                    </div>
+                                    <template x-if="item.children.length > 0">
+                                        <ul data-testid="reference-children">
+                                            <template x-for="child in item.children" :key="child.key">
+                                                <li class="task-row relative" data-testid="reference-child" :style="`margin-left: ${child.depth * 1.5}rem`">
+                                                    <button type="button" class="block-fold" :class="{ 'block-fold-hidden': !child.hasChildren }" data-testid="reference-fold" :aria-label="child.folded ? 'Expand' : 'Collapse'" :aria-expanded="!child.folded" :tabindex="child.hasChildren ? 0 : -1" @click="toggleReferenceFold(child)"><span class="fold-chevron" :data-folded="child.folded" aria-hidden="true"></span></button>
+                                                    <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(child.text)"></span></span>
+                                                    <div class="block-text block-view min-w-0 flex-1" x-html="render(child)"></div>
+                                                    <a :href="child.href" class="text-sm text-muted" data-testid="reference-child-open" aria-label="Open on its page">↗</a>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                    </template>
                                 </li>
                             </template>
                         </ul>
@@ -1045,6 +1074,8 @@
                     <p>The Tasks screen lists every open task (<code>.</code>) from every page, grouped as overdue, today, upcoming and undated. Edit a task in place there.</p>
                     <p><code>@context</code> and <code>+project</code> in a block are <b>markers</b>. Click one, or open <code>#/tasks/@home</code>, to filter Tasks by it.</p>
                     <p>Cmd-Enter (Ctrl-Enter) toggles <code>.</code> and <code>x</code>. You can complete a parent that still has open sub-tasks; a toast offers "Complete them too" or Undo.</p>
+                    <p>A task with nested blocks shows <code>▸ 2</code>, the number of its descendants. Click it to expand them, read-only and with their glyphs; the toggle lasts for the session. A sub-task is listed on its own and also under its parent. <code>↗</code> opens a child on its own page.</p>
+                    <div class="help-example"><code>. pack</code> with <code>- check weather</code> and <code>o 18:00 taxi</code> nested under it<div class="help-row"><span class="help-glyph" data-glyph="•"></span><div class="help-view">pack <span class="help-render-note">▸ 2</span></div></div><div class="help-row"><span class="help-glyph" data-glyph="–"></span><div class="help-view">check weather</div></div><div class="help-row"><span class="help-glyph" data-glyph="○"></span><div class="help-view">taxi</div></div></div>
                     <div class="help-example"><code>. fix bike @home +garage</code><div class="help-row"><span class="help-glyph" data-glyph="•"></span><div class="help-view">fix bike <a class="help-marker">@home</a> <a class="help-marker">+garage</a></div></div></div>
                 </section>
                 <section id="help-pages" class="help-section">
@@ -1052,8 +1083,10 @@
                     <p>A page is created the first time you link to it or write on it. Pages are journal days, months, Future Logs and <b>named pages</b>, which hold notes and collections.</p>
                     <p>A <code>/</code> in a title makes a <b>namespace</b>: <code>reading/books</code> lives under <code>reading</code>, and the <code>reading</code> page lists its children.</p>
                     <p><code>[[page]]</code> links a page; typing <code>[[</code> suggests titles. <code>#tag</code> is the same link written short (<code>#[[two words]]</code> for spaces). A page shows "Linked references", the blocks elsewhere that link to it, and "Scheduled here", the blocks dated for it.</p>
+                    <p>A linking block is listed with its nested children under it, read-only. They follow the page's fold state, and a fold arrow there folds the block on its page too. A block under a linking block of the same page is not listed twice. <code>↗</code> opens a child on its own page, unfolded and in focus.</p>
                     <p>Cmd-K opens the palette to search page titles and block text, or create a page.</p>
                     <p><b>Favourites</b>: star a page with the star in its header, <code>/favourite</code> in the palette, or <code>p</code> then <code>s</code> (on a page, not the Journal feed). Favourites appear in a section at the top of the Pages tab, sorted by title, and are left out of the list below. The section is hidden while you search, where a star marks each favourite.</p>
+                    <div class="help-example"><code>- #reading</code> with <code>- chapter 3</code> nested under it, shown on the <code>reading</code> page<div class="help-row"><span class="help-glyph" data-glyph="–"></span><div class="help-view"><a>#reading</a></div></div><div class="help-row"><span class="help-glyph" data-glyph="–"></span><div class="help-view">chapter 3</div></div></div>
                     <div class="help-example"><code>- finished [[reading/books]] #fiction</code><div class="help-row"><span class="help-glyph" data-glyph="–"></span><div class="help-view">finished <a>reading/books</a> <a>#fiction</a></div></div></div>
                 </section>
                 <section id="help-future-calendar-habits" class="help-section">

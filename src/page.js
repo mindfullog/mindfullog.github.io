@@ -1,9 +1,10 @@
 import { allRecords, getRecord, putRecords } from './store.js';
+import { foldState, saveFold, FOLDS_CHANGED } from './folds.js';
 import { pageId, pageKind, normaliseTitle } from './records.js';
 import { glyphOf } from './signifiers.js';
 import { linkedReferences, namespaceChildren } from './views.js';
 import { renderBlock } from './markdown.js';
-import { parseRoute, pageHref, titleHref, futureHref } from './route.js';
+import { parseRoute, pageHref, titleHref, futureHref, blockHref } from './route.js';
 import { onRoute } from './shell.js';
 import { planRename } from './rename.js';
 import { favouriteId, isStarred, planFavouriteToggle } from './favourites.js';
@@ -14,6 +15,7 @@ import * as session from './session.js';
 export function pageScreen() {
     let opens = 0;
     let loads = 0;
+    let refreshes = 0;
     let writer;
 
     return {
@@ -29,6 +31,7 @@ export function pageScreen() {
         init() {
             onRoute(route => this.open(route));
             this.open(parseRoute(location.hash));
+            window.addEventListener(FOLDS_CHANGED, () => this.current && this.refresh());
             session.register({ release() {}, focusOn() {}, show: records => this.follow(records) });
         },
 
@@ -37,12 +40,56 @@ export function pageScreen() {
             const shownStar = this.current && favouriteId(pageId(this.current.title));
             const remote = records.find(record => record.id === shownStar);
             if (remote) this.starred = isStarred(remote);
+            if (this.current) this.refresh(records);
             if (parseRoute(location.hash).screen === 'page' && this.current) {
                 const shown = pageId(this.current.title);
                 const revived = records.find(record => record.type === 'page' && !record.deleted);
                 if (revived && records.some(record => record.id === shown && record.deleted)) location.hash = pageHref(revived.data.title);
             }
             return { target: null, fallback: null };
+        },
+
+        // Derives the references again from what is stored with `records` laid over it, as a save may not have landed yet.
+        async refresh(records = []) {
+            const mine = loads;
+            const latestRefresh = ++refreshes;
+            const id = pageId(this.current.title);
+            const [blocks, pages] = await Promise.all([allRecords('block'), allRecords('page')]);
+            if (mine !== loads || latestRefresh !== refreshes) return;
+            const latest = new Map([...blocks, ...pages].map(record => [record.id, record]));
+            records.forEach(record => latest.set(record.id, record));
+            this.derive([...latest.values()].filter(record => record.type === 'block'), [...latest.values()].filter(record => record.type === 'page'), id);
+        },
+
+        derive(blocks, pages, id) {
+            const folds = foldState();
+            this.references = linkedReferences(blocks, pages, id, folds).map(({ page, blocks: linking, subtrees }) => ({
+                key: page.id,
+                title: page.data.title,
+                href: titleHref(page.data.title),
+                blocks: linking.map(block => ({
+                    key: block.id,
+                    text: block.data.text,
+                    dateOverride: block.data.dateOverride,
+                    createdAt: block.data.createdAt,
+                    hasChildren: subtrees.get(block.id).count > 0,
+                    folded: Boolean(folds[block.id]),
+                    children: subtrees.get(block.id).shown.map(({ block: child, depth, hasChildren }) => ({
+                        key: child.id,
+                        href: blockHref(page.data.title, child.id),
+                        text: child.data.text,
+                        dateOverride: child.data.dateOverride,
+                        createdAt: child.data.createdAt,
+                        depth,
+                        hasChildren,
+                        folded: Boolean(folds[child.id]),
+                    })),
+                })),
+            }));
+        },
+
+        toggleReferenceFold(entry) {
+            saveFold(entry.key, !entry.folded);
         },
 
         // Read from IndexedDB each time the screen opens: writes made on the Journal are queued ahead of this read.
@@ -56,12 +103,7 @@ export function pageScreen() {
             const [record, blocks, pages, star] = await Promise.all([getRecord(id), allRecords('block'), allRecords('page'), getRecord(favouriteId(id))]);
             if (mine !== loads) return;
             this.starred = isStarred(star);
-            this.references = linkedReferences(blocks, pages, id).map(({ page, blocks: linking }) => ({
-                key: page.id,
-                title: page.data.title,
-                href: titleHref(page.data.title),
-                blocks: linking.map(block => ({ key: block.id, text: block.data.text, dateOverride: block.data.dateOverride, createdAt: block.data.createdAt })),
-            }));
+            this.derive(blocks, pages, id);
             this.children = namespaceChildren(pages, title).map(child => ({
                 key: child.id,
                 name: child.title.split('/').pop(),

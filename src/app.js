@@ -1,7 +1,7 @@
 import { newPage, newBlock, editRecord, deleteRecord, pageId, pageKind, ulid, orderBetween } from './records.js';
 import { getRecord, blocksOfPage, journalTitlesBefore, allRecords, getMeta, setMeta } from './store.js';
 import { previousMonth, openFromEarlier } from './migrate.js';
-import { pageHref } from './route.js';
+import { pageHref, parseRoute } from './route.js';
 import { withSignifier } from './signifiers.js';
 import { parseProperties } from './properties.js';
 import { parseEntry, parseHabit, habitDefinitions, habitChips, HABIT_TEMPLATE } from './habits.js';
@@ -11,7 +11,7 @@ import { visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, dropAt } f
 import { attachDrag } from './drag.js';
 import { blockEditor } from './block-editor.js';
 import { timerBlocks } from './timer-blocks.js';
-import { foldState, saveFold } from './folds.js';
+import { foldState, saveFold, FOLDS_CHANGED } from './folds.js';
 import * as session from './session.js';
 
 export function journalApp(day, { foldable = false } = {}) {
@@ -23,6 +23,7 @@ export function journalApp(day, { foldable = false } = {}) {
     let onVisibility;
     let onHabitCreated;
     let onHashChange;
+    let onFoldsChanged;
     const creating = new Set();
     let loaded;
     const whenLoaded = new Promise(resolve => { loaded = resolve; });
@@ -74,9 +75,14 @@ export function journalApp(day, { foldable = false } = {}) {
             window.addEventListener('pagehide', onPageHide);
             document.addEventListener('visibilitychange', onVisibility);
             onHabitCreated = ({ detail }) => { this.habits = new Map([...(this.habits ?? []), [detail.id, detail.definition]]); };
-            onHashChange = () => this.loadHabits();
+            onHashChange = () => {
+                this.loadHabits();
+                this.syncFolds();
+            };
+            onFoldsChanged = () => this.syncFolds();
             window.addEventListener('habit-created', onHabitCreated);
             window.addEventListener('hashchange', onHashChange);
+            window.addEventListener(FOLDS_CHANGED, onFoldsChanged);
             attachDrag(this.$root, (from, to, position) => this.dropPlan(from, to, position) !== null, (from, to, position) => this.drop(from, to, position));
             this.blocks = records.map(record => addRow(record.data, record));
             this.refresh();
@@ -94,7 +100,23 @@ export function journalApp(day, { foldable = false } = {}) {
             this.startClock();
             this.loadHabits();
             this.$dispatch('page-ready');
+            const target = parseRoute(location.hash).block;
+            if (target && !foldable) this.focusBlock(target);
             if (startDay) this.offerMonthMigration();
+        },
+
+        // Opens the day and the block's folded ancestors, then scrolls to the block and puts the caret in it. An id not on this page does nothing.
+        async focusBlock(id) {
+            await whenLoaded;
+            if (!this.blocks.some(block => block.key === id)) return;
+            this.expandDay();
+            this.reveal(id);
+            await this.$nextTick();
+            // The row shows once Alpine has rendered the unfolded ancestors and the screen is on display; a hidden textarea takes no focus.
+            for (let waited = 0; waited < 1000 && this.$root.querySelector(`[data-key="${id}"]`)?.offsetParent == null; waited += 20) await new Promise(resolve => setTimeout(resolve, 20));
+            this.focusOn(id);
+            await this.$nextTick();
+            this.$root.querySelector(`[data-key="${id}"]`)?.scrollIntoView({ block: 'center' });
         },
 
         async firstOpen() {
@@ -147,6 +169,7 @@ export function journalApp(day, { foldable = false } = {}) {
             document.removeEventListener('visibilitychange', onVisibility);
             window.removeEventListener('habit-created', onHabitCreated);
             window.removeEventListener('hashchange', onHashChange);
+            window.removeEventListener(FOLDS_CHANGED, onFoldsChanged);
             this.flushFocused();
             this.stopClock();
             session.unregister(this.focusHandle());
@@ -235,6 +258,16 @@ export function journalApp(day, { foldable = false } = {}) {
                     cut = block.hasChildren && block.folded ? block.depth : null;
                 }
             });
+        },
+
+        // Another screen's fold arrows write the same state while this day stays loaded.
+        syncFolds() {
+            const latest = foldState();
+            if (this.blocks.every(block => Boolean(latest[block.key]) === block.folded)) return;
+            Object.keys(folds).forEach(key => delete folds[key]);
+            Object.assign(folds, latest);
+            this.blocks.forEach(block => { block.folded = Boolean(folds[block.key]); });
+            this.refresh();
         },
 
         toggleBlock(block) {
