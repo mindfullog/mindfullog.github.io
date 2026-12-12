@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recentPages } from '../src/pages.js';
+import { recentPages, favouritePages } from '../src/pages.js';
 
 const page = (id, title, hlc, deleted = false) => ({ id, type: 'page', hlc, deleted, data: { title } });
 const block = (id, pageId, text, hlc, deleted = false) => ({ id, type: 'block', hlc, deleted, data: { pageId, text } });
@@ -24,4 +24,25 @@ test('recentPages includes page content, tags, and properties in its search text
     assert.match(result.searchText, /genre:: fiction/);
     assert.match(result.searchText, /#books/);
     assert.match(result.searchText, /left hand/);
+});
+
+const favourite = (pageId, deleted = false) => ({ id: `favourite:${pageId}`, type: 'favourite', hlc: '0000000005000-0000-test', deleted, data: deleted ? {} : { pageId, at: 'a' } });
+
+test('recentPages flags live favourites of live pages and ignores orphan and tombstoned ones', () => {
+    const records = [
+        page('page:a', 'A', '0000000001000-0000-test'),
+        page('page:b', 'B', '0000000002000-0000-test'),
+        page('page:c', 'C', '0000000003000-0000-test', true),
+        favourite('page:a'),
+        favourite('page:b', true),
+        favourite('page:c'),
+        favourite('page:missing'),
+    ];
+    assert.deepEqual(recentPages(records).map(result => [result.title, result.favourite]), [['B', false], ['A', true]]);
+});
+
+test('favouritePages sorts by raw title, numeric and case-insensitive, so dates are chronological', () => {
+    const pages = ['reading/books', '2026-12-01', 'Ideas 10', '2026-02-15', 'ideas 9'].map(title => ({ title, favourite: true }));
+    pages.push({ title: 'other', favourite: false });
+    assert.deepEqual(favouritePages(pages).map(result => result.title), ['2026-02-15', '2026-12-01', 'ideas 9', 'Ideas 10', 'reading/books']);
 });

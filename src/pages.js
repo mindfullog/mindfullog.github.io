@@ -20,6 +20,10 @@ export function recentPages(records) {
         const previous = changed.get(record.data.pageId);
         if (compare(record.hlc, previous) > 0) changed.set(record.data.pageId, record.hlc);
     }
+    const starred = new Set();
+    for (const record of records) {
+        if (record.type === 'favourite' && !record.deleted) starred.add(record.data.pageId);
+    }
     const text = new Map([...pages].map(([id, page]) => [id, page.data.title.toLocaleLowerCase()]));
     for (const record of records) {
         if (record.type !== 'block' || record.deleted || !text.has(record.data.pageId)) continue;
@@ -31,10 +35,15 @@ export function recentPages(records) {
             title: page.data.title,
             href: titleHref(page.data.title),
             changed: changed.get(page.id),
+            favourite: starred.has(page.id),
             searchText: text.get(page.id),
         }))
         .sort((a, b) => compare(b.changed, a.changed) || compare(a.title, b.title));
 }
+
+export const favouritePages = pages => pages
+    .filter(page => page.favourite)
+    .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }));
 
 const matches = (page, query) => query.trim().toLocaleLowerCase().split(/\s+/).every(term => page.searchText.includes(term));
 
@@ -45,6 +54,7 @@ export function pagesScreen() {
     return {
         all: [],
         items: [],
+        favourites: [],
         query: '',
         loaded: false,
 
@@ -63,12 +73,13 @@ export function pagesScreen() {
         },
 
         reset() {
+            this.favourites = this.query.trim() ? [] : favouritePages(this.all);
             this.items = this.filtered().slice(0, BATCH);
             this.observe();
         },
 
         filtered() {
-            return this.all.filter(page => matches(page, this.query));
+            return this.all.filter(page => this.query.trim() ? matches(page, this.query) : !page.favourite);
         },
 
         hasMore() {
