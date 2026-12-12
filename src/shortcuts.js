@@ -4,7 +4,10 @@
 // Window event that opens today's Journal and appends a block holding `detail.text`, caret at its end.
 export const NEW_ENTRY = 'new-entry';
 
-// A child is a leaf ({ hash } or { action }) or a branch ({ children }). `help` is the Help section that explains a leaf.
+// Window event that stars or unstars the open page.
+export const TOGGLE_FAVOURITE = 'toggle-favourite';
+
+// A root with a `screen` is available only on that screen. A child is a leaf ({ hash } or { action }) or a branch ({ children }). `help` is the Help section that explains a leaf.
 export const SEQUENCES = {
     g: {
         label: 'Go',
@@ -34,6 +37,13 @@ export const SEQUENCES = {
             { key: 'm', label: 'Meditation timer', action: NEW_ENTRY, text: '/med ', help: 'timers' },
         ],
     },
+    p: {
+        label: 'Page',
+        screen: 'page',
+        children: [
+            { key: 's', label: 'Star', action: TOGGLE_FAVOURITE, help: 'pages' },
+        ],
+    },
 };
 
 // `mod` is Cmd on macOS, Ctrl elsewhere.
@@ -56,7 +66,7 @@ export const SEQUENCE_TIMEOUT = 4000;
 export const LEADER_KEY = 'shortcut-leader';
 export const DEFAULT_LEADER = 'alt';
 export const LEADERS = [
-    { id: 'alt', label: 'Alt+g / Alt+n' },
+    { id: 'alt', label: 'Alt+g / Alt+n / Alt+p' },
     { id: 'ctrl-semicolon', label: 'Ctrl+;' },
     { id: 'ctrl-d', label: 'Ctrl+d (as ~/diary; replaces forward delete on macOS and bookmark elsewhere, inside blocks)' },
     { id: 'off', label: 'Off (Esc leaves the block, then the bare keys)' },
@@ -77,10 +87,11 @@ const onlyModifier = (event, modifier) => event[modifier] && ['altKey', 'ctrlKey
 
 // The keys a leader press starts with: ['g'] or ['n'] for Alt+g / Alt+n, [] for a leader that is followed by the root,
 // or null when `event` is not the chosen leader. Matched on `event.code`, since Option on macOS changes `event.key`.
-export function leaderKeys(event, leader) {
+export function leaderKeys(event, leader, screen) {
     if (leader === 'alt' && onlyModifier(event, 'altKey') && !event.shiftKey) {
         if (event.code === 'KeyG') return ['g'];
         if (event.code === 'KeyN') return ['n'];
+        if (event.code === 'KeyP' && isRoot('p', screen)) return ['p'];
     }
     if (leader === 'ctrl-semicolon' && onlyModifier(event, 'ctrlKey') && event.code === 'Semicolon') return [];
     if (leader === 'ctrl-d' && onlyModifier(event, 'ctrlKey') && !event.shiftKey && event.code === 'KeyD') return [];
@@ -96,14 +107,14 @@ export function inBlockKeys(keys, leader) {
     return 'Esc first';
 }
 
-const ROOTS = Object.entries(SEQUENCES).map(([key, tree]) => ({ key, label: tree.label }));
+export const isRoot = (key, screen) => Object.hasOwn(SEQUENCES, key) && (SEQUENCES[key].screen ?? screen) === screen;
 
-export const isRoot = key => Object.hasOwn(SEQUENCES, key);
+export const roots = screen => Object.entries(SEQUENCES).filter(([key]) => isRoot(key, screen)).map(([key, tree]) => ({ key, label: tree.label }));
 
 const isBranch = node => Array.isArray(node.children);
 
-export function children(keys) {
-    let node = keys.length > 0 && isRoot(keys[0]) ? SEQUENCES[keys[0]] : null;
+export function children(keys, screen) {
+    let node = keys.length > 0 && isRoot(keys[0], screen) ? SEQUENCES[keys[0]] : null;
     for (const key of keys.slice(1)) {
         node = node && isBranch(node) ? node.children.find(child => child.key === key) : null;
     }
@@ -111,8 +122,8 @@ export function children(keys) {
 }
 
 // keys so far -> { type: 'pending' } | { type: 'complete', hash, action, text? } | { type: 'cancel' }
-export function resolve(keys) {
-    if (keys.length === 0 || !isRoot(keys[0])) return { type: 'cancel' };
+export function resolve(keys, screen) {
+    if (keys.length === 0 || !isRoot(keys[0], screen)) return { type: 'cancel' };
     let node = SEQUENCES[keys[0]];
     for (const key of keys.slice(1)) {
         const next = isBranch(node) ? node.children.find(child => child.key === key) : null;
@@ -182,11 +193,15 @@ export function shortcuts() {
         },
 
         get choices() {
-            return this.keys.length === 0 ? ROOTS : children(this.keys);
+            return this.keys.length === 0 ? roots(this.screen) : children(this.keys, this.screen);
         },
 
         get title() {
             return SEQUENCES[this.keys[0]]?.label ?? 'Shortcut';
+        },
+
+        get screen() {
+            return this.$store.screen.value;
         },
 
         get leader() {
@@ -264,7 +279,7 @@ export function shortcuts() {
                 return;
             }
             if (!this.open && blockEditor(document.activeElement) && !blocking()) {
-                const started = leaderKeys(event, this.leader);
+                const started = leaderKeys(event, this.leader, this.screen);
                 if (started === null) return;
                 event.preventDefault();
                 this.keys = started;
@@ -281,9 +296,9 @@ export function shortcuts() {
                 event.preventDefault();
                 return this.openHelp();
             }
-            if (!this.open && !isRoot(event.key)) return;
+            if (!this.open && !isRoot(event.key, this.screen)) return;
             event.preventDefault();
-            const result = resolve([...this.keys, event.key]);
+            const result = resolve([...this.keys, event.key], this.screen);
             if (result.type === 'cancel') return this.reset();
             if (result.type === 'pending') {
                 this.keys = [...this.keys, event.key];

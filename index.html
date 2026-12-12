@@ -464,7 +464,7 @@
             </ul>
             <div x-show="hasMore()" x-init="watch($el)" data-testid="pages-sentinel" aria-hidden="true"></div>
         </main>
-        <main class="app-main" x-data="pageScreen" x-show="screen === 'page'" data-testid="page-screen">
+        <main class="app-main" x-data="pageScreen" @toggle-favourite.window="toggleFavourite()" x-show="screen === 'page'" data-testid="page-screen">
             <div class="day-picker" data-testid="day-picker">
                 <input type="date" aria-label="Open day" :value="pickedDay" @change="goToDay($event.target.value)">
                 <button type="button" class="btn-icon" @click="goToday()"><svg class="icon" aria-hidden="true"><use href="#i-today"/></svg><span>Today</span></button>
@@ -1054,6 +1054,7 @@
                     <p>A <code>/</code> in a title makes a <b>namespace</b>: <code>reading/books</code> lives under <code>reading</code>, and the <code>reading</code> page lists its children.</p>
                     <p><code>[[page]]</code> links a page; typing <code>[[</code> suggests titles. <code>#tag</code> is the same link written short (<code>#[[two words]]</code> for spaces). A page shows "Linked references", the blocks elsewhere that link to it, and "Scheduled here", the blocks dated for it.</p>
                     <p>Cmd-K opens the palette to search page titles and block text, or create a page.</p>
+                    <p><b>Favourites</b>: star a page with the star in its header, <code>/favourite</code> in the palette, or <code>p</code> then <code>s</code> (on a page, not the Journal feed). Favourites appear in a section at the top of the Pages tab, sorted by title, and are left out of the list below. The section is hidden while you search, where a star marks each favourite.</p>
                     <div class="help-example"><code>- finished [[reading/books]] #fiction</code><div class="help-row"><span class="help-glyph" data-glyph="–"></span><div class="help-view">finished <a>reading/books</a> <a>#fiction</a></div></div></div>
                 </section>
                 <section id="help-future-calendar-habits" class="help-section">
@@ -1086,7 +1087,7 @@
                 </section>
                 <section id="help-shortcuts" class="help-section" data-testid="help-shortcuts">
                     <h2 id="help-h-shortcuts">Keyboard shortcuts</h2>
-                    <p>Outside a text field, press <code>g</code> then a key to go to a screen, or <code>n</code> then a key to start a new entry on today's page. A sequence cancels after 4 seconds or on Esc. Press <code>?</code> for the overlay.</p>
+                    <p>Outside a text field, press <code>g</code> then a key to go to a screen, or <code>n</code> then a key to start a new entry on today's page. On a page, <code>p s</code> stars it. A sequence cancels after 4 seconds or on Esc. Press <code>?</code> for the overlay.</p>
                     <p data-testid="help-in-block">With the caret in a block, use the leader chosen in Settings → Keyboard: <code x-text="$store.shortcutLeader.value === 'off' ? 'Esc first, then n t' : inBlock"></code>.</p>
                     <template x-for="group in groups" :key="group.title">
                         <div class="mb-4">
