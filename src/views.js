@@ -14,7 +14,7 @@ function comparePages(a, b) {
 }
 
 // Blocks that link the page `targetId`, grouped by the page they are on, as { page, blocks, subtrees }. Journal days come first,
-// newest first; blocks keep their outline order. The page's own blocks are not references to it. `subtrees` maps each linking
+// newest first; blocks keep their outline order, and one inside another linking block is left to that block's subtree. The page's own blocks are not references to it. `subtrees` maps each linking
 // block to { count, shown }: its live descendants, and the entries { block, depth, hasChildren } not hidden by `folds`, the
 // folded blocks of foldState; a descendant is shown whether it links the page or not.
 export function linkedReferences(blocks, pages, targetId, folds = {}) {
@@ -35,7 +35,14 @@ export function linkedReferences(blocks, pages, targetId, folds = {}) {
         .map(page => {
             const own = byPage.get(page.id);
             const byId = new Map(own.map(block => [block.id, block]));
-            const linking = visibleOrder(own).map(({ id }) => byId.get(id));
+            const live = new Map(onPage.get(page.id).map(block => [block.id, block]));
+            const inside = block => {
+                for (let parent = live.get(block.data.parentId); parent; parent = live.get(parent.data.parentId)) {
+                    if (byId.has(parent.id)) return true;
+                }
+                return false;
+            };
+            const linking = visibleOrder(own).map(({ id }) => byId.get(id)).filter(block => !inside(block));
             return { page, blocks: linking, subtrees: new Map(linking.map(block => [block.id, referenceSubtree(onPage.get(page.id), block.id, folds)])) };
         });
 }
