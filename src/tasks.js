@@ -1,7 +1,7 @@
 import { allRecords } from './store.js';
 import { openTasks, taskChildren, groupTasks } from './views.js';
 import { foldState } from './folds.js';
-import { parseRoute, journalHref, tasksHref } from './route.js';
+import { parseRoute, journalHref, tasksHref, blockHref } from './route.js';
 import { onRoute } from './shell.js';
 import { focusAfterDelete } from './editor.js';
 import { blockEditor } from './block-editor.js';
@@ -104,7 +104,7 @@ export function tasksScreen() {
                         const { count, shown: below } = taskChildren(byPage.get(block.data.pageId), block.id, folds);
                         return Object.assign(item, {
                             childCount: count,
-                            children: below.map(({ block: child, depth }) => ({ key: child.id, text: child.data.text, createdAt: child.data.createdAt, dateOverride: child.data.dateOverride, depth })),
+                            children: below.map(({ block: child, depth }) => ({ key: child.id, href: blockHref(page.data.title, child.id), text: child.data.text, createdAt: child.data.createdAt, dateOverride: child.data.dateOverride, depth })),
                             text: block.data.text,
                             dateOverride: block.data.dateOverride,
                             createdAt: block.data.createdAt,

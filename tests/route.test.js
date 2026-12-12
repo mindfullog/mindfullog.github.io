@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoute, journalHref, tasksHref, pageHref, titleHref } from '../src/route.js';
+import { parseRoute, journalHref, tasksHref, pageHref, titleHref, blockHref } from '../src/route.js';
 
 test('an empty hash or "#/" is the Journal', () => {
     assert.deepEqual(parseRoute(''), { screen: 'journal', day: null });
@@ -105,4 +105,26 @@ test('"#/help/<section>" is Help at that section', () => {
 test('an unknown Help section opens Help at the top', () => {
     assert.deepEqual(parseRoute('#/help/nope'), { screen: 'help', day: null, section: null });
     assert.deepEqual(parseRoute('#/help/timers/x'), { screen: 'journal', day: null });
+});
+
+test('"?block=<id>" on a past journal day opens the Journal at that day with the block', () => {
+    assert.deepEqual(parseRoute('#/journal/2026-06-14?block=01ABC'), { screen: 'journal', day: '2026-06-14', block: '01ABC' });
+});
+
+test('"?block=<id>" on a named page, a future log and a future day opens that page with the block', () => {
+    assert.deepEqual(parseRoute('#/page/Reading%20list?block=01ABC'), { screen: 'page', day: null, title: 'Reading list', block: '01ABC' });
+    assert.deepEqual(parseRoute('#/future/2027?block=01ABC'), { screen: 'page', day: null, title: 'future/2027', block: '01ABC' });
+    assert.deepEqual(parseRoute('#/journal/2999-01-01?block=01ABC'), { screen: 'page', day: null, title: '2999-01-01', block: '01ABC' });
+});
+
+test('an empty or missing block id leaves the route without one', () => {
+    assert.deepEqual(parseRoute('#/page/x?block='), { screen: 'page', day: null, title: 'x' });
+    assert.deepEqual(parseRoute('#/journal/2026-06-14?other=1'), { screen: 'journal', day: '2026-06-14' });
+});
+
+test('blockHref is the href of the page the block is on plus its id', () => {
+    assert.equal(blockHref('2026-06-14', '01ABC'), '#/journal/2026-06-14?block=01ABC');
+    assert.equal(blockHref('Reading list', '01ABC'), '#/page/Reading%20list?block=01ABC');
+    assert.equal(blockHref('future/2027', '01ABC'), '#/future/2027?block=01ABC');
+    assert.deepEqual(parseRoute(blockHref('Reading list', '01ABC')), { screen: 'page', day: null, title: 'Reading list', block: '01ABC' });
 });
