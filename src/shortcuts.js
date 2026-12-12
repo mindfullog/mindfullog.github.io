@@ -159,6 +159,9 @@ const TEXT_FIELD = 'input, textarea, select, [contenteditable]:not([contentedita
 
 const typing = element => Boolean(element?.matches?.(TEXT_FIELD));
 
+// The leader works only in a block's editor, not in other fields such as the page title.
+const blockEditor = element => Boolean(element?.matches?.('textarea.block-text'));
+
 // Palette, review, audit, timer full screen, calendar event editor and date editor.
 const blocking = () => [...document.querySelectorAll('[role="dialog"][aria-modal="true"], [data-testid="date-editor"]')]
     .some(element => !element.closest('[data-shortcut-overlay]') && element.checkVisibility());
@@ -199,15 +202,18 @@ export function shortcuts() {
         },
 
         openHelp() {
+            if (!matchMedia('(pointer: fine)').matches) return;
             this.helpOpener = document.activeElement;
             this.help = true;
             this.$nextTick(() => this.$refs.help.focus());
         },
 
-        // A row links to its Help section; focus stays on the page Help opens rather than going back to the opener.
-        followHelp() {
+        // A row links to its Help section, which takes focus (help.js) instead of the opener. A link to the section
+        // already in the hash fires no hashchange, so Help is asked to scroll there.
+        followHelp(section) {
             this.helpOpener = null;
             this.closeHelp();
+            if (location.hash === `#/help/${section}`) window.dispatchEvent(new CustomEvent('help-jump', { detail: section }));
         },
 
         closeHelp() {
@@ -252,8 +258,12 @@ export function shortcuts() {
                 }
                 return;
             }
-            if (event.defaultPrevented || event.isComposing) return;
-            if (!this.open && typing(document.activeElement) && !blocking()) {
+            // A key the editor handled (Enter, Tab, undo …) ends a sequence a leader started.
+            if (event.defaultPrevented || event.isComposing) {
+                if (this.open) this.reset();
+                return;
+            }
+            if (!this.open && blockEditor(document.activeElement) && !blocking()) {
                 const started = leaderKeys(event, this.leader);
                 if (started === null) return;
                 event.preventDefault();

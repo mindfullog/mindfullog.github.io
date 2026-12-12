@@ -938,7 +938,7 @@
                         <label class="flex items-start gap-2 py-1"><input type="radio" name="shortcut-leader" class="mt-1" :value="option.id" :checked="$store.shortcutLeader.value === option.id" @change="$store.shortcutLeader.set(option.id)"><span x-text="option.label"></span></label>
                     </template>
                 </fieldset>
-                <button type="button" class="underline" data-testid="show-shortcuts" @click="window.dispatchEvent(new Event('open-shortcut-help'))">Show all shortcuts (?)</button>
+                <button type="button" class="underline" data-testid="show-shortcuts" x-show="matchMedia('(pointer: fine)').matches" @click="window.dispatchEvent(new Event('open-shortcut-help'))">Show all shortcuts (?)</button>
             </section>
             <section aria-labelledby="data-heading">
                 <h2 id="data-heading" class="mb-2 text-lg font-bold">Data</h2>
@@ -963,7 +963,7 @@
                 </template>
             </section>
         </main>
-        <main class="app-main help-screen" x-data="helpScreen" x-show="screen === 'help'" data-testid="help-screen">
+        <main class="app-main help-screen" x-data="helpScreen" x-show="screen === 'help'" @help-jump.window="show($event.detail)" data-testid="help-screen">
             <h1 class="mb-4 text-2xl font-bold">Help</h1>
             <nav class="help-toc" aria-label="Help contents" data-testid="help-toc">
                 <ul>
@@ -1107,7 +1107,7 @@
                             <h2 class="shortcut-help-title" x-text="group.title"></h2>
                             <ul class="shortcut-list">
                                 <template x-for="row in group.rows" :key="row.keys">
-                                    <li><a class="shortcut-link" :href="'#/help/' + row.help" @click="followHelp()"><span class="shortcut-key" x-text="row.keys"></span><span x-text="row.label"></span></a></li>
+                                    <li><a class="shortcut-link" :href="'#/help/' + row.help" @click="followHelp(row.help)"><span class="shortcut-key" x-text="row.keys"></span><span x-text="row.label"></span></a></li>
                                 </template>
                             </ul>
                         </section>

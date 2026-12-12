@@ -47,7 +47,12 @@ export function helpScreen() {
             this.current = section;
             requestAnimationFrame(() => {
                 const target = section && document.getElementById(`help-${section}`);
-                if (target) target.scrollIntoView({ block: 'start' });
+                if (target) {
+                    target.scrollIntoView({ block: 'start' });
+                    // Focus follows, so a keyboard user (or one coming from the ? overlay) continues from the section.
+                    target.tabIndex = -1;
+                    target.focus({ preventScroll: true });
+                }
                 else window.scrollTo(0, 0);
             });
         },

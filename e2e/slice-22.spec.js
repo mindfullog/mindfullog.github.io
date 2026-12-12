@@ -98,3 +98,18 @@ test('demo 4-5: Off disables the leader, the choice survives a reload and the ov
     await page.getByTestId('show-shortcuts').click();
     await expect(page.getByTestId('shortcut-in-block')).toHaveText('In a block: Ctrl+; n t (new task)');
 });
+
+test('a key the editor handles ends the sequence, and the leader is ignored outside block editors', async ({ page }) => {
+    await typeInBlock(page, 'one');
+    await page.keyboard.press('Alt+n');
+    await expect(overlay(page)).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(overlay(page)).toBeHidden();
+    await page.keyboard.type('o');
+    await expect(field(page)).toHaveValue('o');
+
+    await page.goto('/#/settings');
+    await page.locator('input[type=number]').first().focus();
+    await page.keyboard.press('Alt+g');
+    await expect(overlay(page)).toBeHidden();
+});

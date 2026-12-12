@@ -176,7 +176,7 @@
     .help-toc a { @apply text-muted hover:text-ink; }
     .help-toc a[aria-current] { @apply font-semibold text-accent; }
     .help-body { @apply min-w-0; }
-    .help-section { @apply mb-10 scroll-mt-16 desk:scroll-mt-6; }
+    .help-section { @apply mb-10 scroll-mt-16 outline-none desk:scroll-mt-6; }
     .help-section h2 { @apply mb-3 text-xl font-bold; }
     .help-section p, .help-section ul { @apply mb-3; }
     .help-section ul { @apply list-disc pl-6; }

@@ -70,6 +70,7 @@ Alpine.store('shortcutLeader', {
         }
     },
 });
+window.addEventListener('shortcut-leader-reset', () => { Alpine.store('shortcutLeader').value = readLeader(); });
 Alpine.magic('shortcutTitle', () => (label, hash) => tooltipFor(label, hash, Alpine.store('shortcutLeader').value));
 Alpine.magic('displayDate', () => displayDate);
 

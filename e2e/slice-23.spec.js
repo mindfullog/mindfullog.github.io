@@ -47,6 +47,13 @@ test('demo 1-3: g ? opens Help, a section deep link survives reload, an overlay 
     expect(await hash(page)).toBe('#/help/signifiers');
     await expect.poll(() => inView(page.locator('#help-signifiers'))).toBe(true);
 
+    // A row for the section already open scrolls back to it and moves focus there.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.keyboard.press('?');
+    await help.getByRole('link', { name: /n e\s*Event/ }).click();
+    await expect.poll(() => inView(page.locator('#help-signifiers'))).toBe(true);
+    await expect(page.locator('#help-signifiers')).toBeFocused();
+
     // Overlay rows are reachable by keyboard.
     await page.keyboard.press('?');
     await page.keyboard.press('Tab');

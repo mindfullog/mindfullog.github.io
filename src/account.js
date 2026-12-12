@@ -42,6 +42,7 @@ export async function joinAccount({ accountKey, epoch, oldKeys = [] }, name, dev
 export async function rotateAccount({ accountKey, epoch }) {
     // Key rotation clears the in-editor leader, so the default applies again (SPEC §8.15).
     globalThis.localStorage?.removeItem('shortcut-leader');
+    globalThis.dispatchEvent?.(new Event('shortcut-leader-reset'));
     const stored = await getFixed('account');
     const current = await getAccount();
     await setFixed('account', {
