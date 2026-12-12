@@ -1,4 +1,5 @@
 import { pageKind, journalTitle } from './records.js';
+import { isSection } from './help.js';
 
 // The screen is kept in the URL hash, so Back and Forward work and a reload opens the same screen.
 export function parseRoute(hash) {
@@ -10,6 +11,9 @@ export function parseRoute(hash) {
     if (hash === '#/habits') return { screen: 'habits', day: null };
     if (hash === '#/devices') return { screen: 'devices', day: null };
     if (hash === '#/settings') return { screen: 'settings', day: null };
+    // An unknown section opens Help at the top.
+    const help = /^#\/help(?:\/([^/]+))?$/.exec(hash);
+    if (help) return { screen: 'help', day: null, section: isSection(help[1]) ? help[1] : null };
     // The Future Log of a year is the page `future/YYYY`; without a year it is this year's.
     const future = /^#\/future(?:\/(\d{4}))?$/.exec(hash);
     if (future) return { screen: 'page', day: null, title: `future/${future[1] ?? new Date().getFullYear()}` };

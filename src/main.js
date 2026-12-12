@@ -13,11 +13,12 @@ import { earlierPanel } from './earlier.js';
 import { routinesPanel } from './routines.js';
 import { calendarScreen } from './calendar.js';
 import { habitsScreen } from './habits-screen.js';
+import { helpScreen } from './help.js';
 import { pagesScreen } from './pages.js';
 import { devicesScreen, rotatedNotice } from './devices.js';
 import { listenForWipe } from './rotation.js';
 import { palette } from './palette.js';
-import { shortcuts, tooltipFor } from './shortcuts.js';
+import { shortcuts, tooltipFor, readLeader, LEADERS, LEADER_KEY, isLeader } from './shortcuts.js';
 import { reviewOverlay } from './review-overlay.js';
 import { auditOverlay } from './audit-overlay.js';
 import { allRecords, getFixed, getMeta, getDeviceId } from './store.js';
@@ -47,6 +48,7 @@ Alpine.data('earlierPanel', earlierPanel);
 Alpine.data('routinesPanel', routinesPanel);
 Alpine.data('calendarScreen', calendarScreen);
 Alpine.data('habitsScreen', habitsScreen);
+Alpine.data('helpScreen', helpScreen);
 Alpine.data('pagesScreen', pagesScreen);
 Alpine.data('devicesScreen', devicesScreen);
 Alpine.data('rotatedNotice', rotatedNotice);
@@ -54,7 +56,22 @@ Alpine.data('palette', palette);
 Alpine.data('shortcuts', shortcuts);
 Alpine.data('reviewOverlay', reviewOverlay);
 Alpine.data('auditOverlay', auditOverlay);
-Alpine.magic('shortcutTitle', () => tooltipFor);
+// The in-editor leader is a per-device view preference (SPEC §8.15); a store so tooltips and overlays follow a change at once.
+Alpine.store('shortcutLeader', {
+    value: readLeader(),
+    options: LEADERS,
+    set(value) {
+        if (!isLeader(value)) return;
+        this.value = value;
+        try {
+            localStorage.setItem(LEADER_KEY, value);
+        } catch {
+            // Kept for this load only.
+        }
+    },
+});
+window.addEventListener('shortcut-leader-reset', () => { Alpine.store('shortcutLeader').value = readLeader(); });
+Alpine.magic('shortcutTitle', () => (label, hash) => tooltipFor(label, hash, Alpine.store('shortcutLeader').value));
 Alpine.magic('displayDate', () => displayDate);
 
 Alpine.data('vaultScreen', vaultScreen);

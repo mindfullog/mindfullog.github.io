@@ -93,7 +93,7 @@ test('? opens the shortcut overlay with every group and closes on ?, Esc and cli
     await expect(help(page)).toBeFocused();
     for (const group of ['Go', 'New', 'Editor', 'Global']) await expect(help(page).getByLabel(group, { exact: true })).toBeVisible();
     await expect(help(page).getByLabel('Go', { exact: true })).toContainText('Calendar');
-    await expect(help(page).getByLabel('Go', { exact: true }).locator('li')).toHaveCount(8);
+    await expect(help(page).getByLabel('Go', { exact: true }).locator('li')).toHaveCount(9);
     await expect(help(page).getByLabel('New', { exact: true }).locator('li')).toHaveCount(9);
 
     const mod = await page.evaluate(() => (/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'));
@@ -142,7 +142,7 @@ test('sidebar items show their go sequence as the tooltip', async ({ page }) => 
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Main' });
     for (const [label, key] of [['Journal', 'j'], ['Tasks', 't'], ['Pages', 'p'], ['Calendar', 'c'], ['Future', 'f'], ['Habits', 'h'], ['Settings', 's']]) {
-        await expect(nav.getByRole('link', { name: label })).toHaveAttribute('title', `${label} (g ${key})`);
+        await expect(nav.getByRole('link', { name: label })).toHaveAttribute('title', `${label} (g ${key} · in a block: Alt+g ${key})`);
     }
 });
 
@@ -362,7 +362,7 @@ test('demo steps 1-8 in one flow', async ({ page }) => {
     // Step 8: the Calendar sidebar item's tooltip.
     const calendar = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Calendar' });
     await calendar.hover();
-    await expect(calendar).toHaveAttribute('title', 'Calendar (g c)');
+    await expect(calendar).toHaveAttribute('title', 'Calendar (g c · in a block: Alt+g c)');
     expect(problems).toEqual([]);
 });
 
