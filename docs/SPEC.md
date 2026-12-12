@@ -575,7 +575,7 @@ Key sequences with a leader, as in `~/diary` (`ui/static/shortcuts.js`): pressin
 | `g f` | Future | `n h` | habit entry `= ` |
 | `g h` | Habits | `n s` | scheduled `< ` (the date is typed as a phrase, §8.4) |
 | `g s` | Settings | `n f` | pomodoro: `/pomo ` with completion open (§8.9) |
-| `g ?` | Help (§8.16) | `n m` | meditation: `/med ` with completion open |
+| `g /` | Help (§8.16) | `n m` | meditation: `/med ` with completion open |
 
 - **New entry**: opens today's Journal, appends an empty block at the end of today's page with the signifier typed, and puts the caret after it.
 - **`?`**: an overlay with every shortcut, grouped as Go, New, Editor and Global. Editor lists the existing editor keys (`Cmd/Ctrl+Enter`, `Tab`/`Shift+Tab`, `Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`, `Alt+↑/↓`); Global lists `?` and `Cmd/Ctrl+K`. Each row links to its Help section.

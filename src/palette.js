@@ -4,7 +4,7 @@ import { normaliseTitle, newBlock, orderBetween, pageId } from './records.js';
 import { isApplePlatform } from './shortcuts.js';
 import { pad } from './dates.js';
 import { parse } from './signifiers.js';
-import { titleHref, parseRoute } from './route.js';
+import { titleHref } from './route.js';
 import { moveSelection } from './editor.js';
 import { searchIndex } from './search.js';
 
@@ -73,16 +73,9 @@ export function palette() {
 
     return {
         open: false,
-        showButton: true,
         query: '',
         items: [],
         index: 0,
-
-        init() {
-            const updateButton = () => { this.showButton = !['journal', 'page'].includes(parseRoute(location.hash).screen); };
-            window.addEventListener('hashchange', updateButton);
-            updateButton();
-        },
 
         show() {
             this.open = true;

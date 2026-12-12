@@ -17,18 +17,24 @@ test('the desktop sidebar can be hidden and shown again', async ({ page }, info)
     await expect(navigation).toBeVisible();
 });
 
-test('the mobile date picker and search control share the top row', async ({ page }, info) => {
+test('the mobile search control sits at the same place on every screen and shares the date picker row', async ({ page }, info) => {
     test.skip(info.project.name !== 'phone', 'This layout applies to the phone view.');
     await page.goto('/');
 
     const picker = page.locator('[data-testid="day-picker"]:visible');
-    const search = page.locator('.day-picker-search:visible');
+    const search = page.getByRole('button', { name: 'Search' });
     await expect(picker).toBeVisible();
     await expect(search).toBeVisible();
     const [dateBox, searchBox] = await Promise.all([picker.locator('input[type="date"]').boundingBox(), search.boundingBox()]);
-    expect(searchBox.x).toBeGreaterThan(dateBox.x);
+    expect(searchBox.x).toBeGreaterThan(dateBox.x + dateBox.width);
     expect(searchBox.y).toBeLessThanOrEqual(dateBox.y + dateBox.height);
     expect(dateBox.y).toBeLessThanOrEqual(searchBox.y + searchBox.height);
+
+    for (const hash of ['#/tasks', '#/pages', '#/calendar', '#/future', '#/habits', '#/settings', '#/help']) {
+        await page.evaluate(hash => { location.hash = hash; }, hash);
+        await expect(search).toBeVisible();
+        expect(await search.boundingBox()).toEqual(searchBox);
+    }
 
     await search.click();
     await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();

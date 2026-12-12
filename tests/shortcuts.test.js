@@ -5,7 +5,7 @@ import { resolve, children, isRoot, tooltipFor, modLabel, isApplePlatform, forma
 
 test('a root key alone is pending and lists its children', () => {
     assert.equal(resolve(['g']).type, 'pending');
-    assert.deepEqual(children(['g']).map(child => child.key), ['j', 'd', 't', 'p', 'c', 'f', 'h', 's', '?']);
+    assert.deepEqual(children(['g']).map(child => child.key), ['j', 'd', 't', 'p', 'c', 'f', 'h', 's', '/']);
     assert.equal(children(['g'])[0].label, 'Journal');
 });
 
@@ -20,7 +20,7 @@ test('Today is an action, not a plain hash', () => {
 });
 
 test('every go leaf resolves', () => {
-    const expected = { j: '#/', t: '#/tasks', p: '#/pages', c: '#/calendar', f: '#/future', h: '#/habits', s: '#/settings', '?': '#/help' };
+    const expected = { j: '#/', t: '#/tasks', p: '#/pages', c: '#/calendar', f: '#/future', h: '#/habits', s: '#/settings', '/': '#/help' };
     for (const [key, hash] of Object.entries(expected)) assert.equal(resolve(['g', key]).hash, hash);
 });
 
@@ -112,9 +112,9 @@ test('every shortcut row names a Help section that exists', () => {
     }
 });
 
-test('g ? goes to Help', () => {
-    assert.equal(resolve(['g', '?']).hash, '#/help');
-    assert.equal(tooltipFor('Help', '#/help'), 'Help (g ?)');
+test('g / goes to Help', () => {
+    assert.equal(resolve(['g', '/']).hash, '#/help');
+    assert.equal(tooltipFor('Help', '#/help'), 'Help (g /)');
 });
 
 import { leaderKeys, inBlockKeys, readLeader, DEFAULT_LEADER, LEADER_KEY } from '../src/shortcuts.js';

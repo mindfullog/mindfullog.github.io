@@ -20,7 +20,7 @@ async function openTimers(page) {
     await expect.poll(() => inView(page.locator('#help-timers'))).toBe(true);
 }
 
-test('demo 1-3: g ? opens Help, a section deep link survives reload, an overlay row opens its section', async ({ page }) => {
+test('demo 1-3: g / opens Help, a section deep link survives reload, an overlay row opens its section', async ({ page }) => {
     test.skip(test.info().project.use.hasTouch, 'physical keyboard only');
     const problems = [];
     page.on('pageerror', err => problems.push(err.stack));
@@ -29,11 +29,11 @@ test('demo 1-3: g ? opens Help, a section deep link survives reload, an overlay 
     await blurEditor(page);
 
     await page.keyboard.press('g');
-    await page.keyboard.press('?');
+    await page.keyboard.press('/');
     expect(await hash(page)).toBe('#/help');
     await expect(page.getByTestId('help-screen')).toBeVisible();
     await expect(page.locator('.app-nav a[href="#/help"]')).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('.app-nav a[href="#/help"]')).toHaveAttribute('title', 'Help (g ? · in a block: Alt+g ?)');
+    await expect(page.locator('.app-nav a[href="#/help"]')).toHaveAttribute('title', 'Help (g / · in a block: Alt+g /)');
 
     await openTimers(page);
 
@@ -41,7 +41,7 @@ test('demo 1-3: g ? opens Help, a section deep link survives reload, an overlay 
     await page.keyboard.press('?');
     const help = page.getByTestId('shortcut-help');
     await expect(help).toBeVisible();
-    await expect(help).toContainText('g ?');
+    await expect(help).toContainText('g /');
     await help.getByRole('link', { name: /n e\s*Event/ }).click();
     await expect(help).toBeHidden();
     expect(await hash(page)).toBe('#/help/signifiers');

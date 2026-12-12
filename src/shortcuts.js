@@ -17,7 +17,7 @@ export const SEQUENCES = {
             { key: 'f', label: 'Future', hash: '#/future', help: 'future-calendar-habits' },
             { key: 'h', label: 'Habits', hash: '#/habits', help: 'future-calendar-habits' },
             { key: 's', label: 'Settings', hash: '#/settings', help: 'sync' },
-            { key: '?', label: 'Help', hash: '#/help', help: 'shortcuts' },
+            { key: '/', label: 'Help', hash: '#/help', help: 'shortcuts' },
         ],
     },
     n: {
