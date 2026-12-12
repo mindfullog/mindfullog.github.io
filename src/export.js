@@ -57,6 +57,7 @@ export function settingsScreen() {
         nextConfirm: '',
         passphraseMessage: '',
         resetWord: '',
+        theme: 'system',
 
         async init() {
             try {
@@ -68,6 +69,18 @@ export function settingsScreen() {
             this.notifications = await loadNotifySettings();
             this.idleTimeout = await idleTimeout();
             this.relays = ((await getMeta('relays')) ?? []).join('\n');
+            try { this.theme = localStorage.getItem('theme') ?? 'system'; } catch {}
+        },
+
+        // Per-device view preference, kept in localStorage so index.html can apply it before first paint.
+        saveTheme() {
+            const root = document.documentElement;
+            if (this.theme === 'system') delete root.dataset.theme;
+            else root.dataset.theme = this.theme;
+            try {
+                if (this.theme === 'system') localStorage.removeItem('theme');
+                else localStorage.setItem('theme', this.theme);
+            } catch {}
         },
 
         saveIdleTimeout() {
