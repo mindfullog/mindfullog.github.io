@@ -4,7 +4,7 @@ import { pageId, pageKind, normaliseTitle } from './records.js';
 import { glyphOf } from './signifiers.js';
 import { linkedReferences, namespaceChildren } from './views.js';
 import { renderBlock } from './markdown.js';
-import { parseRoute, pageHref, titleHref, futureHref } from './route.js';
+import { parseRoute, pageHref, titleHref, futureHref, blockHref } from './route.js';
 import { onRoute } from './shell.js';
 import { planRename } from './rename.js';
 import { favouriteId, isStarred, planFavouriteToggle } from './favourites.js';
@@ -73,6 +73,7 @@ export function pageScreen() {
                     folded: Boolean(folds[block.id]),
                     children: subtrees.get(block.id).shown.map(({ block: child, depth, hasChildren }) => ({
                         key: child.id,
+                        href: blockHref(page.data.title, child.id),
                         text: child.data.text,
                         dateOverride: child.data.dateOverride,
                         createdAt: child.data.createdAt,
