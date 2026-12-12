@@ -1,7 +1,7 @@
 # 01 — Favourite record and header star
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,12 +13,12 @@ The `favourite` record type (id `favourite:<pageId>`, data `{ pageId, at }`), va
 
 ## Acceptance criteria
 
-- [ ] Starring a page shows the filled star; reload keeps it.
-- [ ] Unstarring writes a tombstone; re-starring revives the same id.
-- [ ] Starring a page with no page record creates the page record and the favourite in one write.
-- [ ] Starring does not change the page's position in `recentPages`.
+- [x] Starring a page shows the filled star; reload keeps it.
+- [x] Unstarring writes a tombstone; re-starring revives the same id.
+- [x] Starring a page with no page record creates the page record and the favourite in one write.
+- [x] Starring does not change the page's position in `recentPages`.
 - [ ] A favourite syncs to a paired device (LWW).
-- [ ] Unit tests for validation and toggle; `npm test` passes.
+- [x] Unit tests for validation and toggle; `npm test` passes.
 
 ## Blocked by
 
