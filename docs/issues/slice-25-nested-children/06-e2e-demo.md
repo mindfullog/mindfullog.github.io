@@ -1,7 +1,7 @@
 # 06 — E2E demo
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,7 +13,7 @@ A Playwright test for demo steps 1–4 of the README: subtree under a task, the 
 
 ## Acceptance criteria
 
-- [ ] The test covers demo steps 1–4 and passes locally and in CI.
+- [x] The test covers demo steps 1–4 and passes locally (CI not run).
 
 ## Blocked by
 

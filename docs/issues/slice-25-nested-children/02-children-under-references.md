@@ -17,8 +17,8 @@ The Page screen re-derives its references when records change through sync or an
 
 ## Acceptance criteria
 
-- [ ] `#reading` with a child `chapter 3`: the reference on `reading` shows `chapter 3` under it.
-- [ ] Folding the child's parent on the source page hides the children in the reference, and the reverse also holds.
+- [x] `#reading` with a child `chapter 3`: the reference on `reading` shows `chapter 3` under it.
+- [x] Folding the child's parent on the source page hides the children in the reference, and the reverse also holds.
 - [x] A grandchild without a link is still shown, inside the subtree.
 - [ ] A remote edit to a child updates the open Page screen without a reload.
 - [x] Unit tests cover the references query with subtrees. `npm test` passes.

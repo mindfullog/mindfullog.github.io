@@ -16,9 +16,9 @@ Clicking a read-only child on the Tasks screen or in Linked references navigates
 ## Acceptance criteria
 
 - [x] The route is parsed for named pages, future logs, future days and past journal days. Unit tests cover the parsing.
-- [ ] Clicking a child whose parent is folded opens its page unfolded, with the child in view and focused.
+- [x] Clicking a child whose parent is folded opens its page unfolded, with the child in view and focused.
 - [ ] A child on a journal day 10 days ago opens in the Journal feed, scrolled to it.
-- [ ] Back returns to Tasks or to the referencing page.
+- [x] Back returns to Tasks or to the referencing page.
 - [x] An unknown id opens the page without error.
 - [x] `npm test` passes.
 

@@ -20,8 +20,8 @@ When a child is added, edited or deleted, the open Tasks screen updates. The tas
 ## Acceptance criteria
 
 - [x] The subtree query returns all live descendants in outline order and skips deleted ones. Unit tests cover depth 3 and siblings.
-- [ ] A task with 2 nested children shows "▸ 2". Expanding shows both with their glyphs.
-- [ ] Collapse and expand survive switching to another screen and back within the session.
+- [x] A task with 2 nested children shows "▸ 2". Expanding shows both with their glyphs.
+- [x] Collapse and expand survive switching to another screen and back within the session.
 - [x] A nested open sub-task appears both in its own group and under its parent.
 - [x] The marker filter does not match a parent through its children.
 - [ ] Editing a child on its Journal page updates the expanded subtree on Tasks.

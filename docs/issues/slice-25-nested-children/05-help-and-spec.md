@@ -1,7 +1,7 @@
 # 05 — Help and SPEC
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,8 +13,8 @@ Update SPEC: the Tasks screen and the Page screen entries, the views table (subt
 
 ## Acceptance criteria
 
-- [ ] SPEC describes the subtree, collapse default, duplicate sub-task rule, reference dedupe and block anchor.
-- [ ] Help shows both examples, and the Help e2e still passes.
+- [x] SPEC describes the subtree, collapse default, duplicate sub-task rule, reference dedupe and block anchor.
+- [x] Help shows both examples, and the Help e2e still passes.
 
 ## Blocked by
 
