@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { paletteItems, isPaletteKey } from '../src/palette.js';
+import { paletteItems, isPaletteKey, sharedText } from '../src/palette.js';
 
 const titles = new Map([
     ['page:2026-12-09', '2026-12-09'],
@@ -101,4 +101,36 @@ test('/audit offers the link audit overlay', () => {
 test('/review week and /review month offer the review overlay', () => {
     assert.deepEqual(paletteItems({ query: '/review week', pages: [], blocks: [], titles }), [{ type: 'review', label: 'Review week', kind: 'week' }]);
     assert.deepEqual(paletteItems({ query: '/Review  month', pages: [], blocks: [], titles }), [{ type: 'review', label: 'Review month', kind: 'month' }]);
+});
+
+test('shared text is the text, then the URL unless the text has it', () => {
+    const shared = query => sharedText(new URLSearchParams(query));
+    assert.equal(shared('text=a+quote&url=https://x.org/a'), 'a quote\nhttps://x.org/a');
+    assert.equal(shared('title=T&text=read+https://x.org/a&url=https://x.org/a'), 'read https://x.org/a');
+    assert.equal(shared('text=line+one%0Aline+two'), 'line one\nline two');
+    assert.equal(shared('title=Only+a+title'), 'Only a title');
+    assert.equal(shared(''), '');
+    assert.equal(shared('text=++'), '');
+});
+
+test('a shared bare URL with a title becomes a link, with brackets in the title escaped', () => {
+    const shared = query => sharedText(new URLSearchParams(query));
+    assert.equal(shared('title=An+article&text=https://x.org/a'), '[An article](https://x.org/a)');
+    assert.equal(shared('title=%5B%5Bx%5D%5D&url=https://x.org/a'), '[\\[\\[x\\]\\]](https://x.org/a)');
+});
+
+test('while sharing, only pages and "Create page" are offered: no blocks and no commands', () => {
+    const items = paletteItems({
+        query: 'dune',
+        pages: [{ id: 'page:reading/books', title: 'reading/books' }],
+        blocks: [{ id: 'B1', pageId: 'page:2026-12-09', text: 'Dune notes' }],
+        titles,
+        sharing: true,
+    });
+    assert.deepEqual(items, [
+        { type: 'page', label: 'reading/books', href: '#/page/reading/books' },
+        { type: 'create', label: "Create page 'dune'", title: 'dune', href: '#/page/dune' },
+    ]);
+    assert.deepEqual(paletteItems({ query: '/audit', pages: [], blocks: [], titles, sharing: true }).map(item => item.type), ['create']);
+    assert.deepEqual(paletteItems({ query: 'devices', pages: [], blocks: [], titles, sharing: true }).map(item => item.type), ['create']);
 });

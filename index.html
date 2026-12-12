@@ -1119,6 +1119,7 @@
                     <p><code>[[page]]</code> links a page; typing <code>[[</code> suggests titles. <code>#tag</code> is the same link written short (<code>#[[two words]]</code> for spaces). A page shows "Linked references", the blocks elsewhere that link to it, and "Scheduled here", the blocks dated for it.</p>
                     <p>A linking block is listed with its nested children under it, read-only. They follow the page's fold state, and a fold arrow there folds the block on its page too. A block under a linking block of the same page is not listed twice. <code>↗</code> opens a child on its own page, unfolded and in focus.</p>
                     <p>Cmd-K opens the palette to search page titles and block text, or create a page.</p>
+                    <p><b>Share</b>: on Android, with Mindful Log installed, pick it in another app's share sheet. The palette opens with the shared text; choose a page (or create one) and the text is added as that page's last block. Escape drops it.</p>
                     <p><b>Favourites</b>: star a page with the star in its header, <code>/favourite</code> in the palette, or <code>p</code> then <code>s</code> (on a page, not the Journal feed). Favourites appear in a section at the top of the Pages tab, sorted by title, and are left out of the list below. The section is hidden while you search, where a star marks each favourite.</p>
                     <div class="help-example"><code>- #reading</code> with <code>- chapter 3</code> nested under it, shown on the <code>reading</code> page<div class="help-row"><span class="help-glyph" data-glyph="–"></span><div class="help-view"><a>#reading</a></div></div><div class="help-row"><span class="help-glyph" data-glyph="–"></span><div class="help-view">chapter 3</div></div></div>
                     <div class="help-example"><code>- finished [[reading/books]] #fiction</code><div class="help-row"><span class="help-glyph" data-glyph="–"></span><div class="help-view">finished <a>reading/books</a> <a>#fiction</a></div></div></div>
@@ -1203,7 +1204,8 @@
         </button>
         <div class="palette-backdrop" x-show="open" x-cloak @click.self="hide()">
             <div class="palette" role="dialog" aria-modal="true" aria-label="Search">
-                <input x-ref="field" type="text" class="palette-field" role="combobox" aria-expanded="true" aria-controls="palette-results" aria-label="Search pages and blocks" placeholder="Search pages and blocks" autocomplete="off" spellcheck="false"
+                <p class="palette-shared" x-show="shared" x-text="shared" data-testid="palette-shared"></p>
+                <input x-ref="field" type="text" class="palette-field" role="combobox" aria-expanded="true" aria-controls="palette-results" :aria-label="shared ? 'Add to page' : 'Search pages and blocks'" :placeholder="shared ? 'Add to page…' : 'Search pages and blocks'" autocomplete="off" spellcheck="false"
                     x-model="query" @input="search()" @keydown="onFieldKey($event)">
                 <ul id="palette-results" class="palette-results" role="listbox" aria-label="Results" x-show="items.length > 0">
                     <template x-for="(item, position) in items" :key="item.blockId ?? item.type + item.label">

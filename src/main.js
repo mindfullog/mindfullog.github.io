@@ -18,7 +18,7 @@ import { helpScreen } from './help.js';
 import { pagesScreen } from './pages.js';
 import { devicesScreen, rotatedNotice } from './devices.js';
 import { listenForWipe } from './rotation.js';
-import { palette } from './palette.js';
+import { palette, sharedText, shareOnStart } from './palette.js';
 import { shortcuts, tooltipFor, readLeader, LEADERS, LEADER_KEY, isLeader } from './shortcuts.js';
 import { reviewOverlay } from './review-overlay.js';
 import { auditOverlay } from './audit-overlay.js';
@@ -99,6 +99,13 @@ document.querySelectorAll('[data-vault-screen], [data-account-screen], [data-vau
     if (screen !== shown) element.remove();
 });
 document.querySelector('[data-vault-screen]')?.setAttribute('x-data', `vaultScreen('${state}')`);
+
+// Text shared from another app arrives as the query of the start URL (manifest share_target). A locked vault keeps it in
+// the URL until the unlock reloads into the app. It opens over Pages, where no editor takes focus from the palette.
+const shared = shown === 'app' ? sharedText(new URLSearchParams(location.search)) : '';
+if (shown === 'app' && location.search) history.replaceState(null, '', `${location.pathname}${shared ? '#/pages' : location.hash}`);
+Alpine.store('screen').value = parseRoute(location.hash).screen;
+shareOnStart(shared);
 
 window.Alpine = Alpine;
 Alpine.start();

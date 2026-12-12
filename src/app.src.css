@@ -183,6 +183,7 @@
     .palette-item { @apply flex min-h-[2.5rem] cursor-pointer items-center justify-between gap-3 rounded-ctl px-3 py-1 text-sm; }
     .palette-item-active { @apply bg-accent-soft text-accent; }
     .palette-label { @apply min-w-0 truncate; }
+    .palette-shared { @apply line-clamp-3 whitespace-pre-line break-words border-b px-4 py-2 text-sm text-muted; }
     .shortcut-list { @apply grid grid-cols-2 gap-x-6 gap-y-1 p-3 text-sm; }
     .shortcut-help { @apply grid max-h-[80vh] grid-cols-2 gap-4 overflow-y-auto p-3; }
     .shortcut-help .shortcut-list { @apply grid-cols-1 p-0; }
