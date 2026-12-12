@@ -79,6 +79,11 @@ export function exportTree(records, { device, exportedAt }) {
     }
     for (const [path, list] of byMonth) files[path] = sortedJson(list.map(({ id, type, hlc, base, deleted, data }) => ({ id, type, hlc, base, deleted, data })), 2) + '\n';
     if (checks.length) counts['routine-check'] = checks.length;
+    const favourites = records.filter(record => record.type === 'favourite' && !record.deleted).sort((a, b) => compare(a.id, b.id));
+    if (favourites.length) {
+        files['meta/favourites.json'] = sortedJson(favourites.map(({ id, type, hlc, base, deleted, data }) => ({ id, type, hlc, base, deleted, data })), 2) + '\n';
+        counts.favourite = favourites.length;
+    }
     files['manifest.json'] = sortedJson({ format: FORMAT, exportedAt, device, counts }, 2) + '\n';
     return files;
 }
@@ -183,6 +188,32 @@ function parseChecks(path, text, errors) {
     return checks;
 }
 
+function parseFavourites(path, text, errors) {
+    let list;
+    try {
+        list = JSON.parse(text);
+    } catch {
+        errors.push(`${path}: not JSON`);
+        return [];
+    }
+    if (!Array.isArray(list)) {
+        errors.push(`${path}: not a list`);
+        return [];
+    }
+    const favourites = [];
+    for (const [index, item] of list.entries()) {
+        try {
+            if (item?.type !== 'favourite' || item.deleted !== false) throw new Error('not a live favourite');
+            const { id, type, hlc, base, deleted, data } = validate(item);
+            if (id !== `favourite:${data.pageId}`) throw new Error('id does not match pageId');
+            favourites.push({ id, type, hlc, base, deleted, data });
+        } catch (error) {
+            errors.push(`${path}[${index}]: ${error.message}`);
+        }
+    }
+    return favourites;
+}
+
 // files: { path: text }. Returns { records, errors }; when errors is not empty, records must not be written.
 export function importTree(files) {
     const errors = [];
@@ -211,6 +242,13 @@ export function importTree(files) {
         if (!/^meta\/routine-checks\/\d{4}-\d{2}\.json$/.test(path)) continue;
         for (const record of parseChecks(path, files[path], errors)) {
             if (seen.has(record.id)) errors.push(`${path}: duplicate id ${record.id}`);
+            seen.add(record.id);
+            records.push(record);
+        }
+    }
+    if ('meta/favourites.json' in files) {
+        for (const record of parseFavourites('meta/favourites.json', files['meta/favourites.json'], errors)) {
+            if (seen.has(record.id)) errors.push(`meta/favourites.json: duplicate id ${record.id}`);
             seen.add(record.id);
             records.push(record);
         }

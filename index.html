@@ -443,11 +443,22 @@
                     <input class="w-full rounded-ctl border px-3 py-2" type="search" aria-label="Search pages" data-testid="pages-search" x-model="query" @input.debounce.150ms="reset()" placeholder="Search titles, content, tags, and properties" autocomplete="off">
                 </label>
             </header>
-            <p class="text-muted" data-testid="pages-empty" x-show="loaded && filtered().length === 0" x-text="query.trim() ? 'No matching pages.' : 'No pages yet.'"></p>
+            <section x-show="favourites.length" aria-labelledby="favourites-heading" data-testid="favourites-section">
+                <h2 id="favourites-heading" class="mb-2 text-lg font-bold">Favourites</h2>
+                <ul data-testid="favourites-list">
+                    <template x-for="page in favourites" :key="page.key">
+                        <li class="border-b py-3" data-testid="favourite-list-item">
+                            <a class="underline" :href="page.href" x-text="$displayDate(page.title)"></a>
+                        </li>
+                    </template>
+                </ul>
+            </section>
+            <p class="text-muted" data-testid="pages-empty" x-show="loaded && filtered().length === 0 && favourites.length === 0" x-text="query.trim() ? 'No matching pages.' : 'No pages yet.'"></p>
             <ul data-testid="pages-list">
                 <template x-for="page in items" :key="page.key">
                     <li class="border-b py-3" data-testid="page-list-item">
                         <a class="underline" :href="page.href" x-text="$displayDate(page.title)"></a>
+                        <span x-show="page.favourite" aria-label="Favourite" title="Favourite">&#9733;</span>
                     </li>
                 </template>
             </ul>
