@@ -1,7 +1,7 @@
 # 05 — Palette command and `p s` shortcut
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,11 +13,11 @@ A `/favourite` palette command, offered only on the page screen, that toggles th
 
 ## Acceptance criteria
 
-- [ ] `/favourite` toggles the open page and its label reflects state; not offered off the page screen.
-- [ ] `p s` toggles the open page; on other screens `p` does nothing and the overlay does not list it.
+- [x] `/favourite` toggles the open page and its label reflects state; not offered off the page screen.
+- [x] `p s` toggles the open page; on other screens `p` does nothing and the overlay does not list it.
 - [ ] `Alt+p s` (and `Ctrl+; p s`, `Ctrl+d p s`) works with the caret in a block.
-- [ ] The `?` overlay and Help shortcuts section list `p s` from the registry.
-- [ ] Unit tests for the screen gate; `npm test` passes.
+- [x] The `?` overlay and Help shortcuts section list `p s` from the registry.
+- [x] Unit tests for the screen gate; `npm test` passes.
 
 ## Blocked by
 

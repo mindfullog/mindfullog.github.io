@@ -1,7 +1,7 @@
 # 06 — Help and SPEC
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,7 +13,7 @@ Help "Pages and links" gets a paragraph on favourites (star, `/favourite`, `p s`
 
 ## Acceptance criteria
 
-- [ ] Help, SPEC and `slices.md` match the README decision.
+- [x] Help, SPEC and `slices.md` match the README decision.
 
 ## Blocked by
 
