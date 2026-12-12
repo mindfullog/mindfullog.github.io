@@ -1,5 +1,5 @@
 import { pageId, pageKind, newPage, editRecord, deleteRecord } from './records.js';
-import { favouriteId } from './favourites.js';
+import { favouriteId, isStarred, liveFavourite } from './favourites.js';
 import { findLinks } from './signifiers.js';
 
 // A title that `#title` can carry without brackets; any other title is written `#[[title]]`.
@@ -46,12 +46,11 @@ export function planRename({ pages, blocks, favourites = [], from, to, tick }) {
         if (moved || text !== block.data.text) changes.push([block, editRecord(block, { text, ...(moved && { pageId: newId }) }, tick())]);
     }
     if (!sameId) changes.push([old, deleteRecord(old, tick())]);
-    const star = favourites.find(favourite => favourite.id === favouriteId(oldId) && !favourite.deleted);
+    const star = favourites.find(favourite => favourite.id === favouriteId(oldId) && isStarred(favourite));
     if (star && !sameId) {
         const target = favourites.find(favourite => favourite.id === favouriteId(newId));
-        const moved = { ...star.data, pageId: newId };
         changes.push([star, deleteRecord(star, tick())]);
-        changes.push([target ?? null, target ? { ...target, hlc: tick(), base: target.hlc, deleted: false, data: moved } : { id: favouriteId(newId), type: 'favourite', hlc: tick(), base: null, deleted: false, data: moved }]);
+        changes.push([target ?? null, liveFavourite(target, newId, star.data.at, tick)]);
     }
     return { changes };
 }

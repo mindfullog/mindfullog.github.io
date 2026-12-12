@@ -72,7 +72,6 @@ Alpine.store('shortcutLeader', {
     },
 });
 window.addEventListener('shortcut-leader-reset', () => { Alpine.store('shortcutLeader').value = readLeader(); });
-// The screen the shortcut branches that belong to one screen (p·) check.
 Alpine.store('screen', { value: parseRoute(location.hash).screen });
 onRoute(route => { Alpine.store('screen').value = route.screen; });
 Alpine.magic('shortcutTitle', () => (label, hash) => tooltipFor(label, hash, Alpine.store('shortcutLeader').value));

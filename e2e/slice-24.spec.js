@@ -57,6 +57,23 @@ test('slice 24: favourites show at the top of Pages, hide while searching, follo
     await expect(favourites(page)).toHaveCount(1);
     await expect(recent(page).filter({ hasText: 'reading/books' })).toHaveCount(1);
 
+    // 4b: Alt+p s toggles from inside a block; the Journal's p s changes nothing.
+    await goTo(page, '#/page/reading/books');
+    await expect(page.getByTestId('page-title')).toHaveText('reading/books');
+    await page.getByTestId('page-screen').getByTestId('page-block').first().locator('.block-view').click();
+    await page.keyboard.press('Alt+p');
+    await page.keyboard.press('s');
+    await expect(page.getByTestId('page-favourite')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Alt+p');
+    await page.keyboard.press('s');
+    await expect(page.getByTestId('page-favourite')).toHaveAttribute('aria-pressed', 'false');
+    await goTo(page, '#/');
+    await blurEditor(page);
+    await page.keyboard.press('p');
+    await page.keyboard.press('s');
+    await goTo(page, '#/pages');
+    await expect(favourites(page)).toHaveCount(1);
+
     // 5: a starred page stays starred under its new title.
     await star(page, 'ideas');
     await page.getByTestId('page-rename').click();
