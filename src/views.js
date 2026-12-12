@@ -1,4 +1,4 @@
-import { visibleOrder, subtree, effectiveParents } from './outline.js';
+import { visibleOrder, buildTree, subtreeIn, effectiveParents } from './outline.js';
 import { parse, linkedTitles } from './signifiers.js';
 import { pageId, pageKind, normaliseTitle } from './records.js';
 import { compare } from './hlc.js';
@@ -43,8 +43,9 @@ export function linkedReferences(blocks, pages, targetId, folds = {}) {
                 }
                 return false;
             };
+            const tree = buildTree(onPage.get(page.id));
             const linking = visibleOrder(own).map(({ id }) => byId.get(id)).filter(block => !inside(block));
-            return { page, blocks: linking, subtrees: new Map(linking.map(block => [block.id, referenceSubtree(onPage.get(page.id), block.id, folds)])) };
+            return { page, blocks: linking, subtrees: new Map(linking.map(block => [block.id, referenceSubtree(tree, block.id, folds)])) };
         });
 }
 
@@ -60,8 +61,8 @@ function unfolded(all, folds, cut = null) {
     return shown;
 }
 
-function referenceSubtree(blocks, id, folds) {
-    const all = subtree(blocks, id);
+function referenceSubtree(tree, id, folds) {
+    const all = subtreeIn(tree, id);
     return { count: all.length, shown: unfolded(all, folds, folds[id] ? -1 : null) };
 }
 
@@ -130,10 +131,10 @@ export function openTasks(blocks, pages, keep = null) {
         });
 }
 
-// The subtree of the block `id` among the blocks of its page, as { count, shown }: `count` is every live descendant and `shown`
+// The subtree of the block `id` in `tree`, the buildTree of its page, as { count, shown }: `count` is every live descendant and `shown`
 // the ones not under a block that `folds` (as foldState gives it) has folded, as subtree gives them with `hasChildren`.
-export function taskChildren(blocks, id, folds) {
-    const all = subtree(blocks, id);
+export function taskChildren(tree, id, folds) {
+    const all = subtreeIn(tree, id);
     return { count: all.length, shown: unfolded(all, folds) };
 }
 

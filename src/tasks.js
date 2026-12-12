@@ -1,6 +1,7 @@
 import { allRecords } from './store.js';
 import { openTasks, taskChildren, groupTasks } from './views.js';
-import { foldState } from './folds.js';
+import { buildTree } from './outline.js';
+import { foldState, saveFold, FOLDS_CHANGED } from './folds.js';
 import { parseRoute, journalHref, tasksHref, blockHref } from './route.js';
 import { onRoute } from './shell.js';
 import { focusAfterDelete } from './editor.js';
@@ -32,6 +33,17 @@ export function tasksScreen() {
             this.expanded[item.key] = !this.expanded[item.key];
         },
 
+        // The source page's fold state, shared with the Journal and Page screens.
+        toggleChildFold(child) {
+            saveFold(child.key, !child.folded);
+        },
+
+        // A click that ends a text selection does not leave the screen, nor does one on a link inside the child.
+        openChild(child, event) {
+            if (event.target.closest('a') || !window.getSelection().isCollapsed) return;
+            location.hash = child.href;
+        },
+
         init() {
             this.attach();
             const open = ({ screen, marker }) => {
@@ -40,6 +52,7 @@ export function tasksScreen() {
                 this.load();
             };
             onRoute(open);
+            window.addEventListener(FOLDS_CHANGED, () => this.loaded && this.refresh());
             open(parseRoute(location.hash));
         },
 
@@ -94,6 +107,7 @@ export function tasksScreen() {
                 if (!byPage.has(block.data.pageId)) byPage.set(block.data.pageId, []);
                 byPage.get(block.data.pageId).push(block);
             }
+            const trees = new Map([...byPage].map(([id, own]) => [id, buildTree(own)]));
             const grouped = groupTasks(filterTasks(open, this.marker, this.focusedKey), new Date())
                 .filter(({ tasks }) => tasks.length > 0)
                 .map(({ name, tasks }) => ({
@@ -101,10 +115,10 @@ export function tasksScreen() {
                     label: GROUP_LABELS[name],
                     items: tasks.map(({ block, page }) => {
                         const item = shown.get(block.id) ?? { key: block.id };
-                        const { count, shown: below } = taskChildren(byPage.get(block.data.pageId), block.id, folds);
+                        const { count, shown: below } = taskChildren(trees.get(block.data.pageId), block.id, folds);
                         return Object.assign(item, {
                             childCount: count,
-                            children: below.map(({ block: child, depth }) => ({ key: child.id, href: blockHref(page.data.title, child.id), text: child.data.text, createdAt: child.data.createdAt, dateOverride: child.data.dateOverride, depth })),
+                            children: below.map(({ block: child, depth, hasChildren }) => ({ key: child.id, href: blockHref(page.data.title, child.id), text: child.data.text, createdAt: child.data.createdAt, dateOverride: child.data.dateOverride, depth, hasChildren, folded: Boolean(folds[child.id]) })),
                             text: block.data.text,
                             dateOverride: block.data.dateOverride,
                             createdAt: block.data.createdAt,
