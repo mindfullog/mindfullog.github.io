@@ -1,6 +1,6 @@
 import { onRoute } from './shell.js';
 import { parseRoute } from './route.js';
-import { helpGroups } from './shortcuts.js';
+import { helpGroups, inBlockKeys } from './shortcuts.js';
 
 // The sections of the Help screen (SPEC §8.16), in table-of-contents order. Each one is an element `#help-<id>` in index.html.
 export const SECTIONS = [
@@ -28,6 +28,10 @@ export function helpScreen() {
 
         get groups() {
             return helpGroups(navigator.platform);
+        },
+
+        get inBlock() {
+            return `${inBlockKeys('n t', this.$store.shortcutLeader.value)} (new task)`;
         },
 
         init() {

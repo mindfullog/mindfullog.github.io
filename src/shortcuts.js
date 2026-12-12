@@ -52,6 +52,52 @@ export const GLOBAL = [
 
 export const SEQUENCE_TIMEOUT = 4000;
 
+// In-editor leader (SPEC §8.15): a modifier that starts a sequence while the caret is in a block. Kept per device.
+export const LEADER_KEY = 'shortcut-leader';
+export const DEFAULT_LEADER = 'alt';
+export const LEADERS = [
+    { id: 'alt', label: 'Alt+g / Alt+n' },
+    { id: 'ctrl-semicolon', label: 'Ctrl+;' },
+    { id: 'ctrl-d', label: 'Ctrl+d (as ~/diary; replaces forward delete on macOS and bookmark elsewhere, inside blocks)' },
+    { id: 'off', label: 'Off (Esc leaves the block, then the bare keys)' },
+];
+
+export const isLeader = id => LEADERS.some(leader => leader.id === id);
+
+export function readLeader(storage = globalThis.localStorage) {
+    try {
+        const stored = storage?.getItem(LEADER_KEY);
+        return isLeader(stored) ? stored : DEFAULT_LEADER;
+    } catch {
+        return DEFAULT_LEADER;
+    }
+}
+
+const onlyModifier = (event, modifier) => event[modifier] && ['altKey', 'ctrlKey', 'metaKey'].every(other => other === modifier || !event[other]);
+
+// The keys a leader press starts with: ['g'] or ['n'] for Alt+g / Alt+n, [] for a leader that is followed by the root,
+// or null when `event` is not the chosen leader. Matched on `event.code`, since Option on macOS changes `event.key`.
+export function leaderKeys(event, leader) {
+    if (leader === 'alt' && onlyModifier(event, 'altKey') && !event.shiftKey) {
+        if (event.code === 'KeyG') return ['g'];
+        if (event.code === 'KeyN') return ['n'];
+    }
+    if (leader === 'ctrl-semicolon' && onlyModifier(event, 'ctrlKey') && event.code === 'Semicolon') return [];
+    if (leader === 'ctrl-d' && onlyModifier(event, 'ctrlKey') && !event.shiftKey && event.code === 'KeyD') return [];
+    return null;
+}
+
+// How the bare sequence `keys` ("g c") is typed with the caret in a block.
+export function inBlockKeys(keys, leader) {
+    const [root, ...rest] = keys.split(' ');
+    if (leader === 'alt') return [`Alt+${root}`, ...rest].join(' ');
+    if (leader === 'ctrl-semicolon') return `Ctrl+; ${keys}`;
+    if (leader === 'ctrl-d') return `Ctrl+d ${keys}`;
+    return 'Esc first';
+}
+
+const ROOTS = Object.entries(SEQUENCES).map(([key, tree]) => ({ key, label: tree.label }));
+
 export const isRoot = key => Object.hasOwn(SEQUENCES, key);
 
 const isBranch = node => Array.isArray(node.children);
@@ -76,11 +122,13 @@ export function resolve(keys) {
     return isBranch(node) ? { type: 'pending' } : { type: 'complete', hash: node.hash, action: node.action, ...(node.text !== undefined && { text: node.text }) };
 }
 
-// "Calendar (g c)": the sidebar title for the leaf that navigates to `hash`.
-export function tooltipFor(label, hash) {
+// "Calendar (g c · in a block: Alt+g c)": the sidebar title for the leaf that navigates to `hash`.
+export function tooltipFor(label, hash, leader) {
     for (const [root, tree] of Object.entries(SEQUENCES)) {
         const leaf = tree.children.find(child => child.hash === hash);
-        if (leaf) return `${label} (${root} ${leaf.key})`;
+        if (!leaf) continue;
+        const keys = `${root} ${leaf.key}`;
+        return leader ? `${label} (${keys} · in a block: ${inBlockKeys(keys, leader)})` : `${label} (${keys})`;
     }
     return label;
 }
@@ -120,20 +168,30 @@ const bareKey = event => !event.metaKey && !event.ctrlKey && !event.altKey;
 export function shortcuts() {
     return {
         keys: [],
+        // True after a leader that is followed by the root (Ctrl+; or Ctrl+d), before the root is pressed.
+        leading: false,
         timer: null,
         help: false,
         helpOpener: null,
 
         get open() {
-            return this.keys.length > 0;
+            return this.leading || this.keys.length > 0;
         },
 
         get choices() {
-            return children(this.keys);
+            return this.keys.length === 0 ? ROOTS : children(this.keys);
         },
 
         get title() {
-            return SEQUENCES[this.keys[0]]?.label ?? '';
+            return SEQUENCES[this.keys[0]]?.label ?? 'Shortcut';
+        },
+
+        get leader() {
+            return this.$store.shortcutLeader.value;
+        },
+
+        get inBlock() {
+            return this.leader === 'off' ? 'Esc first' : `${inBlockKeys('n t', this.leader)} (new task)`;
         },
 
         get groups() {
@@ -162,6 +220,12 @@ export function shortcuts() {
             clearTimeout(this.timer);
             this.timer = null;
             this.keys = [];
+            this.leading = false;
+        },
+
+        wait() {
+            clearTimeout(this.timer);
+            this.timer = setTimeout(() => this.reset(), SEQUENCE_TIMEOUT);
         },
 
         onKey(event) {
@@ -189,7 +253,16 @@ export function shortcuts() {
                 return;
             }
             if (event.defaultPrevented || event.isComposing) return;
-            if (!bareKey(event) || typing(document.activeElement) || blocking()) {
+            if (!this.open && typing(document.activeElement) && !blocking()) {
+                const started = leaderKeys(event, this.leader);
+                if (started === null) return;
+                event.preventDefault();
+                this.keys = started;
+                this.leading = started.length === 0;
+                return this.wait();
+            }
+            // After a leader the caret is still in the block, so the next keys are taken here and not typed.
+            if (!bareKey(event) || (!this.open && typing(document.activeElement)) || blocking()) {
                 if (this.open) this.reset();
                 return;
             }
@@ -204,9 +277,8 @@ export function shortcuts() {
             if (result.type === 'cancel') return this.reset();
             if (result.type === 'pending') {
                 this.keys = [...this.keys, event.key];
-                clearTimeout(this.timer);
-                this.timer = setTimeout(() => this.reset(), SEQUENCE_TIMEOUT);
-                return;
+                this.leading = false;
+                return this.wait();
             }
             this.reset();
             if (result.action) window.dispatchEvent(new CustomEvent(result.action, { detail: { text: result.text } }));

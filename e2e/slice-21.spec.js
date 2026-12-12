@@ -142,7 +142,7 @@ test('sidebar items show their go sequence as the tooltip', async ({ page }) => 
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Main' });
     for (const [label, key] of [['Journal', 'j'], ['Tasks', 't'], ['Pages', 'p'], ['Calendar', 'c'], ['Future', 'f'], ['Habits', 'h'], ['Settings', 's']]) {
-        await expect(nav.getByRole('link', { name: label })).toHaveAttribute('title', `${label} (g ${key})`);
+        await expect(nav.getByRole('link', { name: label })).toHaveAttribute('title', `${label} (g ${key} · in a block: Alt+g ${key})`);
     }
 });
 
@@ -362,7 +362,7 @@ test('demo steps 1-8 in one flow', async ({ page }) => {
     // Step 8: the Calendar sidebar item's tooltip.
     const calendar = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Calendar' });
     await calendar.hover();
-    await expect(calendar).toHaveAttribute('title', 'Calendar (g c)');
+    await expect(calendar).toHaveAttribute('title', 'Calendar (g c · in a block: Alt+g c)');
     expect(problems).toEqual([]);
 });
 

@@ -929,6 +929,17 @@
                 </div>
                 <p class="mt-3" data-testid="storage-state" x-show="persisted !== null" x-text="persisted ? 'Storage: kept' : 'Storage: may be cleared by the browser. Install the app to keep it.'"></p>
             </section>
+            <section class="mb-6" aria-labelledby="keyboard-heading" data-testid="keyboard-settings">
+                <h2 id="keyboard-heading" class="mb-2 text-lg font-bold">Keyboard</h2>
+                <p class="mb-3 text-muted">The leader starts a shortcut while the caret is in a block. This setting stays on this device.</p>
+                <fieldset class="mb-3">
+                    <legend class="sr-only">In-editor leader</legend>
+                    <template x-for="option in $store.shortcutLeader.options" :key="option.id">
+                        <label class="flex items-start gap-2 py-1"><input type="radio" name="shortcut-leader" class="mt-1" :value="option.id" :checked="$store.shortcutLeader.value === option.id" @change="$store.shortcutLeader.set(option.id)"><span x-text="option.label"></span></label>
+                    </template>
+                </fieldset>
+                <button type="button" class="underline" data-testid="show-shortcuts" @click="window.dispatchEvent(new Event('open-shortcut-help'))">Show all shortcuts (?)</button>
+            </section>
             <section aria-labelledby="data-heading">
                 <h2 id="data-heading" class="mb-2 text-lg font-bold">Data</h2>
                 <p class="mb-3 text-muted">Export every page as a zip of markdown outlines, or import one. An import that has any error writes nothing.</p>
@@ -1062,6 +1073,7 @@
                 <section id="help-shortcuts" class="help-section" data-testid="help-shortcuts">
                     <h2 id="help-h-shortcuts">Keyboard shortcuts</h2>
                     <p>Outside a text field, press <code>g</code> then a key to go to a screen, or <code>n</code> then a key to start a new entry on today's page. A sequence cancels after 4 seconds or on Esc. Press <code>?</code> for the overlay.</p>
+                    <p data-testid="help-in-block">With the caret in a block, use the leader chosen in Settings → Keyboard: <code x-text="$store.shortcutLeader.value === 'off' ? 'Esc first, then n t' : inBlock"></code>.</p>
                     <template x-for="group in groups" :key="group.title">
                         <div class="mb-4">
                             <h3 class="shortcut-help-title" x-text="group.title"></h3>
@@ -1076,7 +1088,7 @@
             </div>
         </main>
     </div>
-    <div x-data="shortcuts" @keydown.window="onKey($event)" data-shortcut-overlay data-vault-gated>
+    <div x-data="shortcuts" @keydown.window="onKey($event)" @open-shortcut-help.window="openHelp()" data-shortcut-overlay data-vault-gated>
         <div class="palette-backdrop" :style="open ? '' : 'display: none'" x-cloak @click.self="reset()">
             <div class="palette" role="group" :aria-label="title" data-testid="shortcut-overlay">
                 <ul class="shortcut-list">
@@ -1088,6 +1100,7 @@
         </div>
         <div class="palette-backdrop" :style="help ? '' : 'display: none'" x-cloak @click.self="closeHelp()">
             <div class="palette" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" tabindex="-1" x-ref="help" data-testid="shortcut-help">
+                <p class="shortcut-in-block" data-testid="shortcut-in-block">In a block: <span class="shortcut-key" x-text="inBlock"></span></p>
                 <div class="shortcut-help">
                     <template x-for="group in groups" :key="group.title">
                         <section :aria-label="group.title">

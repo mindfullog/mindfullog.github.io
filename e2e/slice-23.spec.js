@@ -33,7 +33,7 @@ test('demo 1-3: g ? opens Help, a section deep link survives reload, an overlay 
     expect(await hash(page)).toBe('#/help');
     await expect(page.getByTestId('help-screen')).toBeVisible();
     await expect(page.locator('.app-nav a[href="#/help"]')).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('.app-nav a[href="#/help"]')).toHaveAttribute('title', 'Help (g ?)');
+    await expect(page.locator('.app-nav a[href="#/help"]')).toHaveAttribute('title', 'Help (g ? · in a block: Alt+g ?)');
 
     await openTimers(page);
 

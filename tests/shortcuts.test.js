@@ -116,3 +116,49 @@ test('g ? goes to Help', () => {
     assert.equal(resolve(['g', '?']).hash, '#/help');
     assert.equal(tooltipFor('Help', '#/help'), 'Help (g ?)');
 });
+
+import { leaderKeys, inBlockKeys, readLeader, DEFAULT_LEADER, LEADER_KEY } from '../src/shortcuts.js';
+
+const key = (code, mods = {}) => ({ code, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
+
+test('the Alt leader starts g or n from event.code, whatever key Option typed', () => {
+    assert.deepEqual(leaderKeys({ ...key('KeyN', { altKey: true }), key: '˜' }, 'alt'), ['n']);
+    assert.deepEqual(leaderKeys(key('KeyG', { altKey: true }), 'alt'), ['g']);
+    assert.equal(leaderKeys(key('KeyT', { altKey: true }), 'alt'), null);
+    assert.equal(leaderKeys(key('KeyN', { altKey: true, ctrlKey: true }), 'alt'), null);
+    assert.equal(leaderKeys(key('KeyN'), 'alt'), null);
+});
+
+test('Ctrl+; and Ctrl+d are leaders followed by the root', () => {
+    assert.deepEqual(leaderKeys(key('Semicolon', { ctrlKey: true }), 'ctrl-semicolon'), []);
+    assert.deepEqual(leaderKeys(key('KeyD', { ctrlKey: true }), 'ctrl-d'), []);
+    assert.equal(leaderKeys(key('KeyD', { metaKey: true }), 'ctrl-d'), null);
+    assert.equal(leaderKeys(key('KeyD', { ctrlKey: true }), 'ctrl-semicolon'), null);
+    assert.equal(leaderKeys(key('KeyN', { altKey: true }), 'ctrl-d'), null);
+});
+
+test('Off matches no leader', () => {
+    for (const event of [key('KeyN', { altKey: true }), key('Semicolon', { ctrlKey: true }), key('KeyD', { ctrlKey: true })]) {
+        assert.equal(leaderKeys(event, 'off'), null);
+    }
+});
+
+test('inBlockKeys writes the sequence for each leader', () => {
+    assert.equal(inBlockKeys('g c', 'alt'), 'Alt+g c');
+    assert.equal(inBlockKeys('n t', 'ctrl-semicolon'), 'Ctrl+; n t');
+    assert.equal(inBlockKeys('n t', 'ctrl-d'), 'Ctrl+d n t');
+    assert.equal(inBlockKeys('n t', 'off'), 'Esc first');
+});
+
+test('tooltips add the in-block form when a leader is given', () => {
+    assert.equal(tooltipFor('Calendar', '#/calendar', 'alt'), 'Calendar (g c · in a block: Alt+g c)');
+    assert.equal(tooltipFor('Calendar', '#/calendar', 'off'), 'Calendar (g c · in a block: Esc first)');
+});
+
+test('readLeader falls back to the default for a missing, unknown or unreadable value', () => {
+    const store = value => ({ getItem: name => (name === LEADER_KEY ? value : null) });
+    assert.equal(readLeader(store(null)), DEFAULT_LEADER);
+    assert.equal(readLeader(store('nope')), DEFAULT_LEADER);
+    assert.equal(readLeader(store('ctrl-d')), 'ctrl-d');
+    assert.equal(readLeader({ getItem() { throw new Error('blocked'); } }), DEFAULT_LEADER);
+});

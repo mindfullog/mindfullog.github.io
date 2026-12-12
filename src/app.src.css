@@ -166,6 +166,7 @@
     .shortcut-list { @apply grid grid-cols-2 gap-x-6 gap-y-1 p-3 text-sm; }
     .shortcut-help { @apply grid max-h-[80vh] grid-cols-2 gap-4 overflow-y-auto p-3; }
     .shortcut-help .shortcut-list { @apply grid-cols-1 p-0; }
+    .shortcut-in-block { @apply border-b px-3 py-2 text-sm text-muted; }
     .shortcut-help-title { @apply mb-1 text-sm font-semibold text-muted; }
     .shortcut-link { @apply flex w-full gap-2 rounded-ctl hover:bg-surface2 focus-visible:bg-surface2; }
     .help-screen { @apply desk:grid desk:max-w-4xl desk:grid-cols-[12rem_minmax(0,1fr)] desk:gap-x-8; }
