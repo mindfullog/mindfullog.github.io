@@ -111,7 +111,7 @@ window.Alpine = Alpine;
 Alpine.start();
 
 if (shown === 'app') {
-    allRecords().then(buildSearch, () => {});
+    allRecords().then(buildSearch, () => buildSearch([]));
     watchIdle();
     startNotifier();
     installToolbar();

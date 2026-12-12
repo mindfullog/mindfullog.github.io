@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { paletteItems, isPaletteKey, sharedText } from '../src/palette.js';
+import { paletteItems, isPaletteKey, sharedText, sharePages } from '../src/palette.js';
 
 const titles = new Map([
     ['page:2026-12-09', '2026-12-09'],
@@ -133,4 +133,24 @@ test('while sharing, only pages and "Create page" are offered: no blocks and no 
     ]);
     assert.deepEqual(paletteItems({ query: '/audit', pages: [], blocks: [], titles, sharing: true }).map(item => item.type), ['create']);
     assert.deepEqual(paletteItems({ query: 'devices', pages: [], blocks: [], titles, sharing: true }).map(item => item.type), ['create']);
+});
+
+test('while sharing, an empty query lists the recent pages; without sharing it lists nothing', () => {
+    const recent = [{ title: 'reading' }, { title: '2026-12-09' }];
+    assert.deepEqual(paletteItems({ query: ' ', pages: [], blocks: [], titles, sharing: true, recent }), [
+        { type: 'page', label: 'reading', href: '#/page/reading' },
+        { type: 'page', label: '2026-12-09', href: '#/journal/2026-12-09' },
+    ]);
+    assert.deepEqual(paletteItems({ query: '', pages: [], blocks: [], titles, recent }), []);
+});
+
+test('pages offered for sharing put favourites first, then the most recently changed', () => {
+    const page = (title, hlc) => ({ id: `page:${title}`, type: 'page', hlc, deleted: false, data: { title } });
+    const records = [
+        page('old', '0001'),
+        page('new', '0003'),
+        page('starred', '0002'),
+        { id: 'fav:page:starred', type: 'favourite', hlc: '0002', deleted: false, data: { pageId: 'page:starred' } },
+    ];
+    assert.deepEqual(sharePages(records).map(item => item.title), ['starred', 'new', 'old']);
 });

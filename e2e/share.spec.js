@@ -41,6 +41,34 @@ test('shared text opens the palette on pages only; picking one appends the text 
     await expect.poll(() => pageTexts(page, 'page:reading')).toHaveLength(3);
 });
 
+test('an existing page is listed before anything is typed, and Enter adds the text to it', async ({ page }) => {
+    await page.goto('/?text=no+typing');
+    await expect(field(page)).toBeFocused();
+    await expect(labels(page).first()).toHaveText('reading');
+    await expect(dialog(page).getByRole('option').filter({ hasText: 'Create page' })).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#\/page\/reading$/);
+    await expect.poll(() => pageTexts(page, 'page:reading')).toEqual(['first', 'second', 'no typing']);
+});
+
+test.describe('with a slow store load', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    test('a search typed before the index is loaded still finds the page', async ({ page }) => {
+        await page.goto('/');
+        await page.route('**/src/store.js', async route => {
+            const response = await route.fetch();
+            const body = (await response.text()).replace('export async function allRecords(', 'export async function allRecords(...args) { await new Promise(r => setTimeout(r, 1500)); return allRecordsNow(...args); }\nasync function allRecordsNow(');
+            await route.fulfill({ response, body });
+        });
+        await page.reload();
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('open-palette')));
+        await expect(field(page)).toBeFocused();
+        await page.keyboard.type('second');
+        await expect(labels(page).first()).toHaveText('second');
+    });
+});
+
 test('shared text can create a new page', async ({ page }) => {
     await page.goto('/?text=buy+milk');
     await expect(field(page)).toBeFocused();
