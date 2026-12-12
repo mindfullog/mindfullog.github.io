@@ -8,6 +8,8 @@ import { NOTIFY_DEFAULTS } from './notifications.js';
 import { loadNotifySettings, saveNotifySettings, requestPermission } from './notify.js';
 import { TIMEOUTS, idleTimeout, setIdleTimeout, passphraseProblem, changePassphrase, resetNode } from './vault.js';
 
+const BACKGROUND_MAX = 1600;
+
 const pad = n => String(n).padStart(2, '0');
 
 export function exportName(date) {
@@ -60,6 +62,9 @@ export function settingsScreen() {
         theme: 'system',
         accent: 'blue',
         hue: 210,
+        background: 'none',
+        hasBackgroundImage: false,
+        backgroundMessage: '',
 
         async init() {
             try {
@@ -74,6 +79,8 @@ export function settingsScreen() {
             this.theme = appearance.read('theme') ?? 'system';
             this.accent = appearance.read('accent') ?? 'blue';
             this.hue = Number(appearance.read('accent-hue')) || 210;
+            this.background = appearance.read('background') ?? 'none';
+            this.hasBackgroundImage = appearance.read('background-image') !== null;
         },
 
         // Per-device look, kept in localStorage by src/appearance.js so index.html applies it before first paint.
@@ -88,6 +95,37 @@ export function settingsScreen() {
 
         saveHue() {
             appearance.set('accent-hue', String(this.hue));
+        },
+
+        saveBackground() {
+            this.backgroundMessage = '';
+            appearance.set('background', this.background === 'none' ? null : this.background);
+        },
+
+        // The picture is scaled down to a JPEG so it fits in localStorage, which index.html reads before first paint.
+        async chooseBackgroundImage(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            this.backgroundMessage = '';
+            let bitmap;
+            try {
+                bitmap = await createImageBitmap(file);
+            } catch {
+                this.backgroundMessage = 'That file is not an image this browser can read';
+                return;
+            }
+            const scale = Math.min(1, BACKGROUND_MAX / Math.max(bitmap.width, bitmap.height));
+            const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
+            canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            bitmap.close();
+            if (!appearance.set('background-image', canvas.toDataURL('image/jpeg', 0.8))) {
+                this.backgroundMessage = 'The image is too large to keep on this device';
+                return;
+            }
+            this.hasBackgroundImage = true;
+            this.background = 'image';
+            this.saveBackground();
         },
 
         saveIdleTimeout() {

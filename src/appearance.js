@@ -2,10 +2,19 @@
 // A classic script loaded in <head>, so the saved look applies before the first paint.
 (() => {
     const PRESETS = ['blue', 'violet', 'green', 'orange', 'rose', 'teal'];
+    const BACKGROUNDS = ['dotted', 'lined', 'doodles', 'stamps', 'image'];
     const SURFACE = { light: [255, 255, 255], dark: [28, 29, 34] };
 
     const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
-    const write = (key, value) => { try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch {} };
+    // False when the value could not be stored (a background image over the storage quota).
+    const write = (key, value) => {
+        try {
+            value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value);
+            return true;
+        } catch {
+            return false;
+        }
+    };
 
     function hslToRgb(h, s, l) {
         const k = n => (n + h / 30) % 12;
@@ -48,6 +57,12 @@
             const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
             for (const [name, rgb] of Object.entries(customAccent(Number(read('accent-hue')) || 0, dark))) root.style.setProperty(`--c-${name}`, rgb.join(' '));
         }
+        const background = read('background');
+        const image = read('background-image');
+        if (BACKGROUNDS.includes(background) && (background !== 'image' || image)) root.dataset.background = background;
+        else delete root.dataset.background;
+        if (background === 'image' && image) root.style.setProperty('--bg-image', `url("${image}")`);
+        else root.style.removeProperty('--bg-image');
         const meta = document.querySelector('meta[name="theme-color"]');
         const current = getComputedStyle(root).getPropertyValue('--c-accent').trim();
         if (meta && current) meta.content = `rgb(${current.split(/\s+/).join(', ')})`;
@@ -55,10 +70,15 @@
 
     globalThis.appearance = {
         PRESETS,
+        BACKGROUNDS,
         customAccent,
         contrast,
         read,
-        set(key, value) { write(key, value); apply(); },
+        set(key, value) {
+            const stored = write(key, value);
+            apply();
+            return stored;
+        },
     };
 
     if (typeof document !== 'undefined') {
