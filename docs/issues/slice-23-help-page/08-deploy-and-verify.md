@@ -1,7 +1,7 @@
 # 08 — Deploy and verify
 
 Type: AFK
-**Status:** TODO
+**Status:** PARTIAL — deployed (sw '7bc29a9f3b1a') and demo passes on the live site; slice not marked done until 06 content review (HITL) is signed off
 
 ## Parent
 
@@ -13,8 +13,8 @@ Merge to `main`, which deploys to https://mindfullog.github.io/. Bump the servic
 
 ## Acceptance criteria
 
-- [ ] The deployed site serves the new build.
-- [ ] Demo steps 1–5 pass on the deployed site.
+- [x] The deployed site serves the new build.
+- [x] Demo steps 1–5 pass on the deployed site.
 - [ ] Slice 23 is marked `done` in `slices.md` and in the issues README.
 
 ## Blocked by
