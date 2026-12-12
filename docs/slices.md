@@ -501,3 +501,21 @@ Slices that are not yet in the build order. A backlog slice moves to `planned` w
   - Rename moves the favourite in the same batch. Orphan favourites are filtered out on read.
 - **Out of scope**: favourites in the sidebar or phone navigation, ranking in palette or link autocomplete, manual ordering.
 - **Demo**: see the [issues README](issues/slice-24-favourite-pages/README.md#demo-acceptance-test).
+
+## 25 — Nested children in views
+
+- **Status**: ready ([issues](issues/slice-25-nested-children/))
+- **Goal**: A block's nested children are shown as part of it, Logseq-style: under each task on the Tasks screen and under each linking block in Linked references.
+- **Scope**:
+  - `subtreeOf(blocks, id)` in `outline.js`: every live descendant in outline order, of any kind.
+  - Tasks screen: each task shows its subtree read-only, collapsed by default with a count. Expanding is per view and lasts for the session. An open sub-task keeps its own top-level item, and grouping and the marker filter use only that item.
+  - Linked references: each linking block shows its subtree read-only and follows the source page's fold state (`saveFold`, kept per device). A child does not inherit its parent's link. A linking block whose ancestor links the same page is dropped as a separate entry.
+  - A block anchor route: it opens the block's page, unfolds its ancestors, scrolls to the block and focuses it. Clicking a child goes there.
+  - Live refresh: the Tasks screen through `refresh()`, and references when `session.show` fires.
+- **Out of scope**: editing children in place, subtrees in Scheduled here, Open from earlier, the Future Log or the calendar popover, and link inheritance (path-refs) for queries.
+- **Demo**:
+  1. Write the task `. pack` with a nested note and an event. On Tasks it shows "▸ 2". Expand it. Both children render with their glyphs.
+  2. Nest the sub-task `. passport` under `. pack`. It is listed on its own and also under `pack`.
+  3. Write `#reading` with a child `chapter 3`. Open `reading`. The reference shows the child. Add `#reading` to the child too. The reference is listed once.
+  4. Click the child in the reference. Its page opens, scrolled to it, with the caret in it, unfolded even if its parent was folded.
+  5. Edit the child on another device. The open Tasks and Page screens update.
