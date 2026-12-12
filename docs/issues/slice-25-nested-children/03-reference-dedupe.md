@@ -1,7 +1,7 @@
 # 03 — Reference dedupe
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -13,10 +13,10 @@ In Linked references, a linking block whose ancestor on the same page also links
 
 ## Acceptance criteria
 
-- [ ] Parent `#reading` with a child `#reading`: `reading` lists one reference, and the child is inside it.
-- [ ] Parent `#reading` with a child `#books`: `books` still lists the child as its own reference.
-- [ ] A deleted ancestor does not suppress its descendant.
-- [ ] Unit tests for the dedupe rule. `npm test` passes.
+- [x] Parent `#reading` with a child `#reading`: `reading` lists one reference, and the child is inside it.
+- [x] Parent `#reading` with a child `#books`: `books` still lists the child as its own reference.
+- [x] A deleted ancestor does not suppress its descendant.
+- [x] Unit tests for the dedupe rule. `npm test` passes.
 
 ## Blocked by
 
