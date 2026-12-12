@@ -6,7 +6,7 @@ import { renderBlock } from './markdown.js';
 import { parseRoute, pageHref, titleHref, futureHref } from './route.js';
 import { onRoute } from './shell.js';
 import { planRename } from './rename.js';
-import { favouriteId, planFavouriteToggle } from './favourites.js';
+import { favouriteId, isStarred, planFavouriteToggle } from './favourites.js';
 import * as session from './session.js';
 
 // Any named page: its blocks, edited with the Journal's outliner, then the blocks on other pages that link to it.
@@ -34,6 +34,9 @@ export function pageScreen() {
 
         // Undo or redo of a rename deletes the page on screen and revives another: the route follows to it.
         follow(records) {
+            const shownStar = this.current && favouriteId(pageId(this.current.title));
+            const remote = records.find(record => record.id === shownStar);
+            if (remote) this.starred = isStarred(remote);
             if (parseRoute(location.hash).screen === 'page' && this.current) {
                 const shown = pageId(this.current.title);
                 const revived = records.find(record => record.type === 'page' && !record.deleted);
@@ -52,7 +55,7 @@ export function pageScreen() {
             const id = pageId(title);
             const [record, blocks, pages, star] = await Promise.all([getRecord(id), allRecords('block'), allRecords('page'), getRecord(favouriteId(id))]);
             if (mine !== loads) return;
-            this.starred = Boolean(star) && !star.deleted;
+            this.starred = isStarred(star);
             this.references = linkedReferences(blocks, pages, id).map(({ page, blocks: linking }) => ({
                 key: page.id,
                 title: page.data.title,
@@ -70,13 +73,14 @@ export function pageScreen() {
         },
 
         async toggleFavourite() {
+            if (!this.current) return;
             const title = this.current.title;
             const id = pageId(title);
             const [page, favourite] = await Promise.all([getRecord(id), getRecord(favouriteId(id))]);
             const clock = await session.getClock([page, favourite].filter(Boolean));
             const records = planFavouriteToggle({ title, page, favourite, at: new Date().toISOString() }, () => clock.tick());
-            this.starred = !records.at(-1).deleted;
             await putRecords(records);
+            this.starred = !records.at(-1).deleted;
         },
 
         startRename() {

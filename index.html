@@ -580,7 +580,6 @@
                         <h2 class="text-lg font-bold" data-testid="future-no-month" x-show="shown.year">This year, no month</h2>
                         <button type="button" class="mt-1 mr-3 inline-flex items-center gap-1 text-sm text-muted underline" data-testid="page-favourite" :aria-pressed="starred" :aria-label="starred ? 'Unstar page' : 'Star page'" @click="toggleFavourite()">
                             <svg class="icon" :fill="starred ? 'currentColor' : 'none'" aria-hidden="true"><use href="#i-star"/></svg>
-                            <span x-text="starred ? 'Starred' : 'Star'"></span>
                         </button>
                         <template x-if="shown.renamable && !renaming">
                             <button type="button" class="mt-1 text-sm text-muted underline" data-testid="page-rename" @click="startRename()">Rename</button>

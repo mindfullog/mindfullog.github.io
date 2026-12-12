@@ -5,7 +5,7 @@ import { isApplePlatform, TOGGLE_FAVOURITE } from './shortcuts.js';
 import { pad } from './dates.js';
 import { parse } from './signifiers.js';
 import { titleHref, parseRoute } from './route.js';
-import { favouriteId } from './favourites.js';
+import { favouriteId, isStarred } from './favourites.js';
 import { moveSelection } from './editor.js';
 import { searchIndex } from './search.js';
 
@@ -124,8 +124,8 @@ export function palette() {
                 if (record && !record.deleted) titles.set(id, record.data.title);
             }));
             const route = parseRoute(location.hash);
-            const star = route.screen === 'page' ? await getRecord(favouriteId(pageId(route.title))) : undefined;
-            const starred = route.screen === 'page' ? Boolean(star) && !star.deleted : undefined;
+            const onPage = route.screen === 'page';
+            const starred = onPage ? isStarred(await getRecord(favouriteId(pageId(route.title)))) : undefined;
             if (mine !== searching) return;
             this.items = paletteItems({ query: this.query, pages, blocks, titles, starred });
             this.index = 0;
