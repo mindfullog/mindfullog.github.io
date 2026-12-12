@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTree, visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, dropAt, moveToPage } from '../src/outline.js';
+import { buildTree, visibleOrder, indent, outdent, placeAfter, moveUp, moveDown, descendantIds, subtree, dropAt, moveToPage } from '../src/outline.js';
 import { orderBetween } from '../src/records.js';
 
 let tick = 0;
@@ -283,6 +283,28 @@ test('descendantIds lists every descendant at all depths, and not the block itse
     assert.deepEqual(descendantIds(blocks, 'a').sort(), ['a1', 'a1x', 'a1x1', 'a2']);
     assert.deepEqual(descendantIds(blocks, 'a1'), ['a1x', 'a1x1']);
     assert.deepEqual(descendantIds(blocks, 'b'), ['b1']);
+});
+
+test('subtree lists every live descendant with its depth below the block, in outline order', () => {
+    const blocks = [
+        block('a', null, 'b'),
+        block('a2', 'a', 'c'),
+        block('a1', 'a', 'b'),
+        block('a1x', 'a1', 'b'),
+        block('a1x1', 'a1x', 'b'),
+        block('b', null, 'c'),
+        block('b1', 'b', 'b'),
+    ];
+    assert.deepEqual(subtree(blocks, 'a').map(({ block: item, depth }) => [item.id, depth]), [['a1', 0], ['a1x', 1], ['a1x1', 2], ['a2', 0]]);
+    assert.deepEqual(subtree(blocks, 'b').map(({ block: item }) => item.id), ['b1']);
+});
+
+test('subtree skips deleted blocks, and is empty for a leaf and for an unknown block', () => {
+    const dead = { ...block('a2', 'a', 'c'), deleted: true, data: {} };
+    const blocks = [block('a', null, 'b'), block('a1', 'a', 'b'), dead];
+    assert.deepEqual(subtree(blocks, 'a').map(({ block: item }) => item.id), ['a1']);
+    assert.deepEqual(subtree(blocks, 'a1'), []);
+    assert.deepEqual(subtree(blocks, 'zz'), []);
 });
 
 test('descendantIds is empty for a leaf and for an unknown block', () => {

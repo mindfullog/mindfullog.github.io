@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openTasks, groupTasks, linkedReferences, namespaceChildren, scheduledOn, calendarEvents, futureLog, eventText, rescheduleText } from '../src/views.js';
+import { filterTasks } from '../src/markers.js';
+import { openTasks, taskChildren, groupTasks, linkedReferences, namespaceChildren, scheduledOn, calendarEvents, futureLog, eventText, rescheduleText } from '../src/views.js';
 
 const CREATED = new Date(2026, 11, 9, 10, 0).toISOString();
 let tick = 0;
@@ -473,4 +474,35 @@ test('rescheduleText moves a range and keeps its length', () => {
 test('rescheduleText keeps the days of a timed start with no end time, and the length shown with an override', () => {
     assert.equal(rescheduleText('o 2026-12-10 09:00 - 2026-12-12 conf', CREATED, '2026-12-15', '10:00'), 'o 2026-12-15 10:00 - 2026-12-17 conf');
     assert.equal(rescheduleText('o 2027 Mar 14 - 2027 Mar 16 conf', CREATED, '2027-03-20', null, '2027-03-15'), 'o 2027-03-20 - 2027-03-21 conf');
+});
+
+test('taskChildren counts every descendant and shows them in outline order with their depth', () => {
+    const blocks = [
+        block('t', '2026-06-15', '. pack', 'b'),
+        block('n', '2026-06-15', '- check weather', 'b', 't'),
+        block('e', '2026-06-15', 'o 18:00 taxi', 'c', 't'),
+        block('d', '2026-06-15', 'x deep', 'b', 'n'),
+        block('gone', '2026-06-15', '', 'd', 't', true),
+    ];
+    const { count, shown } = taskChildren(blocks, 't', {});
+    assert.equal(count, 3);
+    assert.deepEqual(shown.map(({ block: child, depth }) => [child.id, depth]), [['n', 0], ['d', 1], ['e', 0]]);
+});
+
+test('taskChildren keeps children folded on their source page folded, but still counts them', () => {
+    const blocks = [block('t', '2026-06-15', '. pack', 'b'), block('n', '2026-06-15', '- note', 'b', 't'), block('d', '2026-06-15', '- deep', 'b', 'n'), block('e', '2026-06-15', '- next', 'c', 't')];
+    const { count, shown } = taskChildren(blocks, 't', { n: true });
+    assert.equal(count, 3);
+    assert.deepEqual(shown.map(({ block: child }) => child.id), ['n', 'e']);
+});
+
+test('taskChildren is empty for a task with no children', () => {
+    assert.deepEqual(taskChildren([block('t', '2026-06-15', '. pack', 'b')], 't', {}), { count: 0, shown: [] });
+});
+
+test('openTasks lists a nested open sub-task on its own, and marker filtering looks only at the top-level task', () => {
+    const blocks = [block('parent', '2026-06-15', '. pack', 'b'), block('child', '2026-06-15', '. passport @home', 'b', 'parent')];
+    const open = openTasks(blocks, [page('2026-06-15')]);
+    assert.deepEqual(ids(open), ['parent', 'child']);
+    assert.deepEqual(ids(filterTasks(open, '@home')), ['child']);
 });

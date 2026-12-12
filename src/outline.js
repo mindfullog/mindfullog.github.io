@@ -153,6 +153,21 @@ export function descendantIds(blocks, id) {
     return out;
 }
 
+// Every live descendant of a block in outline order, as { block, depth }, depth 0 being its direct children.
+export function subtree(blocks, id) {
+    const found = locate(buildTree(blocks), id);
+    if (!found) return [];
+    const out = [];
+    const walk = (nodes, depth) => {
+        for (const node of nodes) {
+            out.push({ block: node.block, depth });
+            walk(node.children, depth + 1);
+        }
+    };
+    walk(found.siblings[found.index].children, 0);
+    return out;
+}
+
 // What moving a block and its subtree to the end of another page changes. The block goes to the top level of the target
 // page after its last top-level block; its descendants only change page, so they stay under it. null if it is not on the page.
 export function moveToPage(blocks, id, targetBlocks, targetPageId) {

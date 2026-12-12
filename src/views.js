@@ -1,4 +1,4 @@
-import { visibleOrder } from './outline.js';
+import { visibleOrder, subtree } from './outline.js';
 import { parse, linkedTitles } from './signifiers.js';
 import { pageId, pageKind, normaliseTitle } from './records.js';
 import { compare } from './hlc.js';
@@ -96,6 +96,20 @@ export function openTasks(blocks, pages, keep = null) {
                 .filter(block => block.id === keep || parse(block.data.text).signifier === '.')
                 .map(block => ({ block, page }));
         });
+}
+
+// The subtree of the block `id` among the blocks of its page, as { count, shown }: `count` is every live descendant and `shown`
+// the ones not under a block that `folds` (as foldState gives it) has folded, as subtree gives them.
+export function taskChildren(blocks, id, folds) {
+    const all = subtree(blocks, id);
+    const shown = [];
+    let cut = null;
+    for (const entry of all) {
+        if (cut !== null && entry.depth > cut) continue;
+        cut = folds[entry.block.id] ? entry.depth : null;
+        shown.push(entry);
+    }
+    return { count: all.length, shown };
 }
 
 // The first line of `rest` without its `every …` rule: what a recurring block is called.

@@ -1,5 +1,6 @@
 import { allRecords } from './store.js';
-import { openTasks, groupTasks } from './views.js';
+import { openTasks, taskChildren, groupTasks } from './views.js';
+import { foldState } from './folds.js';
 import { parseRoute, journalHref, tasksHref } from './route.js';
 import { onRoute } from './shell.js';
 import { focusAfterDelete } from './editor.js';
@@ -24,6 +25,12 @@ export function tasksScreen() {
         // The marker the list is filtered by, from the route, and the markers of all open tasks to choose from.
         marker: null,
         markers: [],
+        // The tasks whose subtree is open: per view, for the session.
+        expanded: {},
+
+        toggleChildren(item) {
+            this.expanded[item.key] = !this.expanded[item.key];
+        },
 
         init() {
             this.attach();
@@ -80,6 +87,13 @@ export function tasksScreen() {
             const open = openTasks([...blocks.values()], pages, this.focusedKey);
             this.markers = taskMarkers(open);
             if (this.marker && !this.markers.some(known => this.isFilter(known))) this.markers.push(this.marker);
+            const folds = foldState();
+            const byPage = new Map();
+            for (const block of blocks.values()) {
+                if (block.deleted) continue;
+                if (!byPage.has(block.data.pageId)) byPage.set(block.data.pageId, []);
+                byPage.get(block.data.pageId).push(block);
+            }
             const grouped = groupTasks(filterTasks(open, this.marker, this.focusedKey), new Date())
                 .filter(({ tasks }) => tasks.length > 0)
                 .map(({ name, tasks }) => ({
@@ -87,7 +101,10 @@ export function tasksScreen() {
                     label: GROUP_LABELS[name],
                     items: tasks.map(({ block, page }) => {
                         const item = shown.get(block.id) ?? { key: block.id };
+                        const { count, shown: below } = taskChildren(byPage.get(block.data.pageId), block.id, folds);
                         return Object.assign(item, {
+                            childCount: count,
+                            children: below.map(({ block: child, depth }) => ({ key: child.id, text: child.data.text, createdAt: child.data.createdAt, dateOverride: child.data.dateOverride, depth })),
                             text: block.data.text,
                             dateOverride: block.data.dateOverride,
                             createdAt: block.data.createdAt,

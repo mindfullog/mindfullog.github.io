@@ -428,6 +428,19 @@
                                     <template x-if="!item.href">
                                         <span class="task-page" data-testid="task-page" x-text="$displayDate(item.title)"></span>
                                     </template>
+                                    <template x-if="item.childCount > 0">
+                                        <button type="button" class="ml-2 text-sm text-muted" data-testid="task-children-toggle" :aria-expanded="Boolean(expanded[item.key])" @click="toggleChildren(item)" x-text="(expanded[item.key] ? '▾ ' : '▸ ') + item.childCount"></button>
+                                    </template>
+                                    <template x-if="item.childCount > 0 && expanded[item.key]">
+                                        <ul data-testid="task-children">
+                                            <template x-for="child in item.children" :key="child.key">
+                                                <li class="task-row" data-testid="task-child" :style="`padding-left: ${child.depth * 1.5}rem`">
+                                                    <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(child.text)"></span></span>
+                                                    <div class="block-text block-view min-w-0 flex-1" x-html="render(child)"></div>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                    </template>
                                 </div>
                             </li>
                         </template>
