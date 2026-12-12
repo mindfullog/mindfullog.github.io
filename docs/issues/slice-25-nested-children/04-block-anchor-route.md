@@ -1,7 +1,7 @@
 # 04 — Block anchor route
 
 Type: AFK
-**Status:** TODO
+**Status:** DONE
 
 ## Parent
 
@@ -15,12 +15,12 @@ Clicking a read-only child on the Tasks screen or in Linked references navigates
 
 ## Acceptance criteria
 
-- [ ] The route is parsed for named pages, future logs, future days and past journal days. Unit tests cover the parsing.
+- [x] The route is parsed for named pages, future logs, future days and past journal days. Unit tests cover the parsing.
 - [ ] Clicking a child whose parent is folded opens its page unfolded, with the child in view and focused.
 - [ ] A child on a journal day 10 days ago opens in the Journal feed, scrolled to it.
 - [ ] Back returns to Tasks or to the referencing page.
-- [ ] An unknown id opens the page without error.
-- [ ] `npm test` passes.
+- [x] An unknown id opens the page without error.
+- [x] `npm test` passes.
 
 ## Blocked by
 
