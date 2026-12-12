@@ -917,7 +917,23 @@
                     <template x-if="accent === 'custom'">
                         <input id="accent-hue" type="range" min="0" max="359" step="1" class="accent-accent" data-testid="accent-hue" x-model.number="hue" @input="saveHue()">
                     </template>
+                    <label for="background-setting">Background</label>
+                    <select id="background-setting" class="rounded-ctl border bg-surface px-2 py-1" data-testid="background-setting" x-model="background" @change="saveBackground()">
+                        <option value="none">None</option>
+                        <option value="dotted">Dotted</option>
+                        <option value="lined">Lined</option>
+                        <option value="doodles">Doodles</option>
+                        <option value="stamps">Stamps</option>
+                        <option value="image" :disabled="!hasBackgroundImage">Image</option>
+                    </select>
                 </div>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <label class="cursor-pointer rounded-ctl border px-3 py-1">
+                        <span x-text="hasBackgroundImage ? 'Change background image' : 'Choose background image'"></span>
+                        <input type="file" accept="image/*" class="sr-only" data-testid="background-image" @change="chooseBackgroundImage($event)">
+                    </label>
+                </div>
+                <p class="mt-2 text-sm text-danger" role="alert" data-testid="background-message" x-show="backgroundMessage" x-text="backgroundMessage"></p>
             </section>
             <section class="mb-6" aria-labelledby="timers-heading" data-testid="timer-settings">
                 <h2 id="timers-heading" class="mb-2 text-lg font-bold">Timers</h2>
