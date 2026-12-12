@@ -774,11 +774,25 @@
                         <a class="task-page underline" data-testid="reference-source" :href="group.href" x-text="$displayDate(group.title)"></a>
                         <ul>
                             <template x-for="item in group.blocks" :key="item.key">
-                                <li class="task-row" data-testid="reference">
-                                    <span class="outline-lead" aria-hidden="true">
-                                        <span class="glyph" :data-glyph="glyph(item.text)"></span>
-                                    </span>
-                                    <div class="block-text block-view" x-html="render(item)"></div>
+                                <li data-testid="reference">
+                                    <div class="task-row relative">
+                                        <button type="button" class="block-fold" :class="{ 'block-fold-hidden': !item.hasChildren }" data-testid="reference-fold" :aria-label="item.folded ? 'Expand' : 'Collapse'" :aria-expanded="!item.folded" :tabindex="item.hasChildren ? 0 : -1" @click="toggleReferenceFold(item)"><span class="fold-chevron" :data-folded="item.folded" aria-hidden="true"></span></button>
+                                        <span class="outline-lead" aria-hidden="true">
+                                            <span class="glyph" :data-glyph="glyph(item.text)"></span>
+                                        </span>
+                                        <div class="block-text block-view" x-html="render(item)"></div>
+                                    </div>
+                                    <template x-if="item.children.length > 0">
+                                        <ul data-testid="reference-children">
+                                            <template x-for="child in item.children" :key="child.key">
+                                                <li class="task-row relative" data-testid="reference-child" :style="`margin-left: ${child.depth * 1.5}rem`">
+                                                    <button type="button" class="block-fold" :class="{ 'block-fold-hidden': !child.hasChildren }" data-testid="reference-fold" :aria-label="child.folded ? 'Expand' : 'Collapse'" :aria-expanded="!child.folded" :tabindex="child.hasChildren ? 0 : -1" @click="toggleReferenceFold(child)"><span class="fold-chevron" :data-folded="child.folded" aria-hidden="true"></span></button>
+                                                    <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(child.text)"></span></span>
+                                                    <div class="block-text block-view min-w-0 flex-1" x-html="render(child)"></div>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                    </template>
                                 </li>
                             </template>
                         </ul>
