@@ -1,4 +1,5 @@
 import { pageId, pageKind, newPage, editRecord, deleteRecord } from './records.js';
+import { favouriteId, isStarred, liveFavourite } from './favourites.js';
 import { findLinks } from './signifiers.js';
 
 // A title that `#title` can carry without brackets; any other title is written `#[[title]]`.
@@ -21,7 +22,7 @@ export function rewriteLinks(text, from, to) {
 
 // The records that rename the named page `from` to `to`, as [before, after] pairs for one undo step: a new page record,
 // each block moved to it, links rewritten in every block's text, and the old page deleted. { error } when it cannot be done.
-export function planRename({ pages, blocks, from, to, tick }) {
+export function planRename({ pages, blocks, favourites = [], from, to, tick }) {
     const oldId = pageId(from);
     const old = pages.find(page => page.id === oldId && !page.deleted);
     if (old?.data.kind !== 'named') return { error: 'Only named pages can be renamed.' };
@@ -45,5 +46,11 @@ export function planRename({ pages, blocks, from, to, tick }) {
         if (moved || text !== block.data.text) changes.push([block, editRecord(block, { text, ...(moved && { pageId: newId }) }, tick())]);
     }
     if (!sameId) changes.push([old, deleteRecord(old, tick())]);
+    const star = favourites.find(favourite => favourite.id === favouriteId(oldId) && isStarred(favourite));
+    if (star && !sameId) {
+        const target = favourites.find(favourite => favourite.id === favouriteId(newId));
+        changes.push([star, deleteRecord(star, tick())]);
+        changes.push([target ?? null, liveFavourite(target, newId, star.data.at, tick)]);
+    }
     return { changes };
 }

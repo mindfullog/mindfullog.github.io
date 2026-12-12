@@ -1,4 +1,4 @@
-import { allRecords, getRecord } from './store.js';
+import { allRecords, getRecord, putRecords } from './store.js';
 import { pageId, pageKind, normaliseTitle } from './records.js';
 import { glyphOf } from './signifiers.js';
 import { linkedReferences, namespaceChildren } from './views.js';
@@ -6,6 +6,7 @@ import { renderBlock } from './markdown.js';
 import { parseRoute, pageHref, titleHref, futureHref } from './route.js';
 import { onRoute } from './shell.js';
 import { planRename } from './rename.js';
+import { favouriteId, isStarred, planFavouriteToggle } from './favourites.js';
 import * as session from './session.js';
 
 // Any named page: its blocks, edited with the Journal's outliner, then the blocks on other pages that link to it.
@@ -20,6 +21,7 @@ export function pageScreen() {
         current: null,
         references: [],
         children: [],
+        starred: false,
         renaming: false,
         renameDraft: '',
         renameError: '',
@@ -32,6 +34,9 @@ export function pageScreen() {
 
         // Undo or redo of a rename deletes the page on screen and revives another: the route follows to it.
         follow(records) {
+            const shownStar = this.current && favouriteId(pageId(this.current.title));
+            const remote = records.find(record => record.id === shownStar);
+            if (remote) this.starred = isStarred(remote);
             if (parseRoute(location.hash).screen === 'page' && this.current) {
                 const shown = pageId(this.current.title);
                 const revived = records.find(record => record.type === 'page' && !record.deleted);
@@ -48,8 +53,9 @@ export function pageScreen() {
             this.children = [];
             this.renaming = false;
             const id = pageId(title);
-            const [record, blocks, pages] = await Promise.all([getRecord(id), allRecords('block'), allRecords('page')]);
+            const [record, blocks, pages, star] = await Promise.all([getRecord(id), allRecords('block'), allRecords('page'), getRecord(favouriteId(id))]);
             if (mine !== loads) return;
+            this.starred = isStarred(star);
             this.references = linkedReferences(blocks, pages, id).map(({ page, blocks: linking }) => ({
                 key: page.id,
                 title: page.data.title,
@@ -66,6 +72,17 @@ export function pageScreen() {
             this.current = { title: live ? record.data.title : title, weekday: '', renamable: live && record.data.kind === 'named', year, n: ++opens };
         },
 
+        async toggleFavourite() {
+            if (!this.current) return;
+            const title = this.current.title;
+            const id = pageId(title);
+            const [page, favourite] = await Promise.all([getRecord(id), getRecord(favouriteId(id))]);
+            const clock = await session.getClock([page, favourite].filter(Boolean));
+            const records = planFavouriteToggle({ title, page, favourite, at: new Date().toISOString() }, () => clock.tick());
+            await putRecords(records);
+            this.starred = !records.at(-1).deleted;
+        },
+
         startRename() {
             this.renameDraft = this.current.title;
             this.renameError = '';
@@ -74,9 +91,9 @@ export function pageScreen() {
 
         // One undo step; the route then follows the page to its new title, which opens it afresh.
         async submitRename() {
-            const [pages, blocks] = await Promise.all([allRecords('page'), allRecords('block')]);
-            const clock = await session.getClock([...pages, ...blocks]);
-            const plan = planRename({ pages, blocks, from: this.current.title, to: this.renameDraft, tick: () => clock.tick() });
+            const [pages, blocks, favourites] = await Promise.all([allRecords('page'), allRecords('block'), allRecords('favourite')]);
+            const clock = await session.getClock([...pages, ...blocks, ...favourites]);
+            const plan = planRename({ pages, blocks, favourites, from: this.current.title, to: this.renameDraft, tick: () => clock.tick() });
             if (plan.error) {
                 this.renameError = plan.error;
                 return;

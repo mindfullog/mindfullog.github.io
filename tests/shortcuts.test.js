@@ -117,7 +117,7 @@ test('g / goes to Help', () => {
     assert.equal(tooltipFor('Help', '#/help'), 'Help (g /)');
 });
 
-import { leaderKeys, inBlockKeys, readLeader, DEFAULT_LEADER, LEADER_KEY } from '../src/shortcuts.js';
+import { leaderKeys, inBlockKeys, readLeader, DEFAULT_LEADER, LEADER_KEY, LEADERS, roots } from '../src/shortcuts.js';
 
 const key = (code, mods = {}) => ({ code, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
 
@@ -161,4 +161,35 @@ test('readLeader falls back to the default for a missing, unknown or unreadable 
     assert.equal(readLeader(store('nope')), DEFAULT_LEADER);
     assert.equal(readLeader(store('ctrl-d')), 'ctrl-d');
     assert.equal(readLeader({ getItem() { throw new Error('blocked'); } }), DEFAULT_LEADER);
+});
+
+test('p s toggles the favourite on the page screen only', () => {
+    assert.deepEqual(resolve(['p'], 'page'), { type: 'pending' });
+    assert.deepEqual(resolve(['p', 's'], 'page'), { type: 'complete', hash: undefined, action: 'toggle-favourite' });
+    assert.deepEqual(resolve(['p'], 'journal'), { type: 'cancel' });
+    assert.deepEqual(resolve(['p', 's']), { type: 'cancel' });
+    assert.equal(isRoot('p', 'page'), true);
+    assert.equal(isRoot('p', 'journal'), false);
+});
+
+test('the next-key overlay lists the Page branch only on the page screen', () => {
+    assert.deepEqual(roots('page').map(root => root.key), ['g', 'n', 'p']);
+    assert.deepEqual(roots('journal').map(root => root.key), ['g', 'n']);
+    assert.deepEqual(children(['p'], 'page').map(child => child.label), ['Star']);
+    assert.deepEqual(children(['p'], 'journal'), []);
+});
+
+test('the Alt leader starts p on the page screen only', () => {
+    assert.deepEqual(leaderKeys(key('KeyP', { altKey: true }), 'alt', 'page'), ['p']);
+    assert.equal(leaderKeys(key('KeyP', { altKey: true }), 'alt', 'journal'), null);
+    assert.equal(leaderKeys(key('KeyP', { altKey: true }), 'alt'), null);
+    assert.equal(inBlockKeys('p s', 'alt'), 'Alt+p s');
+    assert.equal(inBlockKeys('p s', 'ctrl-semicolon'), 'Ctrl+; p s');
+    assert.equal(inBlockKeys('p s', 'ctrl-d'), 'Ctrl+d p s');
+});
+
+test('help lists p s and the Alt leader label names Alt+p', () => {
+    const rows = helpGroups('Win32').flatMap(group => group.rows);
+    assert.equal(rows.find(row => row.keys === 'p s')?.help, 'pages');
+    assert.equal(LEADERS.find(leader => leader.id === 'alt').label, 'Alt+g / Alt+n / Alt+p');
 });

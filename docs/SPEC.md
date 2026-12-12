@@ -220,7 +220,7 @@ See [ADR 0004](adr/0004-block-model-and-signifiers.md). Every line the user writ
 ```js
 {
   id,       // ULID, or a deterministic ID (§7.2)
-  type,     // 'block' | 'page' | 'routine-check' | 'device'
+  type,     // 'block' | 'page' | 'routine-check' | 'device' | 'favourite'
   hlc,      // '<wallMs 13 digits>-<counter 4 digits>-<deviceId>'
   base,     // hlc of the version this edit started from; null when created
   deleted,  // true for a tombstone; data is then {}
@@ -236,6 +236,7 @@ See [ADR 0004](adr/0004-block-model-and-signifiers.md). Every line the user writ
 | `block` | `{ pageId, parentId, order, text, createdAt, stateAt?, dateOverride?, conflictOf?, timer? }` | ULID |
 | `routine-check` | `{ blockId, date }` | `routine-check:<blockId>:<date>` |
 | `device` | `{ deviceId, name, pubkey, addedAt, revokedAt? }` | `device:<deviceId>` |
+| `favourite` | `{ pageId, at }` | `favourite:<pageId>` |
 
 - **Kinds of page**:
 
@@ -248,6 +249,7 @@ See [ADR 0004](adr/0004-block-model-and-signifiers.md). Every line the user writ
 
   A page record is created implicitly, the first time a block is written to the page or the page is linked to.
 - Two devices that create the same page title get the same ID, so they converge without duplicates.
+- **Favourites**: starring a page writes a `favourite` record; unstarring writes a tombstone, and starring again revives the same ID. It is not a page field, so starring does not change the page's HLC or its place in the recent list. Starring a page with no page record creates both in one write.
 - **Renaming** a named page: a new page record is created, every block is moved to it, every `[[old]]` and `#old` in all block text is rewritten, and the old page becomes a tombstone.
 - **`order`** is a fractional index string among siblings. `parentId` is `null` for top-level blocks.
 - **`text`** is the only source of truth for the block's kind, state, date, recurrence, links and markers (§8.2). It can contain newlines (Shift-Enter).
@@ -315,7 +317,8 @@ The UI is built around **one screen**: today's journal page, which is always ope
 | Screen | Contents |
 |---|---|
 | **Journal** (home) | Today's page with its header (§8.10). Earlier days load as you scroll down. |
-| **Page** | Any page: named, month, future or a past journal day. Shows the page's blocks, then "Linked references" (blocks on other pages that link here), then "Scheduled here" (§8.4). A namespace page lists its child pages. |
+| **Page** | Any page: named, month, future or a past journal day. Shows the page's blocks, then "Linked references" (blocks on other pages that link here), then "Scheduled here" (§8.4). A namespace page lists its child pages. The header has a star button that adds or removes the page from favourites (§8.7). |
+| **Pages** | Every page, most recently changed first, with a search field. A **Favourites** section sits at the top: starred pages sorted by title (`localeCompare`, numeric, case-insensitive), so dates sort chronologically and namespaces group. A favourite is not repeated in the list below. The section is hidden when it is empty and while a search query is typed; search shows one flat list with a star marker on favourites. |
 | **Tasks** | Every open task block (`.`), from any page, grouped as overdue, today, upcoming and undated. Filters by `@context` and `+project`. Each task can be edited in place. |
 | **Calendar** | Day, week and month views of event blocks, recurring blocks and routines. |
 | **Future Log** | One year: 12 month sections plus "this year, no month". Shows blocks typed on `future/YYYY` and references to blocks scheduled with `<` from other pages. Editable. |
@@ -324,7 +327,7 @@ The UI is built around **one screen**: today's journal page, which is always ope
 | **Help** | How to use every feature, with examples (§8.16). |
 
 - **Cmd-K palette**: searches page titles, block text and `/` actions. Typing a title that does not exist offers "Create page". It replaces a separate Search screen.
-- **Keyboard shortcuts**: `g·` goes to a screen, `n·` starts a new entry, `?` shows every shortcut (§8.15).
+- **Keyboard shortcuts**: `g·` goes to a screen, `n·` starts a new entry, `p·` acts on the open page, `?` shows every shortcut (§8.15).
 - **Desktop**: a slim sidebar with the screens.
 - **Phone**:
   - a bottom bar: Journal, Tasks, Calendar, Future, More (Habits, Settings);
@@ -467,6 +470,7 @@ sig     := '-' | '.' | 'x' | '>' | '<' | '~' | 'o' | '!' | '='
   - orphan pages (no links in or out);
   - links to pages that have no blocks;
   - pairs of pages that share 2 or more `#tags` but do not link each other.
+- **Favourites**: any page, of any kind, can be starred with the header star, the palette command `/favourite` (page screen only; the label reads "Add to favourites" or "Remove from favourites") or `p s` (§8.15). Favourites show in the Pages screen (§8.1). Renaming a page moves its favourite to the new title. Export and import carry favourites (§9). A favourite whose page is missing is hidden, and shows again if the page arrives.
 - `/move <page>` moves the block and its children to the end of that page. Otherwise a block that links a page stays where it is, and appears under that page's linked references.
 
 ### 8.8 Habits
@@ -553,6 +557,7 @@ Blocks show their `createdAt` time (`HH:MM`) in the gutter. The time is not part
 |---|---|
 | `/review week`, `/review month` | An overlay with tasks completed, journal days that have blocks, habit completion and streaks, the top 10 `#tags`, `@contexts` and `+projects`, pages created, and blocks migrated. No text synthesis. |
 | `/audit` | Link audit (§8.7) |
+| `/favourite` | Stars or unstars the open page; offered only on the Page screen (§8.7) |
 | `/goal`, `/pomo`, `/med`, `/habit`, `/contact`, `/move` | As above |
 
 ### 8.14 Search
@@ -563,7 +568,7 @@ Blocks show their `createdAt` time (`HH:MM`) in the gutter. The time is not part
 
 ### 8.15 Keyboard shortcuts
 
-Key sequences with a leader, as in `~/diary` (`ui/static/shortcuts.js`): pressing a root shows an overlay of the next keys, and the next key runs the action. There are two roots.
+Key sequences with a leader, as in `~/diary` (`ui/static/shortcuts.js`): pressing a root shows an overlay of the next keys, and the next key runs the action. There are two roots everywhere, and a third, `p·` (Page), on the Page screen only.
 
 | Go `g·` | Screen | New `n·` | Entry |
 |---|---|---|---|
@@ -577,16 +582,17 @@ Key sequences with a leader, as in `~/diary` (`ui/static/shortcuts.js`): pressin
 | `g s` | Settings | `n f` | pomodoro: `/pomo ` with completion open (§8.9) |
 | `g /` | Help (§8.16) | `n m` | meditation: `/med ` with completion open |
 
+- **Page `p·`**: `p s` stars or unstars the open page. The branch resolves, and shows in the next-key overlay, only on the Page screen (not the Journal feed, which has no single open page); on other screens `p` does nothing.
 - **New entry**: opens today's Journal, appends an empty block at the end of today's page with the signifier typed, and puts the caret after it.
-- **`?`**: an overlay with every shortcut, grouped as Go, New, Editor and Global. Editor lists the existing editor keys (`Cmd/Ctrl+Enter`, `Tab`/`Shift+Tab`, `Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`, `Alt+↑/↓`); Global lists `?` and `Cmd/Ctrl+K`. Each row links to its Help section.
+- **`?`**: an overlay with every shortcut, grouped as Go, New, Page, Editor and Global. Editor lists the existing editor keys (`Cmd/Ctrl+Enter`, `Tab`/`Shift+Tab`, `Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`, `Alt+↑/↓`); Global lists `?` and `Cmd/Ctrl+K`. Each row links to its Help section.
 - **Bare keys** (`g`, `n`, `?`) are always on and are ignored while focus is in an input, textarea, select or contenteditable.
 - **In-editor leader**: a modifier that starts a sequence while the caret is in a block. Chosen in Settings → Keyboard and kept per device in `localStorage` (cleared by key rotation, §6.5, which falls back to the default):
 
   | Option | Sequence |
   |---|---|
-  | `Alt+g` / `Alt+n` (default) | `Alt+n` `t`; matched on `event.code`, so Option on macOS works |
-  | `Ctrl+;` | `Ctrl+;` `n` `t` |
-  | `Ctrl+d` (as `~/diary`) | `Ctrl+d` `n` `t`; replaces forward delete (macOS) and bookmark (Windows, Linux) inside blocks |
+  | `Alt+g` / `Alt+n` / `Alt+p` (default) | `Alt+n` `t`, `Alt+p` `s` (page screen only); matched on `event.code`, so Option on macOS works |
+  | `Ctrl+;` | `Ctrl+;` `n` `t`, `Ctrl+;` `p` `s` |
+  | `Ctrl+d` (as `~/diary`) | `Ctrl+d` `n` `t`, `Ctrl+d` `p` `s`; replaces forward delete (macOS) and bookmark (Windows, Linux) inside blocks |
   | Off | `Esc` leaves the block, then the bare keys |
 
   The default is `Alt+g/n` only if Option+N on macOS leaves no dead-key `˜` in the textarea (checked by an e2e test); otherwise the default is `Ctrl+;`.

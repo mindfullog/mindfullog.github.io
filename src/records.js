@@ -62,7 +62,7 @@ export function deleteRecord(record, hlc) {
     return { ...record, hlc, base: record.hlc, deleted: true, data: {} };
 }
 
-const TYPES = ['block', 'page', 'routine-check', 'device'];
+const TYPES = ['block', 'page', 'routine-check', 'device', 'favourite'];
 const PAGE_KINDS = ['journal', 'month', 'future', 'named'];
 
 function assert(ok, message) {
@@ -98,6 +98,9 @@ export function validate(record) {
         assert(isString(data.order), 'block.order');
         assert(typeof data.text === 'string', 'block.text');
         assert(isString(data.createdAt), 'block.createdAt');
+    } else if (record.type === 'favourite') {
+        assert(isString(data.pageId), 'favourite.pageId');
+        assert(isString(data.at), 'favourite.at');
     } else if (record.type === 'routine-check') {
         assert(isString(data.blockId), 'routine-check.blockId');
         assert(typeof data.date === 'string' && pageKind(data.date) === 'journal', 'routine-check.date');

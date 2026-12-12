@@ -4,7 +4,8 @@ import { installToolbar, phoneSettings, requestPersist } from './phone.js';
 import { journalApp } from './app.js';
 import { journalFeed } from './feed.js';
 import { toastHost } from './toast.js';
-import { shell } from './shell.js';
+import { shell, onRoute } from './shell.js';
+import { parseRoute } from './route.js';
 import { tasksScreen } from './tasks.js';
 import { settingsScreen } from './export.js';
 import { pageScreen } from './page.js';
@@ -71,6 +72,8 @@ Alpine.store('shortcutLeader', {
     },
 });
 window.addEventListener('shortcut-leader-reset', () => { Alpine.store('shortcutLeader').value = readLeader(); });
+Alpine.store('screen', { value: parseRoute(location.hash).screen });
+onRoute(route => { Alpine.store('screen').value = route.screen; });
 Alpine.magic('shortcutTitle', () => (label, hash) => tooltipFor(label, hash, Alpine.store('shortcutLeader').value));
 Alpine.magic('displayDate', () => displayDate);
 
