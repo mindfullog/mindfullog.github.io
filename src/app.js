@@ -330,7 +330,9 @@ export function journalApp(day, { foldable = false } = {}) {
                 }
                 if (rows.has(record.id)) {
                     Object.assign(rows.get(record.id), { record, parentId: record.data.parentId, order: record.data.order });
-                    Object.assign(this.entry(record.id), { text: record.data.text, dateOverride: record.data.dateOverride, timer: record.data.timer });
+                    const patch = { dateOverride: record.data.dateOverride, timer: record.data.timer };
+                    if (record.id !== focused) patch.text = record.data.text;
+                    Object.assign(this.entry(record.id), patch);
                 } else if (record.data.pageId === page.id) {
                     this.blocks.push(addRow(record.data, record));
                 } else {
@@ -406,8 +408,9 @@ export function journalApp(day, { foldable = false } = {}) {
         siblingRecords(key, texts, where) {
             const row = rows.get(key);
             const orders = [...rows.values()].filter(other => other.parentId === row.parentId).map(other => other.order).sort();
-            const at = orders.indexOf(row.order);
-            let [low, high] = where === 'above' ? [orders[at - 1] ?? null, row.order] : [row.order, orders[at + 1] ?? null];
+            let [low, high] = where === 'above'
+                ? [orders.findLast(order => order < row.order) ?? null, row.order]
+                : [row.order, orders.find(order => order > row.order) ?? null];
             const createdAt = new Date().toISOString();
             return texts.map(text => {
                 low = orderBetween(low, high);

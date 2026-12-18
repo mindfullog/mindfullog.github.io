@@ -37,6 +37,7 @@ export function blockEditor() {
     let completeOnReady = null;
     // Where the trigger was when Escape closed the popup: it stays closed until that trigger is gone.
     let dismissed = null;
+    const unsynced = new Set();
 
     return {
         focusedKey: null,
@@ -74,9 +75,9 @@ export function blockEditor() {
         },
 
         // Writes in flight are not awaited by the editor, so a failure is shown instead of thrown.
-        persist(record) {
+        persist(record, options) {
             writer ??= session.writer(failing => { this.saveError = failing; });
-            writer(record);
+            writer(record, options);
         },
 
         render(entry) {
@@ -282,7 +283,7 @@ export function blockEditor() {
         commit(changes, group = null, options = {}) {
             if (changes.length === 0) return;
             this.$dispatch('toast-dismiss');
-            session.commit(record => this.persist(record), changes, group, options);
+            session.commit((record, writeOptions) => this.persist(record, writeOptions), changes, group, options);
             this.stored(changes.map(([, after]) => after));
             for (const [, after] of changes) {
                 const entry = this.entry(after.id);
@@ -311,7 +312,13 @@ export function blockEditor() {
             const after = before
                 ? (before.data.text === entry.text ? null : editRecord(before, { text: entry.text, ...stateFields(before.data.text, entry.text, new Date()) }, clock.tick()))
                 : this.draft?.(key, force) ?? null;
-            if (after) this.commit([[before, after]], `text:${key}`);
+            if (after) this.commit([[before, after]], `text:${key}`, { silent: typing });
+            if (typing) {
+                unsynced.add(key);
+            } else if (after || unsynced.has(key)) {
+                unsynced.delete(key);
+                if (!after) session.flushSync([key]);
+            }
             if (!typing) this.linkPages(entry.text);
         },
 

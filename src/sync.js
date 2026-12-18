@@ -1,4 +1,4 @@
-import { compare } from './hlc.js';
+import { compare, parse } from './hlc.js';
 import { merge } from './merge.js';
 import { validate } from './records.js';
 import { allRecords, getRecord, putRecords, onWrite } from './store.js';
@@ -121,6 +121,7 @@ export async function applyRemote(records, { from } = {}) {
             writes.push(remote);
             continue;
         }
+        if (compare(remote.hlc, mine.hlc) < 0 && parse(remote.hlc).deviceId === parse(mine.hlc).deviceId) continue;
         blocks ??= (await allRecords('block')).filter(block => !block.deleted);
         const siblings = blocks.filter(block => block.data.pageId === remote.data?.pageId);
         const { keep, conflict } = await merge(mine, remote, { siblings, tick: () => clock.tick() });

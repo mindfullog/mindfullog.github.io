@@ -1,5 +1,5 @@
 import { createClock, compare } from './hlc.js';
-import { putRecord, getRecord, getDeviceId } from './store.js';
+import { putRecord, getRecord, getDeviceId, notifyWritten } from './store.js';
 import { pageId, pageKind, newPage } from './records.js';
 import { createHistory, change } from './undo.js';
 import { searchIndex } from './search.js';
@@ -76,13 +76,13 @@ export function takeFocus(handle, sameBlock) {
     return moved;
 }
 
-// Returns save(record): it writes in the background, because the editor does not await writes, and reports whether
+// Returns save(record, options): it writes in the background, because the editor does not await writes, and reports whether
 // any write is failing through onChange(failing).
 export function writer(onChange) {
     const failed = new Set();
-    return record => {
+    return (record, options) => {
         searchIndex.upsert(record);
-        putRecord(record)
+        putRecord(record, options)
             .then(() => failed.delete(record.id), () => failed.add(record.id))
             .then(() => onChange(failed.size > 0));
     };
@@ -92,11 +92,16 @@ export function writer(onChange) {
 // changes is a list of [before, after] versions; group lets a run of typing in one block merge into a single step.
 export function commit(save, changes, group = null, options = {}) {
     if (changes.length === 0) return;
+    const silent = Boolean(options.silent);
     changes.forEach(([, after]) => {
         remember(after);
-        save(after);
+        save(after, { silent });
     });
     history.push(changes.map(([before, after]) => change(before, after)), { group, ...options });
+}
+
+export function flushSync(ids) {
+    if (ids.length > 0) notifyWritten(ids);
 }
 
 // Shows records on every screen but `except`, without moving focus: how an edit made on one screen reaches the others.

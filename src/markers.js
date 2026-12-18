@@ -10,7 +10,7 @@ const AFTER_SPACE = String.raw`(?<![^\s])`;
 // The text the markers are read from: no signifier, and no code spans or link text, which render without markers.
 function markerText(text) {
     const { rest } = parse(text);
-    const chars = [...rest.replace(CODE_SPAN, span => '\0'.repeat(span.length))];
+    const chars = rest.replace(CODE_SPAN, span => '\0'.repeat(span.length)).split('');
     for (const { start, end } of findLinks(rest)) chars.fill('\0', start, end);
     return chars.join('');
 }
