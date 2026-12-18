@@ -28,14 +28,14 @@ test.beforeEach(async ({ page }) => {
 test('open tasks are grouped as overdue, today, upcoming and undated by their date', async ({ page }) => {
     await expect(page.getByTestId('task-group').getByRole('heading')).toHaveText(['Overdue', 'Today', 'Upcoming', 'Undated']);
     await expect(group(page, 'overdue').getByTestId('task')).toHaveCount(2);
-    expect(await tasksIn(page, 'overdue')).toEqual(['11/2026file taxes', '01/12/2026pay rent']);
-    expect(await tasksIn(page, 'today')).toEqual(['09/12/2026call bank @phone']);
-    expect(await tasksIn(page, 'upcoming')).toEqual(['14/03/2027renew passport']);
+    expect(await tasksIn(page, 'overdue')).toEqual(['Novfile taxes', '1 Decpay rent']);
+    expect(await tasksIn(page, 'today')).toEqual(['9 Deccall bank @phone']);
+    expect(await tasksIn(page, 'upcoming')).toEqual(['14 Mar 2027renew passport']);
     expect(await tasksIn(page, 'undated')).toEqual(['buy milk']);
 });
 
 test('a marker filter keeps the grouping and drops the groups it empties', async ({ page }) => {
     await page.getByTestId('task-filter-item').filter({ hasText: '@phone' }).click();
     await expect(page.getByTestId('task-group')).toHaveCount(1);
-    expect(await tasksIn(page, 'today')).toEqual(['09/12/2026call bank @phone']);
+    expect(await tasksIn(page, 'today')).toEqual(['9 Deccall bank @phone']);
 });

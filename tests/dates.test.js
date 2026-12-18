@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDate, effectiveDate, isDateValue, rangePhrase, rangeText, displayDate, futureMonths } from '../src/dates.js';
+import { parseDate, effectiveDate, isDateValue, rangePhrase, rangeText, displayDate, journalDate, selectedJournalDate, fullDateTooltip, futureMonths } from '../src/dates.js';
 
 // Wednesday 2026-12-09, local time.
 const REF = new Date(2026, 11, 9, 10, 0);
@@ -204,12 +204,27 @@ test('an end time needs a start time', () => {
     assert.deepEqual(range('2027 Mar 14 - 2027 Mar 16 17:00 conf'), { date: '2027-03-14', time: null, endDate: '2027-03-16', endTime: null, phrase: '2027 Mar 14 - 2027 Mar 16 17:00' });
 });
 
-test('displayDate shows a day as DD/MM/YYYY, a month as MM/YYYY and anything else as it is', () => {
-    assert.equal(displayDate('2026-12-09'), '09/12/2026');
-    assert.equal(displayDate('2027-03'), '03/2027');
-    assert.equal(displayDate('2027'), '2027');
-    assert.equal(displayDate('projects/home'), 'projects/home');
-    assert.equal(displayDate(null), null);
+test('displayDate drops the year for the current year, includes it for other years, and leaves non-dates as-is', () => {
+    const now2026 = new Date(2026, 11, 18);
+    assert.equal(displayDate('2026-12-09', now2026), '9 Dec');
+    assert.equal(displayDate('2026-12-25', now2026), '25 Dec');
+    assert.equal(displayDate('2027-03-20', now2026), '20 Mar 2027');
+    assert.equal(displayDate('2026-12', now2026), 'Dec');
+    assert.equal(displayDate('2027-03', now2026), 'Mar 2027');
+    assert.equal(displayDate('2027', now2026), '2027');
+    assert.equal(displayDate('projects/home', now2026), 'projects/home');
+    assert.equal(displayDate(null, now2026), null);
+});
+
+test('journalDate formats YYYY-MM-DD as `D Mon · Dow`, and selectedJournalDate includes short year', () => {
+    assert.equal(journalDate('2026-12-17'), '17 Dec · Thu');
+    assert.equal(journalDate('2026-01-04'), '4 Jan · Sun');
+    assert.equal(journalDate('projects/home'), 'projects/home');
+    assert.equal(selectedJournalDate('2026-12-17'), "17 Dec '26 Thu");
+    assert.equal(selectedJournalDate('2027-03-20'), "20 Mar '27 Sat");
+    assert.equal(selectedJournalDate('projects/home'), 'projects/home');
+    assert.equal(fullDateTooltip('2026-12-17'), 'Thursday, 17 December 2026');
+    assert.equal(fullDateTooltip('projects/home'), '');
 });
 
 test('futureMonths lists the months after the month of today, across the year end', () => {

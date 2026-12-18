@@ -33,3 +33,22 @@ test('Pages lists recent pages, searches their title and text, and loads more wh
         await expect(list).toContainText('Example 64');
     }
 });
+
+test('New Page button and n g shortcut create and open a new page', async ({ page }) => {
+    await page.goto('/#/pages');
+    await page.getByTestId('new-page-btn').click();
+    await expect(page.getByTestId('new-page-input')).toBeFocused();
+    await page.getByTestId('new-page-input').fill('Reading List');
+    await page.getByTestId('new-page-create').click();
+    await expect(page.getByTestId('page-title')).toHaveText('Reading List');
+
+    // Shortcut `Alt+n g` from inside a block on another screen opens Pages with the New Page input focused.
+    await page.goto('/');
+    await expect(page.locator('textarea')).toBeFocused();
+    await page.keyboard.press('Alt+n');
+    await page.keyboard.press('g');
+    await expect(page.getByTestId('new-page-input')).toBeFocused();
+    await page.getByTestId('new-page-input').fill('Travel Ideas');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('page-title')).toHaveText('Travel Ideas');
+});
