@@ -123,7 +123,9 @@ test('dragging an event to a month day moves its day, keeps its time and drops i
     await calendar(page).getByRole('button', { name: 'Month', exact: true }).click();
     const dentist = calendar(page).locator('.fc-daygrid-day[data-date="2026-12-14"] .fc-event', { hasText: 'dentist' });
     await expect(dentist).toBeVisible();
-    const from = await dentist.boundingBox();
+    // FullCalendar re-renders events after the switch to Month, so the box of the element just seen can be null for a moment.
+    let from;
+    await expect.poll(async () => (from = await dentist.boundingBox())).not.toBeNull();
     const to = await calendar(page).locator('.fc-daygrid-day[data-date="2026-12-17"]').boundingBox();
     await drag(page, { x: from.x + from.width / 2, y: from.y + from.height / 2 }, { x: to.x + to.width / 2, y: to.y + to.height / 2 }, false);
     await expect.poll(() => storedTexts(page, '2026-12-08')).toEqual(['o 2026-12-17 14:30 dentist']);
