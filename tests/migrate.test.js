@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openFromEarlier, untypedRecent, migratePlan, signifierPlan, keepPlan, endOrder, previousMonth } from '../src/migrate.js';
+import { openFromEarlier, migratePlan, signifierPlan, endOrder, previousMonth } from '../src/migrate.js';
 
 let n = 0;
 const tick = () => `${String(1000 + ++n).padStart(13, '0')}-0000-dev`;
@@ -20,25 +20,29 @@ test('openFromEarlier lists open tasks on accepted pages, not under an open task
         block('d', '2026-12-09', '. today', 'b'),
         block('e', 'ideas', '. named', 'b'),
     ];
-    const ids = openFromEarlier(blocks, pages, journalBefore('2026-12-09')).map(item => item.block.id);
+    const ids = openFromEarlier(blocks, pages, journalBefore('2026-12-09'), null, now).map(item => item.block.id);
     assert.deepEqual(ids, ['c', 'a', 'b1']);
-    assert.deepEqual(openFromEarlier(blocks, pages, journalBefore('2026-12-09'), 'b').map(item => item.block.id), ['c', 'a', 'b']);
+    assert.deepEqual(openFromEarlier(blocks, pages, journalBefore('2026-12-09'), 'b', now).map(item => item.block.id), ['c', 'a', 'b']);
 });
 
-test('untypedRecent lists top-level untyped blocks of the last 7 days', () => {
-    const pages = [page('2026-12-01'), page('2026-12-02'), page('2026-12-06'), page('2026-12-09')];
+test('openFromEarlier hides today/future-dated tasks and their children, and keeps overdue . and < tasks', () => {
+    const pages = [page('2026-12-07'), page('2026-12-08'), page('2026-12-09')];
     const blocks = [
-        block('old', '2026-12-01', 'too old'),
-        block('edge', '2026-12-02', 'seven days ago'),
-        block('u', '2026-12-06', 'call mum', 'b'),
-        block('child', '2026-12-06', 'nested', 'b', 'u'),
-        block('note', '2026-12-06', '- typed note', 'c'),
-        block('star', '2026-12-06', '* starred', 'd'),
-        block('task', '2026-12-06', '. task', 'e'),
-        block('empty', '2026-12-06', ' ', 'f'),
-        block('today', '2026-12-09', 'today'),
+        block('undated', '2026-12-08', '. undated task', 'a'),
+        block('overdueDot', '2026-12-07', '. 2026-12-08 overdue dot', 'b'),
+        block('overdueSched', '2026-12-07', '< 2026-12-08 overdue sched', 'c'),
+        block('overdueMonth', '2026-12-07', '. 2026-11 past month', 'd'),
+        block('todayDot', '2026-12-08', '. 2026-12-09 due today', 'e'),
+        block('futureDot', '2026-12-08', '. 2026-12-25 future task', 'f'),
+        block('futureChild', '2026-12-08', '. child of future', 'b', 'futureDot'),
+        block('futureSched', '2026-12-08', '< 2026-12-25 future sched', 'g'),
+        block('thisMonth', '2026-12-08', '. 2026-12 this month', 'h'),
+        block('thisYear', '2026-12-08', '. 2026 this year', 'i'),
+        block('untyped', '2026-12-08', 'just a note', 'j'),
+        block('dashNote', '2026-12-08', '- dash note', 'k'),
     ];
-    assert.deepEqual(untypedRecent(blocks, pages, '2026-12-09').map(item => item.block.id), ['edge', 'u', 'star']);
+    const ids = openFromEarlier(blocks, pages, journalBefore('2026-12-09'), null, now).map(item => item.block.id);
+    assert.deepEqual(ids, ['overdueDot', 'overdueSched', 'overdueMonth', 'undated']);
 });
 
 test('migratePlan marks the task and its open subtasks migrated and copies them with their nesting', () => {
@@ -70,13 +74,11 @@ test('migratePlan marks the task and its open subtasks migrated and copies them 
     assert.ok(child.data.order < grand.data.order);
 });
 
-test('signifierPlan and keepPlan rewrite only the signifier', () => {
+test('signifierPlan rewrites only the signifier', () => {
     const record = block('t', '2026-12-08', '* . 2027 Mar call bank');
     assert.equal(signifierPlan(record, '<', { tick, now })[0][1].data.text, '* < 2027 Mar call bank');
     assert.equal(signifierPlan(record, '~', { tick, now })[0][1].data.text, '* ~ 2027 Mar call bank');
     assert.equal(signifierPlan(block('u', '2026-12-08', 'call mum'), '.', { tick, now })[0][1].data.text, '. call mum');
-    assert.equal(keepPlan(block('u', '2026-12-08', 'call mum'), { tick })[0][1].data.text, '- call mum');
-    assert.equal(keepPlan(block('u', '2026-12-08', '* starred'), { tick })[0][1].data.text, '* - starred');
 });
 
 test('endOrder and previousMonth', () => {
@@ -85,10 +87,12 @@ test('endOrder and previousMonth', () => {
     assert.equal(previousMonth('2026-12'), '2026-11');
 });
 
-test('migratePlan keeps the resolved date and refuses a block that is not an open task', () => {
+test('migratePlan keeps the resolved date, migrates < tasks, and refuses non-task blocks', () => {
     const written = { ...block('r', '2026-12-01', '. +7d pay rent'), data: { ...block('r', '2026-12-01', '. +7d pay rent').data, createdAt: new Date(2026, 11, 1, 9).toISOString() } };
     const [, [, copy]] = migratePlan([written], 'r', { pageId: 'page:2026-12-09', order: 'x' }, { tick, now });
     assert.equal(copy.data.dateOverride, '2026-12-08');
-    assert.deepEqual(migratePlan([block('s', '2026-12-08', '< 2027 Mar call')], 's', { pageId: 'p', order: 'x' }, { tick, now }), []);
+    const [, [, schedCopy]] = migratePlan([block('s', '2026-12-07', '< 2026-12-08 call')], 's', { pageId: 'page:2026-12-09', order: 'x' }, { tick, now });
+    assert.equal(schedCopy.data.text, '. 2026-12-08 call');
+    assert.deepEqual(migratePlan([block('n', '2026-12-08', '- a note')], 'n', { pageId: 'p', order: 'x' }, { tick, now }), []);
     assert.ok(endOrder([]) > 'n');
 });

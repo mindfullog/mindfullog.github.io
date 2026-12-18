@@ -4,44 +4,39 @@ import { newBlock, editRecord, orderBetween } from './records.js';
 import { pad, effectiveDate, recurrenceOf } from './dates.js';
 import { nextOccurrence, toDay } from './recurrence.js';
 
-const TYPED = /^(\* )?[-.x><~o!=] /;
-
 // The month before `month` (YYYY-MM).
 export function previousMonth(month) {
     const [year, index] = month.split('-').map(Number);
     return index === 1 ? `${year - 1}-12` : `${year}-${pad(index - 1)}`;
 }
 
-// Open tasks (`.`) on the live pages that `accept`, as { block, page }, pages by title and blocks in outline order. A task
-// under an open task is left out: it moves with its parent. The block `keep` stays listed whatever its signifier.
-export function openFromEarlier(blocks, pages, accept, keep = null) {
+// Open tasks (`.` or overdue `<`) on the live pages that `accept`, as { block, page }, pages by title and blocks in outline
+// order. Tasks scheduled for today or the future (including current month/year) are left out along with their descendants.
+// An open task under an included task is left out: it moves with its parent. `keep` stays listed while its date is edited.
+export function openFromEarlier(blocks, pages, accept, keep = null, ref = new Date()) {
+    const day = toDay(ref);
     const live = pages.filter(page => !page.deleted && accept(page)).sort((a, b) => (a.data.title < b.data.title ? -1 : 1));
     return live.flatMap(page => {
         const out = [];
         const walk = nodes => {
             for (const node of nodes) {
-                if (node.block.id === keep || parse(node.block.data.text).signifier === '.') out.push({ block: node.block, page });
-                else walk(node.children);
+                if (node.block.id === keep) {
+                    out.push({ block: node.block, page });
+                    continue;
+                }
+                const { signifier } = parse(node.block.data.text);
+                if (signifier === '.' || signifier === '<') {
+                    const found = effectiveDate(node.block, ref);
+                    const overdue = found?.date && found.date < day.slice(0, found.date.length);
+                    if ((!found?.date && signifier === '.') || overdue) out.push({ block: node.block, page });
+                } else {
+                    walk(node.children);
+                }
             }
         };
         walk(buildTree(blocks.filter(block => block.data?.pageId === page.id)));
         return out;
     });
-}
-
-// Top-level blocks with no signifier, not even `- `, on journal pages of the 7 days before `today` (YYYY-MM-DD), as { block, page }.
-export function untypedRecent(blocks, pages, today, keep = null) {
-    const from = new Date(`${today}T12:00:00`);
-    from.setDate(from.getDate() - 7);
-    const start = `${from.getFullYear()}-${pad(from.getMonth() + 1)}-${pad(from.getDate())}`;
-    const accept = page => page.data.kind === 'journal' && page.data.title >= start && page.data.title < today;
-    return pages
-        .filter(page => !page.deleted && accept(page))
-        .sort((a, b) => (a.data.title < b.data.title ? -1 : 1))
-        .flatMap(page => buildTree(blocks.filter(block => block.data?.pageId === page.id))
-            .map(node => node.block)
-            .filter(block => block.id === keep || (block.data.text.trim() !== '' && !TYPED.test(block.data.text)))
-            .map(block => ({ block, page })));
 }
 
 // The order after the last top-level block of `blocks`. An empty page may still show the unsaved first block a page opens
@@ -56,7 +51,8 @@ export function endOrder(blocks) {
 // Returns [before, after] pairs: one undo step.
 export function migratePlan(outline, id, { pageId, order }, { tick, now }) {
     const root = findNode(buildTree(outline), id);
-    if (!root || parse(root.block.data.text).signifier !== '.') return [];
+    const signifier = root && parse(root.block.data.text).signifier;
+    if (!root || (signifier !== '.' && signifier !== '<')) return [];
     const stateAt = now.toISOString();
     const changes = [];
     const copy = (node, parentId, order) => {
@@ -71,7 +67,8 @@ export function migratePlan(outline, id, { pageId, order }, { tick, now }) {
         let last = null;
         const walk = nodes => {
             for (const child of nodes) {
-                if (parse(child.block.data.text).signifier === '.') {
+                const childSignifier = parse(child.block.data.text).signifier;
+                if (childSignifier === '.' || childSignifier === '<') {
                     last = orderBetween(last, null);
                     copy(child, created.id, last);
                 } else {
@@ -88,12 +85,6 @@ export function migratePlan(outline, id, { pageId, order }, { tick, now }) {
 // One block's signifier rewritten, with `stateAt`: schedule `<`, cancel `~`, or make a task `.`.
 export function signifierPlan(record, signifier, { tick, now }) {
     return [[record, editRecord(record, { text: withSignifier(record.data.text, signifier), stateAt: now.toISOString() }, tick())]];
-}
-
-// An untyped block kept as a note: an explicit `- ` makes it typed, which takes it off the panel.
-export function keepPlan(record, { tick }) {
-    const { priority, rest } = parse(record.data.text);
-    return [[record, editRecord(record, { text: `${priority ? '* ' : ''}- ${rest}` }, tick())]];
 }
 
 // SPEC §8.4: `record`, a recurring task, has just been completed. The next occurrence goes straight after it as a sibling: the

@@ -149,7 +149,7 @@
                         </header>
                         <div x-show="!dayFolded">
                         <template x-if="isToday">
-                            <section class="mb-4" aria-labelledby="earlier-heading" data-testid="open-from-earlier" x-data="earlierPanel(heading.title)" x-show="tasks.length + notes.length > 0" @focusout.window.debounce.100ms="load()" @hashchange.window="load()">
+                            <section class="mb-4" aria-labelledby="earlier-heading" data-testid="open-from-earlier" x-data="earlierPanel(heading.title)" x-show="tasks.length > 0" @focusout.window.debounce.100ms="load()" @hashchange.window="load()">
                                 <div class="mb-2 flex flex-wrap items-center gap-2">
                                     <h2 id="earlier-heading"><button type="button" class="fold-toggle text-lg font-bold" :aria-expanded="!folded" @click="toggleFold()"><span class="fold-chevron" :data-folded="folded" aria-hidden="true"></span>Open from earlier</button></h2>
                                     <button type="button" class="panel-action" data-testid="migrate-all" x-show="tasks.length > 1" @click="migrateAll()">Migrate all</button>
@@ -173,19 +173,6 @@
                                                     <button type="button" class="panel-action" data-testid="migrate" @click="migrate([item.key])">Migrate</button>
                                                     <button type="button" class="panel-action" data-testid="schedule" data-schedule @click="schedule(item)">Schedule</button>
                                                     <button type="button" class="panel-action" data-testid="cancel" @click="rewrite(item, '~')">Cancel</button>
-                                                </div>
-                                            </div>
-                                        </li>
-                                    </template>
-                                    <template x-for="item in notes" :key="item.key">
-                                        <li class="task-row" data-testid="earlier-note" :data-key="item.key">
-                                            <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span></span>
-                                            <div class="relative min-w-0 flex-1">
-                                                <div class="block-text block-view" x-html="render(item)"></div>
-                                                <div class="flex flex-wrap items-center gap-2">
-                                                    <a class="task-page underline" data-testid="earlier-page" :href="item.href" x-text="$displayDate(item.title)"></a>
-                                                    <button type="button" class="panel-action" data-testid="make-task" @click="rewrite(item, '.')">Task</button>
-                                                    <button type="button" class="panel-action" data-testid="keep-note" @click="keep(item)">Keep</button>
                                                 </div>
                                             </div>
                                         </li>
@@ -549,7 +536,7 @@
                 </section>
             </template>
             <template x-for="shown in (current ? [current] : [])" :key="shown.n">
-                <section class="mb-4" aria-labelledby="page-earlier-heading" data-testid="open-from-earlier" x-data="earlierPanel(shown.title)" x-show="tasks.length + notes.length > 0">
+                <section class="mb-4" aria-labelledby="page-earlier-heading" data-testid="open-from-earlier" x-data="earlierPanel(shown.title)" x-show="tasks.length > 0">
                     <div class="mb-2 flex flex-wrap items-center gap-2">
                         <h2 id="page-earlier-heading"><button type="button" class="fold-toggle text-lg font-bold" :aria-expanded="!folded" @click="toggleFold()"><span class="fold-chevron" :data-folded="folded" aria-hidden="true"></span>Open from earlier</button></h2>
                         <button type="button" class="panel-action" data-testid="migrate-all" x-show="tasks.length > 1" @click="migrateAll()">Migrate all</button>
@@ -573,19 +560,6 @@
                                         <button type="button" class="panel-action" data-testid="migrate" @click="migrate([item.key])">Migrate</button>
                                         <button type="button" class="panel-action" data-testid="schedule" data-schedule @click="schedule(item)">Schedule</button>
                                         <button type="button" class="panel-action" data-testid="cancel" @click="rewrite(item, '~')">Cancel</button>
-                                    </div>
-                                </div>
-                            </li>
-                        </template>
-                        <template x-for="item in notes" :key="item.key">
-                            <li class="task-row" data-testid="earlier-note" :data-key="item.key">
-                                <span class="outline-lead" aria-hidden="true"><span class="glyph" data-testid="glyph" :data-glyph="glyph(item.text)"></span></span>
-                                <div class="relative min-w-0 flex-1">
-                                    <div class="block-text block-view" x-html="render(item)"></div>
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <a class="task-page underline" data-testid="earlier-page" :href="item.href" x-text="$displayDate(item.title)"></a>
-                                        <button type="button" class="panel-action" data-testid="make-task" @click="rewrite(item, '.')">Task</button>
-                                        <button type="button" class="panel-action" data-testid="keep-note" @click="keep(item)">Keep</button>
                                     </div>
                                 </div>
                             </li>
@@ -1156,7 +1130,7 @@
                 </section>
                 <section id="help-migration" class="help-section">
                     <h2 id="help-h-migration">Migration and review</h2>
-                    <p><b>Open from earlier</b>, at the top of today's page, lists open tasks from earlier days. Migrate (<code>&gt;</code>) copies a task with its open sub-tasks to today; you can also schedule or cancel it, or Migrate all. Untyped blocks from the last 7 days are listed too, to make a task or keep as a note.</p>
+                    <p><b>Open from earlier</b>, at the top of today's page, lists undated open tasks and overdue tasks from earlier days. Migrate (<code>&gt;</code>) copies a task with its open sub-tasks to today; you can also schedule or cancel it, or Migrate all.</p>
                     <p>On the first visit of a new month, the month page offers last month's open goals the same way. Add a goal with <code>/goal text</code> in the palette.</p>
                     <p><code>/review week</code> or <code>/review month</code> (palette) shows tasks done, journal days, habits and streaks, top tags, contexts and projects, pages created and blocks migrated. <code>/audit</code> lists orphan pages, links to empty pages and pages sharing tags that don't link each other.</p>
                     <div class="help-example"><code>&gt; call the bank</code><div class="help-row"><span class="help-glyph" data-glyph="›"></span><div class="help-view">call the bank</div></div></div>

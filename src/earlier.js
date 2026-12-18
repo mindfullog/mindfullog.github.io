@@ -1,15 +1,15 @@
 import { allRecords, blocksOfPage } from './store.js';
 import { pageId, journalTitle } from './records.js';
 import { titleHref } from './route.js';
-import { openFromEarlier, untypedRecent, migratePlan, signifierPlan, keepPlan, endOrder, previousMonth } from './migrate.js';
+import { openFromEarlier, migratePlan, signifierPlan, endOrder, previousMonth } from './migrate.js';
 import { blockEditor } from './block-editor.js';
 import { parse } from './signifiers.js';
 import { effectiveDate } from './dates.js';
 import { foldable } from './folds.js';
 import * as session from './session.js';
 
-// "Open from earlier" (SPEC §8.6) for the page `title`. On today's journal page: open tasks on earlier journal pages, plus
-// untyped blocks of the last 7 days. On the current month page: last month's open goals. Any other page has none.
+// "Open from earlier" (SPEC §8.6) for the page `title`. On today's journal page: undated open tasks and overdue tasks
+// on earlier journal pages. On the current month page: last month's open/overdue goals. Any other page has none.
 // Each action is one undo step; a migrated copy goes to the end of `title`, which shows it through session.sync.
 export function earlierPanel(title) {
     const editor = blockEditor();
@@ -39,7 +39,6 @@ export function earlierPanel(title) {
         ...editor,
         ...foldable('panel:earlier'),
         tasks: [],
-        notes: [],
 
         init() {
             if (!mode) return;
@@ -65,7 +64,7 @@ export function earlierPanel(title) {
         },
 
         entries() {
-            return [...this.tasks, ...this.notes];
+            return this.tasks;
         },
 
         recordOf(key) {
@@ -88,7 +87,6 @@ export function earlierPanel(title) {
         refresh() {
             const all = [...blocks.values()];
             this.tasks = openFromEarlier(all, pages, accept, this.dateEditKey).map(asItem);
-            this.notes = mode === 'day' ? untypedRecent(all, pages, today).map(asItem) : [];
         },
 
         leave() {},
@@ -154,7 +152,7 @@ export function earlierPanel(title) {
         },
 
         migrateAll() {
-            return this.migrate(this.tasks.filter(item => parse(item.text).signifier === '.').map(item => item.key));
+            return this.migrate(this.tasks.map(item => item.key));
         },
 
         rewrite(item, signifier) {
@@ -164,10 +162,6 @@ export function earlierPanel(title) {
         schedule(item) {
             this.editDate(item.key, 'day');
             this.rewrite(item, '<');
-        },
-
-        keep(item) {
-            this.commit(keepPlan(this.recordOf(item.key), this.plan()));
         },
     };
 }
