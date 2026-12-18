@@ -64,7 +64,7 @@ export function blockEditor() {
         focusHandle() {
             handle ??= {
                 release: () => this.release(),
-                show: records => this.show(records),
+                show: (records, options) => this.show(records, options),
                 focusOn: key => this.focusOn(key),
             };
             return handle;

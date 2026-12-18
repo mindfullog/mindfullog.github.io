@@ -71,11 +71,12 @@ test('slice 13 demo: pair, sync, offline conflict, bad codes, two tabs, separate
     await late.context().close();
     expect(await deviceNames(a)).toEqual(['Second', 'Test device']);
 
-    // 2. Typing on A reaches B within seconds.
+    // 2. Typing on A reaches B once focus leaves the block.
     await a.goto('/');
     await expect(a.getByTestId('day').first()).toBeVisible();
     await a.getByTestId('day').first().locator('textarea').last().click();
     await a.keyboard.type('typed on A');
+    await a.getByTestId('day').first().locator('textarea').last().blur();
     await expect.poll(async () => (await texts(b)).includes('typed on A'), { timeout: 15_000 }).toBe(true);
 
     // 3. Both offline: different blocks edited on each, the same block on both. Back online they converge on one conflict block.

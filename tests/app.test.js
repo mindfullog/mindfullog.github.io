@@ -116,6 +116,19 @@ test('siblingRecords handles duplicate sibling order keys safely', async () => {
     }
 });
 
+test('show without keepFocused, as undo uses it, replaces the focused block text', async () => {
+    const b1 = newBlock({ id: 'b1', pageId: 'page:2026-12-18', parentId: null, order: 'b', text: 'typed', createdAt: '2026-12-18T10:00:00.000Z' }, '0000000001001-0000-dev');
+    const app = await createApp([b1]);
+    try {
+        app.setFocus('b1');
+        app.entry('b1').text = 'typed!';
+        app.show([{ ...b1, hlc: '0000000002001-0000-dev', data: { ...b1.data, text: 'typed' } }]);
+        assert.equal(app.entry('b1').text, 'typed');
+    } finally {
+        app.destroy();
+    }
+});
+
 test('show keeps the focused block text intact while updating other blocks', async () => {
     const b1 = newBlock({ id: 'b1', pageId: 'page:2026-12-18', parentId: null, order: 'b', text: 'local typing', createdAt: '2026-12-18T10:00:00.000Z' }, '0000000001001-0000-dev');
     const b2 = newBlock({ id: 'b2', pageId: 'page:2026-12-18', parentId: null, order: 'd', text: 'other', createdAt: '2026-12-18T10:00:01.000Z' }, '0000000001002-0000-dev');
@@ -126,7 +139,7 @@ test('show keeps the focused block text intact while updating other blocks', asy
         app.show([
             { ...b1, hlc: '0000000002001-0000-dev2', data: { ...b1.data, text: 'remote text', dateOverride: '2026-12-20' } },
             { ...b2, hlc: '0000000002002-0000-dev2', data: { ...b2.data, text: 'remote other' } },
-        ]);
+        ], { keepFocused: true });
         assert.equal(app.entry('b1').text, 'in progress');
         assert.equal(app.entry('b1').dateOverride, '2026-12-20');
         assert.equal(app.entry('b2').text, 'remote other');

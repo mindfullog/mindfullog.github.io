@@ -315,7 +315,8 @@ export function journalApp(day, { foldable = false } = {}) {
 
         // Shows the records of an undo or redo that belong to this page: rows are removed, updated or brought back.
         // Returns a block that changed, or where focus can go if the focused block disappeared.
-        show(records) {
+        // keepFocused: the focused block keeps the text being typed, for records that arrive from elsewhere.
+        show(records, { keepFocused = false } = {}) {
             const keysBefore = this.blocks.map(block => block.key);
             const focused = this.focusedKey;
             let target = null;
@@ -331,7 +332,7 @@ export function journalApp(day, { foldable = false } = {}) {
                 if (rows.has(record.id)) {
                     Object.assign(rows.get(record.id), { record, parentId: record.data.parentId, order: record.data.order });
                     const patch = { dateOverride: record.data.dateOverride, timer: record.data.timer };
-                    if (record.id !== focused) patch.text = record.data.text;
+                    if (!keepFocused || record.id !== focused) patch.text = record.data.text;
                     Object.assign(this.entry(record.id), patch);
                 } else if (record.data.pageId === page.id) {
                     this.blocks.push(addRow(record.data, record));
