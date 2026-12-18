@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { register, takeFocus, commit, travel, sync } from '../src/session.js';
+import { register, takeFocus, commit, travel, sync, flushSync } from '../src/session.js';
+import { onWrite } from '../src/store.js';
 import { newBlock, editRecord } from '../src/records.js';
 
 let tick = 0;
@@ -81,4 +82,23 @@ test('sync shows records on every page but the one that made the edit, and moves
     assert.deepEqual(editing.shown, []);
     assert.deepEqual(other.shown, ['s1']);
     assert.deepEqual(other.focused, []);
+});
+
+test('commit forwards { silent } to save and flushSync notifies only when ids are non-empty', () => {
+    const calls = [];
+    const record = original('fs1');
+    const next = editRecord(record, { text: 'two' }, hlc());
+    commit((saved, options) => calls.push({ saved, options }), [[record, next]], null, { silent: true });
+    assert.deepEqual(calls, [{ saved: next, options: { silent: true } }]);
+
+    const written = [];
+    onWrite(ids => written.push(ids));
+    try {
+        flushSync([]);
+        assert.deepEqual(written, []);
+        flushSync(['fs1']);
+        assert.deepEqual(written, [['fs1']]);
+    } finally {
+        onWrite(() => {});
+    }
 });

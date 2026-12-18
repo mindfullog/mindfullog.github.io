@@ -166,7 +166,15 @@ export function tasksScreen() {
         show(records) {
             if (!this.loaded) return { target: null, fallback: null };
             const before = this.items.map(item => item.key);
-            records.forEach(record => blocks.set(record.id, record));
+            for (const record of records) {
+                if (record.type === 'block') {
+                    blocks.set(record.id, record);
+                } else if (record.type === 'page') {
+                    const index = pages.findIndex(page => page.id === record.id);
+                    if (index >= 0) pages[index] = record;
+                    else pages.push(record);
+                }
+            }
             this.refresh();
             const shown = new Set(this.items.map(item => item.key));
             const target = records.find(record => !record.deleted && shown.has(record.id))?.id ?? null;

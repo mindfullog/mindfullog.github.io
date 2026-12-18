@@ -72,3 +72,7 @@ test('a number after + is a count or an offset, not a project: +2, +3m', () => {
 test('linkMarkers does not link a number after +', () => {
     assert.equal(linkMarkers('pay +2 and +3m'), 'pay +2 and +3m');
 });
+
+test('markersOf keeps UTF-16 link offsets aligned when an emoji precedes a [[link]]', () => {
+    assert.deepEqual(markersOf('. 😀 [[trip @home]] @work'), ['@work']);
+});

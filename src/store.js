@@ -115,6 +115,10 @@ export function onWrite(hook) {
     writeHook = hook;
 }
 
+export function notifyWritten(ids) {
+    writeHook(ids);
+}
+
 async function writeRecords(records, { silent } = {}) {
     let created;
     const gate = new Promise(resolve => { created = () => { writing.delete(gate); resolve(); }; });
