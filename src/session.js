@@ -106,7 +106,7 @@ export function flushSync(ids) {
 
 // Shows records on every screen but `except`, without moving focus: how an edit made on one screen reaches the others.
 export function sync(records, except) {
-    [...pages].filter(handle => handle !== except).forEach(handle => handle.show(records));
+    [...pages].filter(handle => handle !== except).forEach(handle => handle.show(records, { keepFocused: true }));
 }
 
 // Undo and redo write records that may belong to any screen: each shows the ones it owns, and focus goes to a block that

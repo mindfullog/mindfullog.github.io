@@ -95,7 +95,7 @@
         </form>
         <p class="mt-2 text-danger" role="alert" data-testid="repair-error" x-show="error" x-text="error"></p>
     </div>
-    <div class="app-shell desk:pl-56" x-data="shell" @go-today.window="goToday()" @new-entry.window="newEntry($event.detail)" data-vault-gated>
+    <div class="app-shell desk:pl-56" x-data="shell" @go-today.window="goToday()" @new-entry.window="newEntry($event.detail)" @new-page.window="newPage()" data-vault-gated>
         <div class="phone-toolbar" role="toolbar" aria-label="Symbols" data-phone-toolbar data-testid="phone-toolbar" hidden>
             <button type="button" data-symbol="." aria-label="Task">&bull;</button>
             <button type="button" data-symbol="o" aria-label="Event">&#9675;</button>
@@ -134,15 +134,14 @@
                     <button type="button" class="btn-icon" @click="goToday()"><svg class="icon" aria-hidden="true"><use href="#i-today"/></svg><span>Today</span></button>
                 </div>
                 <template x-for="day in days" :key="day.title">
-                    <section data-testid="day" :data-title="day.title" class="mb-8" x-data="journalApp(day, { foldable: true })" @expand-day.window="if ($event.detail === heading.title) expandDay()" @focus-block.window="if ($event.detail.day === heading.title) focusBlock($event.detail.block)" @append-entry.window="if (isToday) appendEntry($event.detail.text)">
+                    <section data-testid="day" :data-title="day.title" class="mb-10" x-data="journalApp(day, { foldable: true })" @expand-day.window="if ($event.detail === heading.title) expandDay()" @focus-block.window="if ($event.detail.day === heading.title) focusBlock($event.detail.block)" @append-entry.window="if (isToday) appendEntry($event.detail.text)">
                         <header class="mb-4">
                             <template x-if="isToday">
-                                <h1 class="text-2xl font-bold"><button type="button" class="fold-toggle" data-testid="day-fold" :aria-expanded="!dayFolded" @click="toggleDay()"><span class="fold-chevron" :data-folded="dayFolded" aria-hidden="true"></span><span x-text="$displayDate(heading.title)"></span></button></h1>
+                                <h1 class="text-2xl font-bold"><button type="button" class="fold-toggle" data-testid="day-fold" :aria-expanded="!dayFolded" :title="$fullDateTooltip(heading.title)" @click="toggleDay()"><span class="fold-chevron" :data-folded="dayFolded" aria-hidden="true"></span><span x-text="selectedDay === heading.title ? $selectedJournalDate(heading.title) : $journalDate(heading.title)"></span></button></h1>
                             </template>
                             <template x-if="!isToday">
-                                <h2 class="text-2xl font-bold"><button type="button" class="fold-toggle" data-testid="day-fold" :aria-expanded="!dayFolded" @click="toggleDay()"><span class="fold-chevron" :data-folded="dayFolded" aria-hidden="true"></span><span x-text="$displayDate(heading.title)"></span></button></h2>
+                                <h2 class="text-2xl font-bold"><button type="button" class="fold-toggle" data-testid="day-fold" :aria-expanded="!dayFolded" :title="$fullDateTooltip(heading.title)" @click="toggleDay()"><span class="fold-chevron" :data-folded="dayFolded" aria-hidden="true"></span><span x-text="selectedDay === heading.title ? $selectedJournalDate(heading.title) : $journalDate(heading.title)"></span></button></h2>
                             </template>
-                            <p class="text-muted" data-testid="weekday" x-text="heading.weekday"></p>
                             <template x-if="saveError">
                                 <p class="mt-2 inline-block rounded-ctl bg-danger-soft px-2 py-1 text-sm text-danger" role="alert" data-testid="save-error">Not saved</p>
                             </template>
@@ -442,9 +441,20 @@
                 </section>
             </template>
         </main>
-        <main class="app-main" x-data="pagesScreen" x-show="screen === 'pages'" data-testid="pages-screen">
+        <main class="app-main" x-data="pagesScreen" @open-new-page.window="startNewPage()" x-show="screen === 'pages'" data-testid="pages-screen">
             <header class="mb-4">
-                <h1 class="text-2xl font-bold">Pages</h1>
+                <div class="flex items-center justify-between gap-2">
+                    <h1 class="text-2xl font-bold">Pages</h1>
+                    <button type="button" class="rounded-ctl border px-3 py-1.5 text-sm font-medium" data-testid="new-page-btn" title="New Page (n g)" @click="startNewPage()">New Page</button>
+                </div>
+                <form class="mt-3 flex flex-wrap items-center gap-2" data-testid="new-page-form" x-show="creating" @submit.prevent="createPage()" @keydown.escape="cancelNewPage()">
+                    <input type="text" class="min-w-0 flex-1 rounded-ctl border bg-surface px-3 py-2 text-ink" placeholder="New page title" aria-label="New page title" data-testid="new-page-input" x-ref="newPageInput" x-model="newTitle" x-effect="if (creating && $store.screen.value === 'pages') $nextTick(() => $el.focus())">
+                    <button type="submit" class="rounded-ctl border bg-accent px-3 py-2 text-sm font-semibold text-accent-ink" data-testid="new-page-create">Create</button>
+                    <button type="button" class="rounded-ctl border px-3 py-2 text-sm" data-testid="new-page-cancel" @click="cancelNewPage()">Cancel</button>
+                    <template x-if="newPageError">
+                        <p class="w-full text-sm text-danger" role="alert" data-testid="new-page-error" x-text="newPageError"></p>
+                    </template>
+                </form>
                 <label class="mt-3 block">
                     <span class="sr-only">Search pages</span>
                     <input class="w-full rounded-ctl border px-3 py-2" type="search" aria-label="Search pages" data-testid="pages-search" x-model="query" @input.debounce.150ms="reset()" placeholder="Search titles, content, tags, and properties" autocomplete="off">
@@ -570,7 +580,7 @@
             <template x-for="shown in (current ? [current] : [])" :key="shown.n">
                 <section x-data="journalApp(shown)">
                     <header class="mb-4">
-                        <h1 class="break-words text-2xl font-bold" data-testid="page-title" x-show="!shown.year" x-text="$displayDate(heading.title)"></h1>
+                        <h1 class="break-words text-2xl font-bold" data-testid="page-title" x-show="!shown.year" x-text="$selectedJournalDate(heading.title)" :title="$fullDateTooltip(heading.title)"></h1>
                         <h2 class="text-lg font-bold" data-testid="future-no-month" x-show="shown.year">This year, no month</h2>
                         <button type="button" class="mt-1 mr-3 inline-flex items-center gap-1 text-sm text-muted underline" data-testid="page-favourite" :aria-pressed="starred" :aria-label="starred ? 'Unstar page' : 'Star page'" @click="toggleFavourite()">
                             <svg class="icon" :class="starred && 'text-[#eab308]'" :fill="starred ? 'currentColor' : 'none'" aria-hidden="true"><use href="#i-star"/></svg>

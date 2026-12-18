@@ -75,15 +75,20 @@ test('slice 13 sync: nodes with the same account converge in both directions aft
     await expect.poll(() => other.evaluate(async name => (await (await import('/src/store.js')).getRecord((await import('/src/records.js')).pageId(name)))?.type, NAME)).toBe('page');
 });
 
-test('slice 13 sync: an edit on one node appears on the other within seconds', async ({ page, browser }) => {
+test('slice 13 sync: an edit on one node appears on the other once focus leaves the block', async ({ page, browser }) => {
     const other = await twoNodes(browser, page);
     await goOnline(page, other);
     // A peer sees us only once both have joined the room: wait until a write reaches the other side.
     await addBlock(page, 'warm-up', 'warm up');
     await expect.poll(async () => (await blocksOf(other)).length, { timeout: 60_000 }).toBe(1);
 
-    await page.getByTestId('day').first().locator('textarea').last().click();
+    const textarea = page.getByTestId('day').first().locator('textarea').last();
+    await textarea.click();
     await page.keyboard.type('typed on A');
+    // Typing is not synced live: the edit is sent when focus leaves the block.
+    await page.waitForTimeout(2_000);
+    expect(await texts(other)).not.toContain('typed on A');
+    await textarea.blur();
     await expect.poll(async () => (await texts(other)).includes('typed on A'), { timeout: 15_000 }).toBe(true);
     expect((await texts(other)).filter(text => text === 'typed on A')).toHaveLength(1);
 });
