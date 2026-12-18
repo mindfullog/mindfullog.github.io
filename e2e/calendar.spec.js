@@ -124,6 +124,7 @@ test('clicking an event opens its editor, whose Open page link goes to its day p
     await typeBlocks(page, ['o standup']);
     await nav(page).click();
     await view(page, 'Month').click();
+    await expect(screen(page).locator('.fc-col-header-cell-cushion')).toHaveText(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
     await screen(page).locator('.fc-event', { hasText: 'standup' }).click();
     await expect(screen(page).getByRole('textbox', { name: 'Edit event' })).toHaveValue('o standup');
     await screen(page).getByRole('link', { name: 'Open page' }).click();

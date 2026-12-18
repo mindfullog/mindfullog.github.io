@@ -7,6 +7,9 @@ export const NEW_ENTRY = 'new-entry';
 // Window event that stars or unstars the open page.
 export const TOGGLE_FAVOURITE = 'toggle-favourite';
 
+// Window event that opens the New Page prompt on the Pages screen.
+export const NEW_PAGE = 'new-page';
+
 // A root with a `screen` is available only on that screen. A child is a leaf ({ hash } or { action }) or a branch ({ children }). `help` is the Help section that explains a leaf.
 export const SEQUENCES = {
     g: {
@@ -35,6 +38,7 @@ export const SEQUENCES = {
             { key: 's', label: 'Scheduled', action: NEW_ENTRY, text: '< ', help: 'dates' },
             { key: 'f', label: 'Focus timer', action: NEW_ENTRY, text: '/pomo ', help: 'timers' },
             { key: 'm', label: 'Meditation timer', action: NEW_ENTRY, text: '/med ', help: 'timers' },
+            { key: 'g', label: 'Page', action: NEW_PAGE, help: 'pages' },
         ],
     },
     p: {

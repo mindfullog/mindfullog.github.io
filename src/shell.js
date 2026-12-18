@@ -24,6 +24,7 @@ export function shell() {
     return {
         screen: parseRoute(location.hash).screen,
         future: isFuture(parseRoute(location.hash)),
+        pendingNewPage: false,
         sidebarHidden: localStorage.getItem('sidebar-hidden') === 'true',
         // The day the date picker shows: the day open in the Journal or as a page, else today.
         pickedDay: dayOf(parseRoute(location.hash)) ?? journalTitle(new Date()),
@@ -43,6 +44,16 @@ export function shell() {
         newEntry({ text }) {
             this.goToday();
             window.dispatchEvent(new CustomEvent('append-entry', { detail: { text } }));
+        },
+
+        // Opens the Pages screen and activates the New Page input (see NEW_PAGE in shortcuts.js).
+        newPage() {
+            if (location.hash === '#/pages') {
+                window.dispatchEvent(new CustomEvent('open-new-page'));
+            } else {
+                this.pendingNewPage = true;
+                location.hash = '#/pages';
+            }
         },
 
         applySidebar() {
@@ -65,6 +76,10 @@ export function shell() {
                 this.screen = screen;
                 this.future = isFuture(route);
                 this.pickedDay = dayOf(route) ?? journalTitle(new Date());
+                if (screen === 'pages' && this.pendingNewPage) {
+                    this.pendingNewPage = false;
+                    this.$nextTick(() => window.dispatchEvent(new CustomEvent('open-new-page')));
+                }
             });
         },
     };

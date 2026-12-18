@@ -6,10 +6,10 @@ test.beforeEach(async ({ page }) => {
     await expect(page.locator('textarea')).toBeFocused();
 });
 
-test('the heading is today as DD/MM/YYYY with the weekday, and an empty block has focus', async ({ page }) => {
-    const { shown, weekday } = today();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${shown}`));
-    await expect(page.getByTestId('weekday')).toHaveText(weekday);
+test('the heading is today as D Mon · Dow with full date on hover, and an empty block has focus', async ({ page }) => {
+    const { heading, full } = today();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+    await expect(page.getByTestId('day-fold').first()).toHaveAttribute('title', full);
     await expect(page.locator('textarea')).toBeFocused();
     await expect(page.locator('textarea')).toHaveValue('');
 });

@@ -202,12 +202,48 @@ export function datePhrase(text, createdAt) {
     return found && text.slice(found.start, found.end).replace(CLOCK_TIME, '').replace(/\s+/g, ' ').trim();
 }
 
-// An ISO day or month as it is shown: DD/MM/YYYY or MM/YYYY. Anything else, such as a page title, is shown as it is.
-export function displayDate(value) {
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+// An ISO day or month as it is shown inside blocks and links: `25 Dec` in the current year, `25 Dec 2027` in another year
+// (and `Dec` / `Mar 2027` for months). Anything else, such as a page title, is shown as it is.
+export function displayDate(value, now = new Date()) {
     const match = typeof value === 'string' && /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(value);
     if (!match) return value;
     const [, year, monthPart, dayPart] = match;
-    return dayPart ? `${dayPart}/${monthPart}/${year}` : `${monthPart}/${year}`;
+    const monthName = SHORT_MONTHS[Number(monthPart) - 1];
+    const currentYear = (now instanceof Date ? now : new Date()).getFullYear();
+    const sameYear = Number(year) === currentYear;
+    if (dayPart) return sameYear ? `${Number(dayPart)} ${monthName}` : `${Number(dayPart)} ${monthName} ${year}`;
+    return sameYear ? monthName : `${monthName} ${year}`;
+}
+
+// A journal day heading in the feed: `17 Dec · Thu`. Anything else is returned as-is.
+export function journalDate(value) {
+    const match = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return value;
+    const [, year, monthPart, dayPart] = match;
+    const date = new Date(Number(year), Number(monthPart) - 1, Number(dayPart));
+    return `${Number(dayPart)} ${SHORT_MONTHS[Number(monthPart) - 1]} · ${SHORT_DAYS[date.getDay()]}`;
+}
+
+// A journal day heading when selected from the calendar/date-picker: `17 Dec '26 Thu`.
+// Anything else falls back to `displayDate`.
+export function selectedJournalDate(value, now = new Date()) {
+    const match = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return displayDate(value, now);
+    const [, year, monthPart, dayPart] = match;
+    const date = new Date(Number(year), Number(monthPart) - 1, Number(dayPart));
+    return `${Number(dayPart)} ${SHORT_MONTHS[Number(monthPart) - 1]} '${year.slice(-2)} ${SHORT_DAYS[date.getDay()]}`;
+}
+
+// Full human-readable date for hover tooltips, e.g. `Thursday, 17 December 2026`.
+export function fullDateTooltip(value) {
+    const match = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return '';
+    const [, year, monthPart, dayPart] = match;
+    const date = new Date(Number(year), Number(monthPart) - 1, Number(dayPart));
+    return date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 // The `count` months after the month of `today`, as { value: 'YYYY-MM', label: 'January 2027' }.

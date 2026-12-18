@@ -18,15 +18,15 @@ test('a date after the signifier shows as a chip with its time when the block lo
     await page.keyboard.press('Enter');
 
     const block = page.getByTestId('block').first();
-    await expect(chips(page)).toHaveText('11/12/2026 14:30');
-    await expect(block.locator('.block-view')).toHaveText('11/12/2026 14:30dentist');
+    await expect(chips(page)).toHaveText('11 Dec 14:30');
+    await expect(block.locator('.block-view')).toHaveText('11 Dec 14:30dentist');
     await expect(block.getByTestId('glyph')).toBeVisible();
     await expect.poll(() => storedTexts(page, '2026-12-09')).toContain('o fri 14:30 dentist');
     await expect(page.locator('[data-testid=day]')).toHaveCount(1);
     await expect(page.locator('[data-testid=day]')).toHaveAttribute('data-title', '2026-12-09');
 
     await page.reload();
-    await expect(chips(page)).toHaveText('11/12/2026 14:30');
+    await expect(chips(page)).toHaveText('11 Dec 14:30');
     await expect(page.locator('[data-testid=day]').first().getByTestId('block').first().locator('.block-view')).toContainText('dentist');
 });
 
@@ -35,7 +35,7 @@ test('focusing the block shows the raw text again, and text that is not at the d
     await page.keyboard.press('Enter');
     await page.keyboard.type('buy milk tomorrow');
     await page.keyboard.press('Enter');
-    await expect(chips(page)).toHaveText('14/03/2027');
+    await expect(chips(page)).toHaveText('14 Mar 2027');
 
     await page.getByTestId('block').first().locator('.block-view').click();
     await expect(page.locator('textarea')).toHaveValue('. 2027 Mar 14 renew passport');
@@ -52,7 +52,7 @@ const view = page => page.getByTestId('block').first().locator('.block-view');
 test('removing the chip leaves the block without a date, also after a reload', async ({ page }) => {
     await page.keyboard.type('. march planning');
     await page.keyboard.press('Enter');
-    await expect(chips(page)).toHaveText('03/2027');
+    await expect(chips(page)).toHaveText('Mar 2027');
 
     await chips(page).click();
     await page.getByRole('button', { name: 'Remove date' }).click();
@@ -69,26 +69,26 @@ test('removing the chip leaves the block without a date, also after a reload', a
 test('a corrected date shows in the chip, is one undo step, and survives a reload', async ({ page }) => {
     await page.keyboard.type('o fri 14:30 dentist');
     await page.keyboard.press('Enter');
-    await expect(chips(page)).toHaveText('11/12/2026 14:30');
+    await expect(chips(page)).toHaveText('11 Dec 14:30');
 
     await chips(page).click();
     await page.getByLabel('Date').fill('2026-12-18');
-    await expect(chips(page)).toHaveText('18/12/2026 14:30');
+    await expect(chips(page)).toHaveText('18 Dec 14:30');
     await expect(page.getByTestId('date-editor')).toHaveCount(0);
     await expect.poll(async () => (await storedBlock(page, '2026-12-09', 'o fri 14:30 dentist'))?.dateOverride).toBe('2026-12-18');
 
     await view(page).click();
     await page.keyboard.press('Control+z');
     await page.keyboard.press('Enter');
-    await expect(chips(page)).toHaveText('11/12/2026 14:30');
+    await expect(chips(page)).toHaveText('11 Dec 14:30');
     await view(page).click();
     await page.keyboard.press('Control+Shift+z');
     await page.keyboard.press('Enter');
-    await expect(chips(page)).toHaveText('18/12/2026 14:30');
+    await expect(chips(page)).toHaveText('18 Dec 14:30');
 
     await expect.poll(async () => (await storedBlock(page, '2026-12-09', 'o fri 14:30 dentist'))?.dateOverride).toBe('2026-12-18');
     await page.reload();
-    await expect(chips(page)).toHaveText('18/12/2026 14:30');
+    await expect(chips(page)).toHaveText('18 Dec 14:30');
 });
 
 test('undo takes back a removed chip', async ({ page }) => {
@@ -101,7 +101,7 @@ test('undo takes back a removed chip', async ({ page }) => {
     await view(page).click();
     await page.keyboard.press('Control+z');
     await page.keyboard.press('Enter');
-    await expect(chips(page)).toHaveText('03/2027');
+    await expect(chips(page)).toHaveText('Mar 2027');
 });
 
 test('changing the date phrase clears the override and other edits keep it', async ({ page }) => {
@@ -109,14 +109,14 @@ test('changing the date phrase clears the override and other edits keep it', asy
     await page.keyboard.press('Enter');
     await chips(page).click();
     await page.getByLabel('Date').fill('2026-12-18');
-    await expect(chips(page)).toHaveText('18/12/2026');
+    await expect(chips(page)).toHaveText('18 Dec');
 
     await view(page).click();
     await page.keyboard.press('End');
     await page.keyboard.type(' mum');
     await page.keyboard.press('Enter');
-    await expect(chips(page)).toHaveText('18/12/2026');
-    await expect(view(page)).toHaveText('18/12/2026call mum');
+    await expect(chips(page)).toHaveText('18 Dec');
+    await expect(view(page)).toHaveText('18 Deccall mum');
 
     await view(page).click();
     await page.keyboard.press('Home');
@@ -125,18 +125,18 @@ test('changing the date phrase clears the override and other edits keep it', asy
     for (let i = 0; i < 3; i++) await page.keyboard.press('Delete');
     await page.keyboard.type('sat');
     await page.keyboard.press('Enter');
-    await expect(chips(page)).toHaveText('12/12/2026');
+    await expect(chips(page)).toHaveText('12 Dec');
     await expect.poll(async () => (await storedBlock(page, '2026-12-09', '. sat call mum'))?.dateOverride).toBeUndefined();
 });
 
 test('the chip of a task on the Tasks screen can be removed too', async ({ page }) => {
     await page.keyboard.type('. fri call');
     await page.keyboard.press('Enter');
-    await expect(chips(page)).toHaveText('11/12/2026');
+    await expect(chips(page)).toHaveText('11 Dec');
     await page.evaluate(() => { location.hash = '#/tasks'; });
 
     const task = page.getByTestId('task').first();
-    await expect(task.locator('.date-chip')).toHaveText('11/12/2026');
+    await expect(task.locator('.date-chip')).toHaveText('11 Dec');
     await task.locator('.date-chip').click();
     await page.getByRole('button', { name: 'Remove date' }).click();
     await expect(task.locator('.date-chip')).toHaveCount(0);
@@ -155,7 +155,7 @@ test('a corrected date moves a task to the group of the corrected day, and remov
     await expect(task).toHaveCount(1);
     await task.locator('.date-chip').click();
     await page.getByLabel('Date').fill('2026-12-09');
-    await expect(group('today').getByTestId('task').locator('.date-chip')).toHaveText('09/12/2026');
+    await expect(group('today').getByTestId('task').locator('.date-chip')).toHaveText('9 Dec');
     await expect(group('upcoming')).toHaveCount(0);
 
     await group('today').locator('.date-chip').click();
@@ -170,30 +170,30 @@ test('a corrected date moves a block into the Scheduled here of the corrected da
     await expect.poll(() => storedTexts(page, '2026-12-09')).toContain('o fri dentist');
     await chips(page).click();
     await page.getByLabel('Date').fill('2026-12-14');
-    await expect(chips(page)).toHaveText('14/12/2026');
+    await expect(chips(page)).toHaveText('14 Dec');
     await expect.poll(async () => (await storedBlock(page, '2026-12-09', 'o fri dentist'))?.dateOverride).toBe('2026-12-14');
 
     const scheduled = page.getByTestId('scheduled-here').filter({ visible: true });
     await page.evaluate(() => { location.hash = '#/page/2026-12-11'; });
-    await expect(page.getByTestId('page-title')).toHaveText('11/12/2026');
+    await expect(page.getByTestId('page-title')).toHaveText("11 Dec '26 Fri");
     await expect(scheduled).toHaveCount(0);
     await page.evaluate(() => { location.hash = '#/page/2026-12-14'; });
-    await expect(page.getByTestId('page-title')).toHaveText('14/12/2026');
+    await expect(page.getByTestId('page-title')).toHaveText("14 Dec '26 Mon");
     await expect(scheduled.getByTestId('scheduled')).toHaveCount(1);
-    await expect(scheduled.getByTestId('scheduled').locator('.date-chip')).toHaveText('14/12/2026');
+    await expect(scheduled.getByTestId('scheduled').locator('.date-chip')).toHaveText('14 Dec');
 });
 
 test('a month chip is corrected from the list of coming months', async ({ page }) => {
     await page.keyboard.type('. march planning');
     await page.keyboard.press('Enter');
-    await expect(chips(page)).toHaveText('03/2027');
+    await expect(chips(page)).toHaveText('Mar 2027');
     await chips(page).click();
     const field = page.getByLabel('Month');
     await expect(field).toHaveValue('2027-03');
     await expect(page.getByTestId('date-editor').getByLabel('Date', { exact: true })).toHaveCount(0);
 
     await field.selectOption('2027-04');
-    await expect(chips(page)).toHaveText('04/2027');
+    await expect(chips(page)).toHaveText('Apr 2027');
     await expect.poll(async () => (await storedBlock(page, '2026-12-09', '. march planning'))?.dateOverride).toBe('2027-04');
 });
 
@@ -210,7 +210,7 @@ test('/future picks one of the coming months, and the block moves to the Future 
     expect(await textarea.evaluate(el => [el.selectionStart, el.selectionEnd])).toEqual([9, 9]);
     await page.keyboard.press('End');
     await page.keyboard.press('Enter');
-    await expect(chips(page)).toHaveText('05/2027');
+    await expect(chips(page)).toHaveText('May 2027');
     await chips(page).click();
     await expect(page.getByTestId('date-editor').getByLabel('Month')).toHaveValue('2027-05');
     await page.keyboard.press('Escape');

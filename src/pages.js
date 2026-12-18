@@ -57,12 +57,61 @@ export function pagesScreen() {
         favourites: [],
         query: '',
         loaded: false,
+        creating: false,
+        newTitle: '',
+        newPageError: '',
 
         init() {
             onRoute(route => {
-                if (route.screen === 'pages') this.load();
+                if (route.screen === 'pages') {
+                    this.load();
+                    if (this.creating) this.focusNewPage();
+                } else {
+                    this.cancelNewPage();
+                }
             });
             if (location.hash === '#/pages') this.load();
+        },
+
+        focusNewPage() {
+            const focus = () => this.$refs.newPageInput?.focus();
+            this.$nextTick(() => {
+                focus();
+                if (document.activeElement !== this.$refs.newPageInput) {
+                    requestAnimationFrame(() => setTimeout(focus, 20));
+                }
+            });
+        },
+
+        startNewPage() {
+            this.creating = true;
+            this.newTitle = '';
+            this.newPageError = '';
+            this.focusNewPage();
+        },
+
+        cancelNewPage() {
+            this.creating = false;
+            this.newTitle = '';
+            this.newPageError = '';
+        },
+
+        async createPage() {
+            const title = this.newTitle.replace(/\s+/g, ' ').trim();
+            if (!title) {
+                this.newPageError = 'Enter a page title.';
+                return;
+            }
+            if (/[[\]]/.test(title)) {
+                this.newPageError = 'Title cannot contain [ or ].';
+                return;
+            }
+            const [{ getClock, ensurePage, writer }] = await Promise.all([import('./session.js')]);
+            const clock = await getClock();
+            await ensurePage(title, clock, writer(() => {}));
+            this.cancelNewPage();
+            const href = titleHref(title);
+            if (location.hash !== href) location.hash = href;
         },
 
         async load() {

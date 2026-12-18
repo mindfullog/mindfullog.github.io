@@ -91,7 +91,7 @@
     :root[data-theme='dark'][data-accent='rose'] { --c-accent: 251 113 133; --c-accent-ink: 56 8 20; --c-accent-soft: 66 24 34; }
     :root[data-theme='dark'][data-accent='teal'] { --c-accent: 45 212 191; --c-accent-ink: 4 40 36; --c-accent-soft: 16 52 48; }
 
-    body { @apply bg-page text-ink font-sans antialiased; }
+    body { @apply bg-page text-ink font-sans antialiased; text-rendering: optimizeLegibility; }
     :focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 2px; }
     [hidden], [x-cloak] { display: none !important; }
     @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
@@ -122,9 +122,9 @@
     .nav-item-off { @apply text-muted opacity-60; }
     .app-main { @apply mx-auto max-w-2xl px-4 pb-24 pt-[max(0.75rem,calc(env(safe-area-inset-top)+0.5rem))] desk:px-8 desk:pb-16 desk:pt-6; }
     .block-row { @apply relative flex items-start gap-2; }
-    .block-row::before { @apply w-9 shrink-0 py-1 text-xs leading-6 tabular-nums text-muted; content: attr(data-time); }
+    .block-row::before { @apply w-9 shrink-0 py-1 text-xs leading-relaxed tabular-nums text-muted; content: attr(data-time); }
     .block-row > .block-text { @apply min-w-0 flex-1; }
-    .block-text { @apply block min-h-[2rem] w-full whitespace-pre-wrap break-words py-1 text-base leading-6; }
+    .block-text { @apply block min-h-[2rem] w-full whitespace-pre-wrap break-words py-1 text-base leading-relaxed; }
     .task-row { @apply flex items-start gap-2; }
     .task-page { @apply block pb-1 text-xs text-muted; }
     .panel-action { @apply rounded-ctl border px-2 py-0.5 text-xs; }
@@ -132,7 +132,7 @@
     .fold-chevron { @apply inline-block w-4 shrink-0 text-center text-sm text-muted transition-transform; }
     .fold-chevron::before { content: '\25BE'; }
     .fold-chevron[data-folded='true']::before { content: '\25B8'; }
-    .block-fold { @apply absolute -left-4 top-0 flex w-4 justify-center pt-1 leading-6; }
+    .block-fold { @apply absolute -left-4 top-0 flex w-4 justify-center pt-1 leading-relaxed; }
     .block-fold-hidden { @apply invisible; }
     .block-fold[data-count]:hover::after { @apply pointer-events-none absolute bottom-full left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-ctl border bg-surface px-1.5 text-xs leading-5 text-muted shadow; content: attr(data-count); }
     .outline-lead { @apply flex shrink-0 self-stretch; }
@@ -141,13 +141,13 @@
     .drop-indicator { @apply pointer-events-none fixed z-40 h-0.5 rounded-full bg-accent; }
     .drag-source { @apply opacity-40; }
     .is-dragging { @apply cursor-grabbing select-none; }
-    .outline-bullet { @apply mx-[5px] mt-[13px] h-1.5 w-1.5 shrink-0 rounded-full bg-muted; }
-    .glyph { @apply block min-w-[1rem] select-none whitespace-nowrap py-1 text-center text-base leading-6; }
+    .outline-bullet { @apply mx-[5px] mt-[14px] h-1.5 w-1.5 shrink-0 rounded-full bg-muted; }
+    .glyph { @apply block min-w-[1rem] select-none whitespace-nowrap py-1 text-center text-base leading-relaxed; }
     .glyph::before { content: attr(data-glyph); }
     .block-row[data-sig='x'] :is(.glyph, .block-view), .block-row[data-sig='~'] :is(.glyph, .block-view) { @apply text-muted; }
     .block-row[data-sig='~'] :is(.glyph, .block-view) { @apply line-through; }
     .block-view { @apply whitespace-normal; }
-    .block-view p + p, .block-view ul, .block-view ol, .block-view pre { @apply mt-2; }
+    .block-view p + p, .block-view ul, .block-view ol, .block-view pre { @apply mt-2.5; }
     .block-view ul { @apply list-disc pl-6; }
     .block-view ol { @apply list-decimal pl-6; }
     .block-view a { @apply text-accent underline; }
@@ -155,7 +155,7 @@
     .block-view pre { @apply overflow-x-auto rounded-ctl bg-surface2 p-2; }
     .block-view pre code { @apply bg-transparent p-0; }
     .block-view a.marker { @apply rounded bg-accent-soft px-1 text-sm text-accent no-underline; }
-    .block-view .date-chip { @apply mr-1 cursor-pointer rounded bg-surface2 px-1 text-sm tabular-nums text-muted; }
+    .block-view .date-chip { @apply mr-1.5 cursor-pointer rounded border border-line/70 bg-surface2 px-1.5 py-0.5 text-xs font-medium tabular-nums text-muted; }
     .property-table { @apply mb-1 w-full cursor-text border-collapse text-sm; }
     .property-table td { @apply border px-2 py-0.5; }
     .property-table td:first-child { @apply w-1/3 text-muted; }
@@ -286,11 +286,11 @@ body { isolation: isolate; }
     mask: var(--bg-mask);
     opacity: var(--bg-opacity);
 }
-:root[data-background='dotted'] { --bg-mask: radial-gradient(circle, #000 1.2px, transparent 1.7px) 0 0 / 24px 24px; --bg-opacity: 0.22; }
-:root[data-background='lined'] { --bg-mask: repeating-linear-gradient(to bottom, transparent 0 31px, #000 31px 32px); --bg-opacity: 0.09; }
-:root[data-background='doodles'] { --bg-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E %3Cpath d='M40 22l5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z'/%3E %3Cpath d='M170 50c0-4 6-4 6 0 0 8-12 8-12 0 0-12 18-12 18 0 0 16-24 16-24 0'/%3E %3Cpath d='M60 162c-14-10-18-18-12-24 5-5 12-2 12 4 0-6 7-9 12-4 6 6 2 14-12 24z'/%3E %3Ccircle cx='175' cy='165' r='4'/%3E%3Ccircle cx='185' cy='165' r='6'/%3E%3Ccircle cx='178' cy='175' r='6'/%3E%3Ccircle cx='167' cy='171' r='6'/%3E%3Ccircle cx='167' cy='159' r='6'/%3E%3Ccircle cx='178' cy='155' r='6'/%3E%3Cpath d='M176 181q-2 14 4 26'/%3E %3Cpath d='M92 104h40a9 9 0 0 0-4-17 12 12 0 0 0-22-3 9 9 0 0 0-14 20z'/%3E %3Cpath d='M18 222q10-12 20 0t20 0 20 0m0 0l-7-5m7 5l-7 4'/%3E %3Ccircle cx='125' cy='208' r='7'/%3E%3Cpath d='M125 193v-4m0 34v-4m15-15h4m-38 0h4m24-11l3-3m-26 26l3-3m0-20l-3-3m26 26l-3-3'/%3E %3Cpath d='M205 125q0-25 25-30 0 25-25 30zm0 0l15-18'/%3E %3Cpath d='M135 22l6 6m0-6l-6 6M20 95l5 5m0-5l-5 5M222 200l5 5m0-5l-5 5'/%3E %3C/svg%3E") 0 0 / 240px 240px; --bg-opacity: 0.07; }
-:root[data-background='stamps'] { --bg-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E %3Crect x='20' y='20' width='70' height='86' stroke-width='5' stroke-dasharray='0 8'/%3E %3Crect x='28' y='28' width='54' height='70'/%3E%3Ccircle cx='66' cy='44' r='6'/%3E%3Cpath d='M32 90l14-18 10 12 8-9 14 15'/%3E %3Ccircle cx='200' cy='70' r='34'/%3E%3Ccircle cx='200' cy='70' r='26'/%3E%3Cpath d='M200 60l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'/%3E %3Cpath d='M150 52q6-4 12 0M150 70q6-4 12 0M150 88q6-4 12 0M110 52q10-6 20 0t20 0M110 70q10-6 20 0t20 0M110 88q10-6 20 0t20 0'/%3E %3Cg transform='rotate(-8 90 213)'%3E%3Crect x='40' y='190' width='100' height='46' rx='6'/%3E%3Crect x='46' y='196' width='88' height='34' rx='3'/%3E%3Cpath d='M56 208h68M64 218h52'/%3E%3C/g%3E %3Ccircle cx='235' cy='225' r='24' stroke-dasharray='4 4'/%3E%3Ccircle cx='235' cy='225' r='17'/%3E%3Cpath d='M226 225l6 6 12-12'/%3E %3C/svg%3E") 0 0 / 300px 300px; --bg-opacity: 0.07; }
-:root[data-background='image'] body::before { background: var(--bg-image) center / cover no-repeat; -webkit-mask: none; mask: none; opacity: 0.14; }
+:root[data-background='dotted'] { --bg-mask: radial-gradient(circle, #000 1px, transparent 1.5px) 0 0 / 24px 24px; --bg-opacity: 0.09; }
+:root[data-background='lined'] { --bg-mask: repeating-linear-gradient(to bottom, transparent 0 31px, #000 31px 32px); --bg-opacity: 0.045; }
+:root[data-background='doodles'] { --bg-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E %3Cpath d='M40 22l5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z'/%3E %3Cpath d='M170 50c0-4 6-4 6 0 0 8-12 8-12 0 0-12 18-12 18 0 0 16-24 16-24 0'/%3E %3Cpath d='M60 162c-14-10-18-18-12-24 5-5 12-2 12 4 0-6 7-9 12-4 6 6 2 14-12 24z'/%3E %3Ccircle cx='175' cy='165' r='4'/%3E%3Ccircle cx='185' cy='165' r='6'/%3E%3Ccircle cx='178' cy='175' r='6'/%3E%3Ccircle cx='167' cy='171' r='6'/%3E%3Ccircle cx='167' cy='159' r='6'/%3E%3Ccircle cx='178' cy='155' r='6'/%3E%3Cpath d='M176 181q-2 14 4 26'/%3E %3Cpath d='M92 104h40a9 9 0 0 0-4-17 12 12 0 0 0-22-3 9 9 0 0 0-14 20z'/%3E %3Cpath d='M18 222q10-12 20 0t20 0 20 0m0 0l-7-5m7 5l-7 4'/%3E %3Ccircle cx='125' cy='208' r='7'/%3E%3Cpath d='M125 193v-4m0 34v-4m15-15h4m-38 0h4m24-11l3-3m-26 26l3-3m0-20l-3-3m26 26l-3-3'/%3E %3Cpath d='M205 125q0-25 25-30 0 25-25 30zm0 0l15-18'/%3E %3Cpath d='M135 22l6 6m0-6l-6 6M20 95l5 5m0-5l-5 5M222 200l5 5m0-5l-5 5'/%3E %3C/svg%3E") 0 0 / 240px 240px; --bg-opacity: 0.035; }
+:root[data-background='stamps'] { --bg-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E %3Crect x='20' y='20' width='70' height='86' stroke-width='5' stroke-dasharray='0 8'/%3E %3Crect x='28' y='28' width='54' height='70'/%3E%3Ccircle cx='66' cy='44' r='6'/%3E%3Cpath d='M32 90l14-18 10 12 8-9 14 15'/%3E %3Ccircle cx='200' cy='70' r='34'/%3E%3Ccircle cx='200' cy='70' r='26'/%3E%3Cpath d='M200 60l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'/%3E %3Cpath d='M150 52q6-4 12 0M150 70q6-4 12 0M150 88q6-4 12 0M110 52q10-6 20 0t20 0M110 70q10-6 20 0t20 0M110 88q10-6 20 0t20 0'/%3E %3Cg transform='rotate(-8 90 213)'%3E%3Crect x='40' y='190' width='100' height='46' rx='6'/%3E%3Crect x='46' y='196' width='88' height='34' rx='3'/%3E%3Cpath d='M56 208h68M64 218h52'/%3E%3C/g%3E %3Ccircle cx='235' cy='225' r='24' stroke-dasharray='4 4'/%3E%3Ccircle cx='235' cy='225' r='17'/%3E%3Cpath d='M226 225l6 6 12-12'/%3E %3C/svg%3E") 0 0 / 300px 300px; --bg-opacity: 0.035; }
+:root[data-background='image'] body::before { background: var(--bg-image) center / cover no-repeat; -webkit-mask: none; mask: none; opacity: 0.07; }
 
 /* Frosted silver glass on chrome that floats over content. Lists, cards, inputs and the timer overlay stay opaque. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

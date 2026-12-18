@@ -31,6 +31,7 @@ export function journalFeed() {
 
     return {
         days: [{ ...pageHeading(new Date()), today: true }],
+        selectedDay: parseRoute(location.hash).day,
         exhausted: false,
 
         init() {
@@ -54,6 +55,7 @@ export function journalFeed() {
         // A link to a day (#/journal/YYYY-MM-DD) loads the days down to it and scrolls there.
         async follow() {
             const { day, block } = parseRoute(location.hash);
+            this.selectedDay = day;
             if (!observer || !day) return;
             const visible = () => document.querySelector(`[data-testid=day][data-title="${day}"]`)?.offsetParent != null;
             while (loading) await pause(20);

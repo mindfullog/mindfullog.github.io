@@ -28,7 +28,7 @@ test('slice 24: favourites show at the top of Pages, hide while searching, follo
 
     // 1-2: starred pages sit in Favourites, alphabetical by raw title, and leave the recent list.
     await star(page, 'reading/books');
-    await star(page, '2026-12-01', '01/12/2026');
+    await star(page, '2026-12-01', "1 Dec '26 Tue");
     await page.reload();
     await expect(page.getByTestId('page-favourite')).toHaveAttribute('aria-pressed', 'true');
     await goTo(page, '#/pages');

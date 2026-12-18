@@ -29,7 +29,7 @@ import { startTabs } from './sync.js';
 import { accountScreen } from './account.js';
 import { addDeviceScreen } from './pairing.js';
 import { buildSearch } from './search.js';
-import { displayDate } from './dates.js';
+import { displayDate, journalDate, selectedJournalDate, fullDateTooltip } from './dates.js';
 import { status, vaultScreen, logOut, watchIdle } from './vault.js';
 
 // First, so that a failed startup below still gets the next version.
@@ -76,6 +76,9 @@ Alpine.store('screen', { value: parseRoute(location.hash).screen });
 onRoute(route => { Alpine.store('screen').value = route.screen; });
 Alpine.magic('shortcutTitle', () => (label, hash) => tooltipFor(label, hash, Alpine.store('shortcutLeader').value));
 Alpine.magic('displayDate', () => displayDate);
+Alpine.magic('journalDate', () => journalDate);
+Alpine.magic('selectedJournalDate', () => selectedJournalDate);
+Alpine.magic('fullDateTooltip', () => fullDateTooltip);
 
 Alpine.data('vaultScreen', vaultScreen);
 Alpine.data('accountScreen', accountScreen);

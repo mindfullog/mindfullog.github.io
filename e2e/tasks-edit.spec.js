@@ -14,7 +14,7 @@ const blockData = page => page.evaluate(async () => (await (await import('/src/s
 async function start(page) {
     await page.clock.install({ time: TODAY });
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^15\/06\/2026/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('15 Jun · Mon');
 }
 
 // Seeded days are only found by a Journal that opens after them, so reload on the Tasks route.

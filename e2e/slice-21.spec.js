@@ -94,7 +94,7 @@ test('? opens the shortcut overlay with every group and closes on ?, Esc and cli
     for (const group of ['Go', 'New', 'Editor', 'Global']) await expect(help(page).getByLabel(group, { exact: true })).toBeVisible();
     await expect(help(page).getByLabel('Go', { exact: true })).toContainText('Calendar');
     await expect(help(page).getByLabel('Go', { exact: true }).locator('li')).toHaveCount(9);
-    await expect(help(page).getByLabel('New', { exact: true }).locator('li')).toHaveCount(9);
+    await expect(help(page).getByLabel('New', { exact: true }).locator('li')).toHaveCount(10);
 
     const mod = await page.evaluate(() => (/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'));
     await expect(help(page).getByLabel('Global', { exact: true })).toContainText(`${mod}+K`);

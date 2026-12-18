@@ -58,7 +58,7 @@ test('slice 25 demo 1-2: a task shows its collapsed subtree, which stays open ac
 
     // The expand toggle lasts for the session: it survives a screen switch.
     await navLink(page, 'Journal').click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^15\/06\/2026/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('15 Jun · Mon');
     await navLink(page, 'Tasks').click();
     await expect(task(page, 'pack').getByTestId('task-child')).toHaveCount(2);
 

@@ -53,7 +53,7 @@ test('the registry exposes the groups later tickets read', () => {
 test('n is a root listing the new-entry keys', () => {
     assert.equal(isRoot('n'), true);
     assert.equal(resolve(['n']).type, 'pending');
-    assert.deepEqual(children(['n']).map(child => child.key), ['t', 'p', 'e', 'n', 'i', 'h', 's', 'f', 'm']);
+    assert.deepEqual(children(['n']).map(child => child.key), ['t', 'p', 'e', 'n', 'i', 'h', 's', 'f', 'm', 'g']);
 });
 
 test('each n key completes with the signifier text to prefill', () => {
@@ -61,6 +61,7 @@ test('each n key completes with the signifier text to prefill', () => {
     for (const [key, text] of Object.entries(expected)) {
         assert.deepEqual(resolve(['n', key]), { type: 'complete', hash: undefined, action: 'new-entry', text });
     }
+    assert.deepEqual(resolve(['n', 'g']), { type: 'complete', hash: undefined, action: 'new-page' });
 });
 
 test('an unknown key under n cancels', () => {

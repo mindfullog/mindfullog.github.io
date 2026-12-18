@@ -2,11 +2,16 @@ import { test, expect } from '@playwright/test';
 import { setUpVault } from './fixtures.js';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function today() {
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
-    return { title: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, shown: `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`, weekday: WEEKDAYS[now.getDay()] };
+    const shown = `${now.getDate()} ${SHORT_MONTHS[now.getMonth()]}`;
+    const heading = `${shown} · ${SHORT_DAYS[now.getDay()]}`;
+    const full = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return { title: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, shown, heading, full, weekday: WEEKDAYS[now.getDay()] };
 }
 
 // The Journal ends today's page with an empty block waiting for input; texts and depths leave that one out.
